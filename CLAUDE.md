@@ -13,7 +13,7 @@ Aplikacja na iPhone'a do nauki gry na Rolandzie FP-30X. Czyta klawisze przez MID
 
 - MVP na prywatny użytek: bez dodatkowych funkcji i bez płatnych usług.
 - Użytkownik nie ma Maca. Wersję iOS buduje tylko GitHub Actions (`.github/workflows/ios.yml`, artefakt `PianoTrainer`).
-- Mikrofon nie jest używany nigdzie.
+- Pianino nigdy nie używa mikrofonu. Mikrofon dopuszcza tylko przyszły moduł gitary ([docs/PLAN-GITARA.md](docs/PLAN-GITARA.md)).
 - Nie dodawaj nowych plików Swift: wtyczka i kontroler są w `ios/App/App/AppDelegate.swift`.
 - Testy automatyczne tylko dla WaitMode i odczytu MusicXML.
 - Nie pisz, że MIDI, Bluetooth lub iPhone działa, dopóki użytkownik tego nie potwierdzi.
@@ -27,3 +27,4 @@ Aplikacja na iPhone'a do nauki gry na Rolandzie FP-30X. Czyta klawisze przez MID
 - [x] Etapy 3–4: spadające nuty, pięciolinia, menu (sprawdzone w Chromium z `?mock=1`)
 - [x] Etap 5: efekty (wygląd i FPS na iPhonie czekają na ocenę użytkownika)
 - [ ] Etap 6: README gotowe; odbiór na FP-30X i iPhonie według listy w README
+- [ ] Moduł gitary: tylko plan, wdrożenie na osobną prośbę użytkownika
