@@ -11,6 +11,7 @@ Aplikacja na iPhone’a uczy grać na Rolandzie FP-30X: czyta klawisze przez MID
 - **Wybór pliku na iOS** robi wtyczka (`pickFile`), bo iOS nie zna rozszerzenia `.musicxml` i zwykłe pole pliku mogłoby takie pliki wyszarzyć.
 - **`Score.xml`** trzyma źródłowy MusicXML, bo pięciolinia rysuje się z tego samego pliku.
 - **`View.mount`** dostaje też kroki i rękę, a `PracticeState` ma `expectedKeys` (klawisze, na które utwór czeka).
+- **Litery przy nutach** (dodane na prośbę użytkownika): przełącznik w menu, nazwy polskie (H i B), w obu widokach.
 - **Workflow** działa też na pull requestach i ma dodatkowe zadanie `smoke`: start aplikacji w symulatorze i sprawdzenie, że wtyczka Swift odpowiada.
 - **`UISceneStoryboardFile`** usunięte z `Info.plist`: z tym kluczem iOS tworzy drugi, zbędny widok ([dokumentacja 8.5](https://capacitorjs.com/docs/updating/8-5)).
 

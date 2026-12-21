@@ -1,6 +1,6 @@
-import { OpenSheetMusicDisplay, type GraphicalNote } from 'opensheetmusicdisplay';
+import { LyricsEntry, OpenSheetMusicDisplay, type GraphicalNote, type MusicSheet, type Note } from 'opensheetmusicdisplay';
 import type { PracticeState } from '../practice/WaitMode';
-import { staffHands } from '../score/loadScore';
+import { isPressed, noteName, staffHands } from '../score/loadScore';
 import type { Hand, NoteEvent } from '../score/types';
 import { Keyboard, fitCanvas, keyRange } from './keyboard';
 import { theme } from './theme';
@@ -56,6 +56,10 @@ export class SheetView implements View {
     // Obok partii pianina plik może mieć np. głos wokalny. Zajmowałby miejsce, więc go chowamy.
     for (const instrument of this.osmd.Sheet.Instruments) {
       if (!instrument.Staves.some((s) => this.hands.has(s.idInMusicSheet))) instrument.Visible = false;
+    }
+    if (lesson.noteNames) {
+      addNoteNames(this.osmd.Sheet, this.hands);
+      this.osmd.updateGraphic();
     }
     this.osmd.render();
     this.fitHeight();
@@ -151,5 +155,37 @@ export class SheetView implements View {
     const { ctx, w, h } = fitCanvas(this.canvas);
     const [low, high] = keyRange(this.lesson.score.notes.map((n) => n.midi));
     this.keyboard = new Keyboard(ctx, low, high, w, 0, h);
+  }
+}
+
+/**
+ * Wpisuje nazwy nut w miejsce tekstu piosenki. OSMD sam odsuwa wtedy pięciolinie i takty,
+ * więc litery nie wchodzą na nuty. Akord to kilka „zwrotek”: litery w kolejności nut, od najwyższej.
+ */
+function addNoteNames(sheet: MusicSheet, hands: Map<number, Hand>): void {
+  for (const instrument of sheet.Instruments) instrument.LyricVersesNumbers = [];
+  for (const measure of sheet.SourceMeasures) {
+    for (const column of measure.VerticalSourceStaffEntryContainers) {
+      for (const staffEntry of column.StaffEntries) {
+        if (!staffEntry) continue;
+        for (const voice of staffEntry.VoiceEntries) voice.LyricsEntries.clear();
+        if (!hands.has(staffEntry.ParentStaff.idInMusicSheet)) continue;
+
+        const byKey = new Map<number, Note>();
+        for (const voice of staffEntry.VoiceEntries) {
+          for (const note of voice.Notes) if (isPressed(note)) byKey.set(note.halfTone, note);
+        }
+        const notes = [...byKey.values()].sort((a, b) => b.halfTone - a.halfTone);
+        const parent = notes[0]?.ParentVoiceEntry;
+        const verses = staffEntry.ParentStaff.ParentInstrument.LyricVersesNumbers;
+        notes.forEach((note, i) => {
+          const verse = String(i + 1);
+          parent.LyricsEntries.setValue(verse, new LyricsEntry(noteName(note), verse, undefined!, parent));
+          if (!verses.includes(verse)) verses.push(verse);
+          measure.hasLyrics = true;
+        });
+        staffEntry.ParentStaff.ParentInstrument.HasLyrics ||= notes.length > 0;
+      }
+    }
   }
 }

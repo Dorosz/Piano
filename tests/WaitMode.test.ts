@@ -6,7 +6,7 @@ import type { Hand, HandChoice, Score } from '../src/score/types';
 function setup(notes: [midi: number, beat: number, hand?: Hand][], hand: HandChoice = 'both') {
   const score: Score = {
     title: '', bpm: 60, measureBeats: [0], xml: '',
-    notes: notes.map(([midi, startBeat, h = 'R'], id) => ({ id, midi, startBeat, durationBeats: 1, hand: h })),
+    notes: notes.map(([midi, startBeat, h = 'R'], id) => ({ id, midi, startBeat, durationBeats: 1, hand: h, name: '' })),
   };
   const onHit = vi.fn();
   const onWrong = vi.fn();

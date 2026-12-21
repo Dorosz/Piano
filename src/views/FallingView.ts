@@ -168,9 +168,27 @@ export class FallingView implements View {
       ctx.globalAlpha = required ? 1 : theme.barOtherHandAlpha;
       ctx.fillStyle = this.bars[note.hand];
       fillRound(ctx, x, bottom - height, w, height, radius);
+      if (this.lesson.noteNames) this.drawName(note.name, key.x + key.w / 2, bottom, w, height);
       ctx.globalAlpha = 1;
     }
     ctx.restore();
+  }
+
+  /** Litera na dole paska. Obrys sprawia, że widać ją na jasnym i ciemnym tle. */
+  private drawName(name: string, x: number, bottom: number, w: number, height: number): void {
+    const { ctx } = this;
+    const size = Math.max(10, Math.min(15, w * 0.55));
+    // Gdy pasek stoi na linii lub ją mija, litera zostaje nad klawiaturą.
+    const y = Math.min(bottom, this.lineY) - Math.min(height, size + 8) / 2;
+    ctx.font = `700 ${size}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = theme.noteName.outline;
+    ctx.fillStyle = theme.noteName.color;
+    ctx.strokeText(name, x, y);
+    ctx.fillText(name, x, y);
   }
 
   private isRequired(note: NoteEvent): boolean {

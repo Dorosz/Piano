@@ -54,7 +54,9 @@ export function createMenu(settings: Settings, actions: MenuActions, piano: HTML
   }, 'quiet');
   debug.setAttribute('aria-pressed', String(settings.debug));
 
-  const right = el('div', 'panel', piano, message,
+  const right = el('div', 'panel', piano,
+    choice('Litery przy nutach', [[false, 'Wyłączone'], [true, 'Włączone']], () => settings.noteNames, set('noteNames')),
+    message,
     el('div', 'row end', debug, button('Graj', () => run(actions.start), 'primary')));
   return el('div', 'menu', el('div', 'menu-grid', el('h1', '', 'PianoTrainer'), left, right));
 }

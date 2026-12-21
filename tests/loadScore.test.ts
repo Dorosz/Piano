@@ -53,6 +53,14 @@ test('tempo podane tylko jako znak metronomu', () => {
   expect(loadScore(half).bpm).toBe(192);
 });
 
+test('polskie nazwy nut', () => {
+  const alter = (step: string, by: number): string => note(step, 4, 2).replace('</step>', `</step><alter>${by}</alter>`);
+  const measure = [note('B', 4, 2), alter('B', -1), alter('E', -1), alter('A', -1)].join('');
+  const second = [alter('F', 1), alter('G', -1), alter('B', 1), alter('B', -2)].join('');
+  const score = loadScore(song(`${measure}</measure><measure number="2">${second}</measure>`));
+  expect(score.notes.map((n) => n.name)).toEqual(['H', 'B', 'Es', 'As', 'Fis', 'Ges', 'His', 'Heses']);
+});
+
 test('.mxl i UTF-16', () => {
   const mxl = zipSync({
     'META-INF/container.xml': strToU8('<container><rootfiles><rootfile full-path="nuty.xml"/></rootfiles></container>'),

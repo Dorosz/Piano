@@ -4,7 +4,7 @@ import type { KeyStyle } from './keyboard';
 import { theme } from './theme';
 
 /** Wszystko, co widok musi wiedzieć o ćwiczeniu, zanim zacznie rysować. */
-export interface Lesson { score: Score; steps: Step[]; hand: HandChoice }
+export interface Lesson { score: Score; steps: Step[]; hand: HandChoice; noteNames: boolean }
 
 export interface View {
   mount(el: HTMLElement, lesson: Lesson): Promise<void>;

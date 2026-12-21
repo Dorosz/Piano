@@ -7,13 +7,15 @@ export interface Settings {
   hand: HandChoice;
   /** Procent tempa z pliku. */
   tempo: 50 | 75 | 100;
+  /** Litery przy nutach. */
+  noteNames: boolean;
   debug: boolean;
   /** Ostatnio wczytany własny plik jako MusicXML. */
   song?: { fileName: string; xml: string };
 }
 
 const KEY = 'pianotrainer';
-const DEFAULTS: Settings = { view: 'falling', hand: 'R', tempo: 75, debug: false };
+const DEFAULTS: Settings = { view: 'falling', hand: 'R', tempo: 75, noteNames: false, debug: false };
 
 export function loadSettings(): Settings {
   try {

@@ -15,6 +15,8 @@ export const theme = {
   barOtherHandAlpha: 0.25,
   beatsVisible: 4,
 
+  noteName: { color: '#FFFFFF', outline: '#0B2A26' },
+
   hitLine: '#BEE6E8',
   hitLineAlpha: 0.7,
 

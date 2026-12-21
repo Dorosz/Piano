@@ -44,6 +44,10 @@ Darmowy podpis działa 7 dni. Potem powtórz punkt 3 z tym samym plikiem i tym s
 - **USB:** kabel USB-B z pianina do iPhone'a (USB-C albo przejściówka do Lightning). Kabel musi przesyłać dane.
 - **Bluetooth:** w aplikacji wybierz **Połącz przez Bluetooth**, potem **FP-30X MIDI**. Nie paruj MIDI w Ustawieniach iOS.
 
+## Litery przy nutach
+
+W menu włącz **Litery przy nutach**. Na pięciolinii nazwy są pod nutami, a w widoku spadających nut na paskach. Nazwy są polskie: H to biały klawisz przed C, a B to czarny klawisz na lewo od H. W akordzie litery są ułożone jak nuty, od najwyższej do najniższej.
+
 ## Skąd wziąć nuty do ćwiczeń
 
 Aplikacja czyta MusicXML: `.musicxml`, `.xml` i `.mxl`. Najwygodniej przygotować je w darmowym [MuseScore Studio](https://musescore.org).

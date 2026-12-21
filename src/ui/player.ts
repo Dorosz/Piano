@@ -28,7 +28,7 @@ export async function openPlayer(
   if (!steps.length) {
     throw new Error(`Ten utwór nie ma nut dla ${settings.hand === 'L' ? 'lewej' : 'prawej'} ręki.`);
   }
-  const lesson: Lesson = { score, steps, hand: settings.hand };
+  const lesson: Lesson = { score, steps, hand: settings.hand, noteNames: settings.noteNames };
   const end = Math.max(...score.notes.map((n) => n.startBeat + n.durationBeats));
   let view: View | undefined;
   const mode = new WaitMode(steps, end, (score.bpm * settings.tempo) / 100, {

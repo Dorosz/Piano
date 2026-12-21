@@ -77,7 +77,7 @@ function readNotes(sheet: MusicSheet): { notes: NoteEvent[]; measureBeats: numbe
       for (const note of entry.Notes) {
         const hand = hands.get(note.ParentStaff.idInMusicSheet);
         if (!hand || !isPlayable(note)) continue;
-        const tie = note.NoteTies.find((t: Tie) => t.Type === TieTypes.SIMPLE);
+        const tie = simpleTie(note);
         if (tie && tie.StartNote !== note) continue;
         const durationBeats = (tie ? tie.Duration : note.Length).RealValue * 4;
         const midi = note.halfTone + 12;
@@ -85,7 +85,7 @@ function readNotes(sheet: MusicSheet): { notes: NoteEvent[]; measureBeats: numbe
         const key = `${hand}:${midi}:${Math.round(beat / SAME_TIME)}`;
         const same = found.get(key);
         if (same) same.durationBeats = Math.max(same.durationBeats, durationBeats);
-        else found.set(key, { midi, hand, startBeat: beat, durationBeats });
+        else found.set(key, { midi, hand, name: noteName(note), startBeat: beat, durationBeats });
       }
     }
   }
@@ -104,6 +104,25 @@ function readBpm(root: Element): number {
   if (!(perMinute > 0)) return DEFAULT_BPM;
   const unit = { whole: 4, half: 2, eighth: 0.5, '16th': 0.25 }[mark!.querySelector('beat-unit')?.textContent ?? ''] ?? 1;
   return perMinute * unit * (mark!.querySelector('beat-unit-dot') ? 1.5 : 1);
+}
+
+const simpleTie = (note: Note): Tie | undefined => note.NoteTies.find((t) => t.Type === TieTypes.SIMPLE);
+
+/** Czy w tym miejscu naciska się klawisz (a nie np. przedłuża nutę związaną łukiem). */
+export function isPressed(note: Note): boolean {
+  const tie = simpleTie(note);
+  return isPlayable(note) && (!tie || tie.StartNote === note);
+}
+
+/** Nazwa używana w Polsce: H zamiast B, a B to obniżone H. */
+export function noteName(note: Note): string {
+  const pitch = note.TransposedPitch ?? note.Pitch;
+  const step = { 0: 'C', 2: 'D', 4: 'E', 5: 'F', 7: 'G', 9: 'A', 11: 'H' }[pitch.FundamentalNote as number]!;
+  const shift = Math.round(pitch.AccidentalHalfTones);
+  if (shift >= 0) return step + 'is'.repeat(shift);
+  if (step === 'H' && shift === -1) return 'B';
+  // Es i As zamiast „Ees” i „Aes”.
+  return step + (step === 'E' || step === 'A' ? 's' : 'es') + 'es'.repeat(-shift - 1);
 }
 
 function isPlayable(note: Note): boolean {
