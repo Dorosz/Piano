@@ -18,7 +18,7 @@ export const theme = {
   hitLine: '#BEE6E8',
   hitLineAlpha: 0.7,
 
-  glow: { sizePx: 9, alpha: 0.35, layers: 4 },
+  glow: { sizePx: 9, alpha: 0.35, layers: 6 },
   flash: { color: '#EEF0F0', halo: '#8EFBF7', radiusKeys: 2, ms: 380, holdAlpha: 0.4 },
 
   sparks: {
@@ -41,11 +41,11 @@ export const theme = {
 
   keyboard: {
     heightRatio: 0.26,
-    whiteTop: '#59625F', whiteBottom: '#A3ACA9', whiteGap: '#0B0D0C',
+    whiteTop: '#434B49', whiteBottom: '#87918E', whiteGap: '#0B0D0C',
     blackTop: '#050606', blackBottom: '#1D2221',
-    label: '#2A302E',
+    label: '#171B1A',
     lit: '#8EFBF7', litBottom: '#3E9C98',
-    pressed: '#C9D2CF',
+    pressed: '#C3CCC9',
     expected: '#68C9C2', expectedAlpha: 0.4,
     wrong: '#EF4444', wrongMs: 250,
   },

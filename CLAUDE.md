@@ -25,4 +25,5 @@ Aplikacja na iPhone'a do nauki gry na Rolandzie FP-30X. Czyta klawisze przez MID
 
 - [x] Etapy 0–2: szkielet, MIDI w Chrome, projekt iOS i `.ipa` (kod gotowy, niepotwierdzony na sprzęcie)
 - [x] Etapy 3–4: spadające nuty, pięciolinia, menu (sprawdzone w Chromium z `?mock=1`)
-- [ ] Etapy 5–6: efekty, README, odbiór
+- [x] Etap 5: efekty (wygląd i FPS na iPhonie czekają na ocenę użytkownika)
+- [ ] Etap 6: README gotowe; odbiór na FP-30X i iPhonie według listy w README
