@@ -1,0 +1,104 @@
+import type { Profiles, Settings } from '../settings';
+import { button, el } from './dom';
+
+export interface MenuActions {
+  profileChanged(): Promise<void>;
+  songTitle(): string;
+  isOwnSong(): boolean;
+  useSample(): Promise<void>;
+  pickFile(): Promise<void>;
+  start(): Promise<void>;
+  changed(): void;
+}
+
+function choice<T>(label: string, options: [T, string][], get: () => T, set: (value: T) => void): HTMLElement {
+  const row = el('div', 'segmented');
+  row.setAttribute('role', 'group');
+  row.setAttribute('aria-label', label);
+  const buttons = options.map(([value, text]) => button(text, () => { set(value); refresh(); }));
+  const refresh = (): void => buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(options[i][0] === get())));
+  row.append(...buttons);
+  refresh();
+  return el('div', 'field', el('h2', '', label), row);
+}
+
+/** Wybór osoby. Imiona przewijają się w bok, więc może ich być dowolnie dużo. */
+function profileBar(profiles: Profiles, changed: () => Promise<void>): HTMLElement {
+  const { active, list } = profiles;
+  // Zmiana osoby wczytuje jej utwór; kolejne dotknięcia czekają na nowe menu.
+  let busy = false;
+  const apply = (change: () => void): void => {
+    if (busy) return;
+    busy = true;
+    change();
+    void changed().finally(() => { busy = false; });
+  };
+  const askName = (question: string, current = ''): string => (prompt(question, current) ?? '').trim().slice(0, 24);
+
+  const names = el('div', 'people');
+  names.setAttribute('role', 'group');
+  names.setAttribute('aria-label', 'Kto gra');
+  for (const profile of list) {
+    const b = button(profile.name, () => { if (profile !== active) apply(() => profiles.select(profile)); });
+    b.setAttribute('aria-pressed', String(profile === active));
+    names.append(b);
+    if (profile === active) requestAnimationFrame(() => b.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+  }
+  const bar = el('div', 'profile-bar', names,
+    button('+ Dodaj osobę', () => {
+      const name = askName('Imię nowej osoby');
+      if (name) apply(() => profiles.add(name));
+    }),
+    button('Zmień imię', () => {
+      const name = askName('Nowe imię', active.name);
+      if (name) apply(() => profiles.rename(name));
+    }, 'quiet'));
+  if (list.length > 1) {
+    bar.append(button('Usuń', () => {
+      if (confirm(`Usunąć profil „${active.name}” razem z ustawieniami?`)) apply(() => profiles.removeActive());
+    }, 'quiet'));
+  }
+  return bar;
+}
+
+export function createMenu(profiles: Profiles, actions: MenuActions, piano: HTMLElement): HTMLElement {
+  const { settings } = profiles.active;
+  const message = el('p', 'hint');
+  const title = el('p', 'song-title');
+  const sample = button('Przykładowy', () => run(actions.useSample));
+  const own = button('Wczytaj plik…', () => run(actions.pickFile));
+  const refreshSong = (): void => {
+    title.textContent = actions.songTitle();
+    sample.setAttribute('aria-pressed', String(!actions.isOwnSong()));
+    own.setAttribute('aria-pressed', String(actions.isOwnSong()));
+  };
+  const run = (action: () => Promise<void>): void => {
+    message.textContent = '';
+    action()
+      .catch((e: unknown) => { message.textContent = e instanceof Error ? e.message : String(e); })
+      .finally(refreshSong);
+  };
+  const set = <K extends keyof Settings>(key: K) => (value: Settings[K]): void => {
+    settings[key] = value;
+    actions.changed();
+  };
+  refreshSong();
+
+  const songField = el('div', 'field', el('h2', '', 'Utwór'), el('div', 'segmented', sample, own), title);
+  const left = el('section', 'panel', songField,
+    choice('Widok', [['falling', 'Spadające nuty'], ['sheet', 'Pięciolinia']], () => settings.view, set('view')),
+    choice('Ręka', [['R', 'Prawa'], ['L', 'Lewa'], ['both', 'Obie']], () => settings.hand, set('hand')),
+    choice('Tempo', [[50, '50%'], [75, '75%'], [100, '100%']], () => settings.tempo, set('tempo')));
+  const debug = button('Diagnostyka', () => {
+    set('debug')(!settings.debug);
+    debug.setAttribute('aria-pressed', String(settings.debug));
+  }, 'quiet');
+  debug.setAttribute('aria-pressed', String(settings.debug));
+
+  const right = el('div', 'panel', piano,
+    choice('Litery przy nutach', [[false, 'Wyłączone'], [true, 'Włączone']], () => settings.noteNames, set('noteNames')),
+    message,
+    el('div', 'row end', debug, button('Graj', () => run(actions.start), 'primary')));
+  return el('div', 'menu', el('div', 'menu-grid',
+    el('header', '', el('h1', '', 'Doroszowe Melodie'), profileBar(profiles, actions.profileChanged)), left, right));
+}
