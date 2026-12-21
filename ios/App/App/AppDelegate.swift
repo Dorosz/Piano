@@ -31,7 +31,6 @@ class MainViewController: CAPBridgeViewController {
     }
 
     override var prefersStatusBarHidden: Bool { true }
-    override var prefersHomeIndicatorAutoHidden: Bool { true }
 }
 
 @objc(MidiPlugin)
