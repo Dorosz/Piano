@@ -1,4 +1,4 @@
-# PianoTrainer
+# Doroszowe Melodie
 
 Darmowa aplikacja na iPhone'a do nauki gry na Rolandzie FP-30X. Pokazuje utwór jako spadające nuty albo pięciolinię i czeka, aż zagrasz właściwe klawisze. Klawisze czyta przez MIDI (USB lub Bluetooth), nigdy przez mikrofon. Dźwięk wydaje samo pianino.
 
@@ -70,7 +70,7 @@ Aplikacja czyta MusicXML: `.musicxml`, `.xml` i `.mxl`. Najwygodniej przygotowa�
 - Na początek wybierz 8–16 taktów. Długi utwór podziel na kilka plików.
 - Powtórki są rozwijane, a przednutki pomijane.
 
-Gotowy plik wyślij na iPhone'a, np. przez iCloud Drive lub e-mail, i zapisz w aplikacji **Pliki**. W PianoTrainer wybierz **Wczytaj plik…**. Aplikacja zapamięta ostatni plik.
+Gotowy plik wyślij na iPhone'a, np. przez iCloud Drive lub e-mail, i zapisz w aplikacji **Pliki**. W aplikacji wybierz **Wczytaj plik…**. Aplikacja zapamięta ostatni plik.
 
 Do tego publicznego repozytorium nie dodawaj utworów chronionych prawem autorskim.
 

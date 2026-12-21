@@ -100,5 +100,5 @@ export function createMenu(profiles: Profiles, actions: MenuActions, piano: HTML
     message,
     el('div', 'row end', debug, button('Graj', () => run(actions.start), 'primary')));
   return el('div', 'menu', el('div', 'menu-grid',
-    el('header', '', el('h1', '', 'PianoTrainer'), profileBar(profiles, actions.profileChanged)), left, right));
+    el('header', '', el('h1', '', 'Doroszowe Melodie'), profileBar(profiles, actions.profileChanged)), left, right));
 }

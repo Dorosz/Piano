@@ -1,6 +1,8 @@
-# PianoTrainer
+# Doroszowe Melodie
 
 Aplikacja na iPhone'a do nauki gry na Rolandzie FP-30X. Czyta klawisze przez MIDI (USB i Bluetooth), pokazuje MusicXML jako spadające nuty albo pięciolinię i czeka na właściwe klawisze. Specyfikacja i odstępstwa: [docs/PLAN.md](docs/PLAN.md).
+
+Nazwa widoczna dla użytkownika to „Doroszowe Melodie”. „PianoTrainer” zostaje tylko jako nazwa techniczna (plik `.ipa`, identyfikator, klucze zapisu).
 
 ## Komendy
 
