@@ -1,0 +1,28 @@
+# PianoTrainer
+
+Aplikacja na iPhone'a do nauki gry na Rolandzie FP-30X. Czyta klawisze przez MIDI (USB i Bluetooth), pokazuje MusicXML jako spadające nuty albo pięciolinię i czeka na właściwe klawisze. Specyfikacja i odstępstwa: [docs/PLAN.md](docs/PLAN.md).
+
+## Komendy
+
+- `npm run dev` – aplikacja w Chrome; `?mock=1` zamienia klawiaturę komputera w pianino (Z–M = C3–H3, Q–P = C4–E5)
+- `npm run build` – typy i build do `dist/`
+- `npm test` – testy WaitMode i odczytu MusicXML
+- `npx cap sync ios` – kopiuje `dist/` do projektu iOS (robi to też Actions)
+
+## Zasady
+
+- MVP na prywatny użytek: bez dodatkowych funkcji i bez płatnych usług.
+- Użytkownik nie ma Maca. Wersję iOS buduje tylko GitHub Actions (`.github/workflows/ios.yml`, artefakt `PianoTrainer`).
+- Mikrofon nie jest używany nigdzie.
+- Nie dodawaj nowych plików Swift: wtyczka i kontroler są w `ios/App/App/AppDelegate.swift`.
+- Testy automatyczne tylko dla WaitMode i odczytu MusicXML.
+- Nie pisz, że MIDI, Bluetooth lub iPhone działa, dopóki użytkownik tego nie potwierdzi.
+- Ważniejsze kamienie milowe: osobny PR, po zielonym CI scalany samodzielnie.
+- Z użytkownikiem rozmawiaj po polsku. Kolory i parametry efektów są tylko w `src/views/theme.ts`.
+- Repo jest publiczne: nie dodawaj utworów chronionych prawem autorskim.
+
+## Stan
+
+- [x] Etapy 0–2: szkielet, MIDI w Chrome, projekt iOS i `.ipa` (kod gotowy, niepotwierdzony na sprzęcie)
+- [ ] Etapy 3–4: spadające nuty, pięciolinia, menu
+- [ ] Etapy 5–6: efekty, README, odbiór

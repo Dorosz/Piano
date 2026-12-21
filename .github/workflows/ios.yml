@@ -1,0 +1,75 @@
+name: iOS
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: &paths ['src/**', 'tests/**', 'public/**', 'ios/**', 'package*.json', 'index.html', '*.config.ts', '.github/workflows/ios.yml']
+  push:
+    branches: [main]
+    paths: *paths
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx cap sync ios
+      - name: Build bez podpisu
+        run: >
+          xcodebuild build -quiet -project ios/App/App.xcodeproj -scheme App
+          -configuration Release -sdk iphoneos
+          -destination 'generic/platform=iOS' -derivedDataPath build
+          CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+      - name: Pakowanie IPA
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry PianoTrainer.ipa Payload
+          ls -lh PianoTrainer.ipa
+      - uses: actions/upload-artifact@v7
+        with: { name: PianoTrainer, path: PianoTrainer.ipa }
+
+  # Uruchamia aplikację w symulatorze i sprawdza, że wtyczka Swift odpowiada JavaScriptowi.
+  # Nie zastępuje testu z pianinem.
+  smoke:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync ios
+      - name: Build dla symulatora
+        run: >
+          xcodebuild build -quiet -project ios/App/App.xcodeproj -scheme App
+          -configuration Debug -sdk iphonesimulator
+          -destination 'generic/platform=iOS Simulator' -derivedDataPath build
+          ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
+      - name: Start w symulatorze
+        run: |
+          UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch --console-pty "$UDID" pl.dorosz.pianotrainer > app.log 2>&1 &
+          for i in $(seq 1 60); do
+            grep -q "PianoTrainer: MIDI" app.log && break
+            sleep 2
+          done
+          sleep 3
+          xcrun simctl io "$UDID" screenshot ekran.png || true
+          tail -n 60 app.log
+          grep -q "PianoTrainer: MIDI gotowe" app.log
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: symulator, path: "ekran.png\napp.log" }

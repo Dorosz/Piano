@@ -1,0 +1,54 @@
+import type { Hand } from '../score/types';
+
+type Stops = [offset: number, color: string][];
+
+const FALL: Stops = [[0, '#264F31'], [0.35, '#408060'], [0.55, '#529F89'], [0.8, '#68C9C2'], [1, '#BEE6E8']];
+
+/** Wszystkie kolory i parametry efektów. Wygląd poprawiaj tylko tutaj. */
+export const theme = {
+  background: '#000000',
+  octaveLine: '#141716',
+
+  /** Gradient od góry ekranu (0) do linii uderzenia (1). Ręce mają na razie ten sam. */
+  bar: { R: FALL, L: FALL } as Record<Hand, Stops>,
+  barRadius: 5,
+  barOtherHandAlpha: 0.25,
+  beatsVisible: 4,
+
+  hitLine: '#BEE6E8',
+  hitLineAlpha: 0.7,
+
+  glow: { sizePx: 9, alpha: 0.35, layers: 4 },
+  flash: { color: '#EEF0F0', halo: '#8EFBF7', radiusKeys: 2, ms: 380, holdAlpha: 0.4 },
+
+  sparks: {
+    pool: 1200,
+    color: '#BFF6EF',
+    perHit: 40,
+    perSecondHeld: 90,
+    lifeMs: [1500, 2500] as [number, number],
+    sizePx: [1, 2] as [number, number],
+    /** Prędkość startowa w górę i na boki, px/s. */
+    launchUp: [60, 230] as [number, number],
+    launchSide: 38,
+    /** Ułamek prędkości tracony na sekundę (hamowanie). */
+    drag: 2.2,
+    /** Siła i rozmiar wirów. Mniejszy rozmiar to ciaśniejsze skręty. */
+    swirl: 150,
+    swirlSizePx: 95,
+    rise: 34,
+  },
+
+  keyboard: {
+    heightRatio: 0.26,
+    whiteTop: '#59625F', whiteBottom: '#A3ACA9', whiteGap: '#0B0D0C',
+    blackTop: '#050606', blackBottom: '#1D2221',
+    label: '#2A302E',
+    lit: '#8EFBF7', litBottom: '#3E9C98',
+    pressed: '#C9D2CF',
+    expected: '#68C9C2', expectedAlpha: 0.4,
+    wrong: '#EF4444', wrongMs: 250,
+  },
+
+  sheet: { background: '#F7F6F2', done: '#16A34A', cursor: '#2BB5AD' },
+};
