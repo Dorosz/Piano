@@ -14,7 +14,7 @@ concurrency:
 jobs:
   build:
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -38,29 +38,19 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: { name: PianoTrainer, path: PianoTrainer.ipa }
 
-  # Uruchamia aplikację w symulatorze i sprawdza, że wtyczka Swift odpowiada JavaScriptowi.
-  # Nie zastępuje testu z pianinem.
-  smoke:
-    runs-on: macos-26
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with: { node-version: 22, cache: npm }
-      - run: npm ci
-      - run: npm run build
-      - run: npx cap sync ios
+      # Dalej: start aplikacji w symulatorze i sprawdzenie, że wtyczka Swift odpowiada JavaScriptowi.
+      # Nie zastępuje testu z pianinem. Plik .ipa jest już wtedy gotowy do pobrania.
       - name: Build dla symulatora
         run: >
           xcodebuild build -quiet -project ios/App/App.xcodeproj -scheme App
           -configuration Debug -sdk iphonesimulator
-          -destination 'generic/platform=iOS Simulator' -derivedDataPath build
+          -destination 'generic/platform=iOS Simulator' -derivedDataPath build-sim
           ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
       - name: Start w symulatorze
         run: |
           UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
           xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl install "$UDID" build-sim/Build/Products/Debug-iphonesimulator/App.app
           xcrun simctl launch --console-pty "$UDID" pl.dorosz.pianotrainer > app.log 2>&1 &
           for i in $(seq 1 60); do
             grep -q "PianoTrainer: MIDI" app.log && break

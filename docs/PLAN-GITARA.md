@@ -70,6 +70,8 @@ Opis dotyczy osoby praworęcznej. Dla dziecka gitara powinna mieć mniejszy rozm
 
 Lekcja trwa 2–4 minuty i ma jeden nowy element. Każda używa trybu Czekaj: ekran stoi, dopóki nie zabrzmi właściwy dźwięk.
 
+Po poziomie 1 są dwie równoległe ścieżki: **Melodie** (poziomy 2–4) i **Akordy** (5–7). Można je przechodzić na zmianę, w dowolnej kolejności.
+
 | Poziom | Czego uczy | Finał |
 | --- | --- | --- |
 | 1. Puste struny | E A D G H e, granie i–m, nazwy strun | Rytmiczny wzór na trzech strunach |
@@ -83,7 +85,7 @@ Lekcja trwa 2–4 minuty i ma jeden nowy element. Każda używa trybu Czekaj: ek
 - **Akordy najpierw po jednej strunie.** Aplikacja prosi o kolejne struny akordu, pokazuje, która brzmi, a która jest stłumiona, i dopiero potem o całe uderzenie. To dobra nauka i zarazem dużo pewniejsze rozpoznawanie.
 - **Gwiazdki:** 1 za ukończenie, 2 za mało pomyłek, 3 za płynną grę. Nie ma kar, żyć ani limitu czasu.
 - **Przerwa:** po ok. 10 minutach aplikacja raz przypomina o odpoczynku, bo opuszki początkujących bolą.
-- Postęp zapisuje się w telefonie, osobno dla każdej osoby (imię lub ikona, bez konta).
+- Postęp zapisuje się w telefonie w istniejącym profilu osoby, wspólnym dla pianina i gitary.
 
 ## Zagraj utwór: struny świetlne
 
@@ -156,12 +158,14 @@ Największe ryzyko, więc najpierw i bez ładnego interfejsu.
 
 ### Etap G3: struny świetlne i poziomy 1–4
 
-- [ ] `GuitarInput`, widok strun z efektami, podstrunnica, lekcje z pojedynczymi dźwiękami, gwiazdki, profile.
+- [ ] `GuitarInput`, widok strun z efektami, podstrunnica, lekcje z pojedynczymi dźwiękami, gwiazdki, postęp w profilu osoby.
 - [ ] Poprawna oktawa w `loadScore`, z testem.
 
 **Użytkownik sprawdza:** gra „Odę do radości” w całości; powtórzone nuty zaliczają się po jednym uderzeniu.
 
 ### Etap G4: kciuk i akordy
+
+To pełnoprawna część modułu, nie dodatek. Od wyniku testu zależy tylko, czy oceniamy całe uderzenia, czy akordy struna po strunie.
 
 - [ ] Poziomy 5–7, diagramy akordów, sprawdzanie struna po strunie, potem całe uderzenie.
 
@@ -193,10 +197,8 @@ Największe ryzyko, więc najpierw i bez ładnego interfejsu.
 
 Gitara elektryczna i basowa, inne stroje niż standardowy, barre, ocena rytmu, nagrywanie, wykrywanie palców kamerą, gra na dwa instrumenty naraz.
 
-## Do potwierdzenia przed startem
+## Ustalenia z użytkownikiem
 
-Bez odpowiedzi obowiązuje wartość domyślna.
-
-1. Czy wszyscy są praworęczni? Domyślnie tak.
-2. Najpierw melodie czy akordy? Domyślnie melodie, bo mikrofon rozpoznaje je pewniej.
-3. Ile osób będzie się uczyć? Domyślnie do 4 profili.
+- Wszyscy są praworęczni.
+- Uczymy i melodii, i akordów. Obie ścieżki są dostępne od początku, bez odblokowywania.
+- Będzie ok. 6 osób (dorośli i dzieci), ale bez limitu. Profile są już w aplikacji (`Profiles` w `src/settings.ts`) i są wspólne dla pianina i gitary. Dodaj do profilu postęp gitary, nie twórz osobnych.

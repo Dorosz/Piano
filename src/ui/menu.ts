@@ -1,7 +1,8 @@
-import type { Settings } from '../settings';
+import type { Profiles, Settings } from '../settings';
 import { button, el } from './dom';
 
 export interface MenuActions {
+  profileChanged(): Promise<void>;
   songTitle(): string;
   isOwnSong(): boolean;
   useSample(): Promise<void>;
@@ -21,7 +22,47 @@ function choice<T>(label: string, options: [T, string][], get: () => T, set: (va
   return el('div', 'field', el('h2', '', label), row);
 }
 
-export function createMenu(settings: Settings, actions: MenuActions, piano: HTMLElement): HTMLElement {
+/** Wybór osoby. Imiona przewijają się w bok, więc może ich być dowolnie dużo. */
+function profileBar(profiles: Profiles, changed: () => Promise<void>): HTMLElement {
+  const { active, list } = profiles;
+  // Zmiana osoby wczytuje jej utwór; kolejne dotknięcia czekają na nowe menu.
+  let busy = false;
+  const apply = (change: () => void): void => {
+    if (busy) return;
+    busy = true;
+    change();
+    void changed().finally(() => { busy = false; });
+  };
+  const askName = (question: string, current = ''): string => (prompt(question, current) ?? '').trim().slice(0, 24);
+
+  const names = el('div', 'people');
+  names.setAttribute('role', 'group');
+  names.setAttribute('aria-label', 'Kto gra');
+  for (const profile of list) {
+    const b = button(profile.name, () => { if (profile !== active) apply(() => profiles.select(profile)); });
+    b.setAttribute('aria-pressed', String(profile === active));
+    names.append(b);
+    if (profile === active) requestAnimationFrame(() => b.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+  }
+  const bar = el('div', 'profile-bar', names,
+    button('+ Dodaj osobę', () => {
+      const name = askName('Imię nowej osoby');
+      if (name) apply(() => profiles.add(name));
+    }),
+    button('Zmień imię', () => {
+      const name = askName('Nowe imię', active.name);
+      if (name) apply(() => profiles.rename(name));
+    }, 'quiet'));
+  if (list.length > 1) {
+    bar.append(button('Usuń', () => {
+      if (confirm(`Usunąć profil „${active.name}” razem z ustawieniami?`)) apply(() => profiles.removeActive());
+    }, 'quiet'));
+  }
+  return bar;
+}
+
+export function createMenu(profiles: Profiles, actions: MenuActions, piano: HTMLElement): HTMLElement {
+  const { settings } = profiles.active;
   const message = el('p', 'hint');
   const title = el('p', 'song-title');
   const sample = button('Przykładowy', () => run(actions.useSample));
@@ -58,5 +99,6 @@ export function createMenu(settings: Settings, actions: MenuActions, piano: HTML
     choice('Litery przy nutach', [[false, 'Wyłączone'], [true, 'Włączone']], () => settings.noteNames, set('noteNames')),
     message,
     el('div', 'row end', debug, button('Graj', () => run(actions.start), 'primary')));
-  return el('div', 'menu', el('div', 'menu-grid', el('h1', '', 'PianoTrainer'), left, right));
+  return el('div', 'menu', el('div', 'menu-grid',
+    el('header', '', el('h1', '', 'PianoTrainer'), profileBar(profiles, actions.profileChanged)), left, right));
 }

@@ -14,24 +14,84 @@ export interface Settings {
   song?: { fileName: string; xml: string };
 }
 
+export interface Profile { id: string; name: string; settings: Settings }
+
 const KEY = 'pianotrainer';
 const DEFAULTS: Settings = { view: 'falling', hand: 'R', tempo: 75, noteNames: false, debug: false };
 
-export function loadSettings(): Settings {
+const songKey = (id: string): string => `${KEY}.utwor.${id}`;
+
+function read<T>(key: string): T | undefined {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+    return JSON.parse(localStorage.getItem(key) ?? 'null') ?? undefined;
   } catch {
-    return { ...DEFAULTS };
+    return undefined;
   }
 }
 
-export function saveSettings(settings: Settings): void {
+function write(key: string, value: unknown): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(settings));
+    if (value === undefined) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(value));
   } catch {
-    // Za duży plik albo brak miejsca: ustawienia zapamiętujemy bez utworu.
-    try {
-      localStorage.setItem(KEY, JSON.stringify({ ...settings, song: undefined }));
-    } catch { /* bez zapisu też da się grać */ }
+    // Brak miejsca: stara wartość byłaby myląca, a bez zapisu też da się grać.
+    try { localStorage.removeItem(key); } catch { /* localStorage jest wyłączone */ }
+  }
+}
+
+/**
+ * Osoby korzystające z aplikacji, bez limitu liczby. Każda ma własne ustawienia i utwór.
+ * Utwory są pod osobnymi kluczami: duży plik jednej osoby nie blokuje zapisu ustawień pozostałych.
+ */
+export class Profiles {
+  readonly list: Profile[];
+  active: Profile;
+
+  constructor() {
+    const saved = read<{ activeId: string; list: Profile[] }>(KEY);
+    this.list = (Array.isArray(saved?.list) ? saved.list : []).map((p) => ({
+      id: p.id, name: p.name, settings: { ...DEFAULTS, ...p.settings, song: read<Settings['song']>(songKey(p.id)) },
+    }));
+    if (!this.list.length) this.list.push(this.create('Gracz 1'));
+    this.active = this.list.find((p) => p.id === saved?.activeId) ?? this.list[0];
+  }
+
+  add(name: string): void {
+    this.active = this.create(name);
+    this.list.push(this.active);
+    this.save();
+  }
+
+  select(profile: Profile): void {
+    this.active = profile;
+    this.save();
+  }
+
+  rename(name: string): void {
+    this.active.name = name;
+    this.save();
+  }
+
+  /** Usuwa aktywną osobę. Ostatniej nie można usunąć. */
+  removeActive(): void {
+    if (this.list.length < 2) return;
+    const index = this.list.indexOf(this.active);
+    this.list.splice(index, 1);
+    write(songKey(this.active.id), undefined);
+    this.active = this.list[Math.max(0, index - 1)];
+    this.save();
+  }
+
+  save(): void {
+    const list = this.list.map((p) => ({ ...p, settings: { ...p.settings, song: undefined } }));
+    write(KEY, { activeId: this.active.id, list });
+  }
+
+  /** Osobno od `save`, bo plik z nutami bywa duży. */
+  saveSong(): void { write(songKey(this.active.id), this.active.settings.song); }
+
+  private create(name: string): Profile {
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    return { id, name, settings: { ...DEFAULTS } };
   }
 }

@@ -1,7 +1,7 @@
 import './style.css';
 import { createMidiInput } from './midi/MidiInput';
 import type { Score } from './score/types';
-import { loadSettings, saveSettings } from './settings';
+import { Profiles } from './settings';
 import { DebugPanel } from './ui/debug';
 import { createMenu } from './ui/menu';
 import { pianoPanel, type PianoStatus } from './ui/piano';
@@ -10,7 +10,7 @@ import type { Player } from './ui/player';
 const SAMPLE = 'songs/oda-do-radosci.musicxml';
 
 const app = document.getElementById('app')!;
-const settings = loadSettings();
+const profiles = new Profiles();
 const midi = await createMidiInput();
 const debug = new DebugPanel();
 const status: PianoStatus = { names: [], pressed: new Set() };
@@ -19,8 +19,8 @@ let score: Score | undefined;
 let player: Player | undefined;
 
 const changed = (): void => {
-  saveSettings(settings);
-  debug.setVisible(settings.debug);
+  profiles.save();
+  debug.setVisible(profiles.active.settings.debug);
 };
 
 // OSMD jest duże, więc odczyt nut ładujemy dopiero wtedy, gdy jest potrzebny.
@@ -30,7 +30,8 @@ const parse = async (data: Uint8Array | string, name: string): Promise<Score> =>
 async function useSample(): Promise<void> {
   const response = await fetch(SAMPLE);
   score = await parse(new Uint8Array(await response.arrayBuffer()), 'Oda do radości');
-  settings.song = undefined;
+  profiles.active.settings.song = undefined;
+  profiles.saveSong();
   changed();
 }
 
@@ -39,14 +40,16 @@ async function loadOwnFile(): Promise<void> {
   const file = await pickFile();
   if (!file) return;
   score = await parse(file.data, file.name);
-  settings.song = { fileName: file.name, xml: score.xml };
+  profiles.active.settings.song = { fileName: file.name, xml: score.xml };
+  profiles.saveSong();
   changed();
 }
 
 async function restoreSong(): Promise<void> {
-  if (settings.song) {
+  const { song } = profiles.active.settings;
+  if (song) {
     try {
-      score = await parse(settings.song.xml, settings.song.fileName);
+      score = await parse(song.xml, song.fileName);
       return;
     } catch (e) {
       console.error(e);
@@ -55,12 +58,20 @@ async function restoreSong(): Promise<void> {
   await useSample();
 }
 
+/** Po zmianie osoby wczytujemy jej utwór i ustawienia. */
+async function profileChanged(): Promise<void> {
+  await restoreSong();
+  debug.setVisible(profiles.active.settings.debug);
+  showMenu();
+}
+
 function showMenu(): void {
   player?.stop();
   player = undefined;
-  app.replaceChildren(createMenu(settings, {
+  app.replaceChildren(createMenu(profiles, {
+    profileChanged,
     songTitle: () => score?.title ?? '',
-    isOwnSong: () => settings.song !== undefined,
+    isOwnSong: () => profiles.active.settings.song !== undefined,
     useSample,
     pickFile: loadOwnFile,
     start,
@@ -72,13 +83,13 @@ function showMenu(): void {
 async function start(): Promise<void> {
   if (!score || player) return;
   const { openPlayer } = await import('./ui/player');
-  const opened = await openPlayer(document.body, score, settings, { exit: showMenu, changed });
+  const opened = await openPlayer(document.body, score, profiles.active.settings, { exit: showMenu, changed });
   player = opened;
   app.replaceChildren();
 }
 
 document.body.append(debug.root);
-debug.setVisible(settings.debug);
+debug.setVisible(profiles.active.settings.debug);
 
 midi.onNoteOn((n, velocity) => {
   status.pressed.add(n);

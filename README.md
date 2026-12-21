@@ -44,6 +44,10 @@ Darmowy podpis działa 7 dni. Potem powtórz punkt 3 z tym samym plikiem i tym s
 - **USB:** kabel USB-B z pianina do iPhone'a (USB-C albo przejściówka do Lightning). Kabel musi przesyłać dane.
 - **Bluetooth:** w aplikacji wybierz **Połącz przez Bluetooth**, potem **FP-30X MIDI**. Nie paruj MIDI w Ustawieniach iOS.
 
+## Osoby
+
+U góry menu dodasz dowolną liczbę osób przyciskiem **+ Dodaj osobę**. Każda ma własny utwór, widok, rękę, tempo i ustawienie liter. Dane są tylko w telefonie.
+
 ## Litery przy nutach
 
 W menu włącz **Litery przy nutach**. Na pięciolinii nazwy są pod nutami, a w widoku spadających nut na paskach. Nazwy są polskie: H to biały klawisz przed C, a B to czarny klawisz na lewo od H. W akordzie litery są ułożone jak nuty, od najwyższej do najniższej.

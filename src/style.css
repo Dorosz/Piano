@@ -64,7 +64,14 @@ p { margin: 0; }
 .debug[hidden] { display: none; }
 .debug pre { margin: 0; font: inherit; }
 
-.menu-grid h1 { grid-column: 1 / -1; }
+.menu-grid header { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px 20px; min-width: 0; }
+.profile-bar { display: flex; gap: 6px; flex: 1; min-width: 0; }
+.profile-bar button { flex: none; min-height: 34px; padding: 4px 11px; }
+.people { display: flex; gap: 6px; overflow-x: auto; min-width: 0; scrollbar-width: none; }
+.people::-webkit-scrollbar { display: none; }
+@media (max-width: 620px) {
+  .menu-grid header, .profile-bar { flex-wrap: wrap; }
+}
 .field { display: flex; flex-direction: column; gap: 5px; }
 .segmented { display: flex; gap: 6px; }
 .segmented button { flex: 1; padding-inline: 8px; }
