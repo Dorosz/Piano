@@ -14,3 +14,5 @@ export function button(label: string, onClick: () => void, className = ''): HTML
   b.addEventListener('click', () => { b.blur(); onClick(); });
   return b;
 }
+
+export const errorText = (e: unknown): string => e instanceof Error ? e.message : String(e);

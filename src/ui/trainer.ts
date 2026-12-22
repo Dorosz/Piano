@@ -53,7 +53,7 @@ export function openTrainer(o: TrainerOptions): Screen {
   const again = button('Jeszcze raz', () => open(index));
   const example = button('Posłuchaj', () => { o.example!(exercises[index]); });
   const next = button('Następne →', () => { if (index + 1 < exercises.length) open(index + 1); else o.exit(); }, 'primary');
-  const picks = el('div', 'people picks-row');
+  const picks = el('div', 'picks-row');
   const buttons = exercises.map((e, i) => button(e.name, () => open(i)));
   picks.append(...buttons);
 

@@ -10,10 +10,11 @@ import type { Instrument } from '../settings';
 import { button, el } from '../ui/dom';
 import { screenFrame, type Screen } from '../ui/screen';
 import type { View } from '../views/View';
-import { createLink } from './link';
+import { NETWORK_HINT, phoneFinder } from './finder';
+import { createLink, SHARE_MARK } from './link';
 import { arrange, PART_NAMES, partsFor } from './parts';
 import { MAX_MEMBERS, Room, type Change } from './room';
-import { DUET_SONGS, fromScore, type DuetSong } from './songs';
+import { DUET_SONGS, fromScore } from './songs';
 import { LEAD_IN_BEATS, Together, type Progress } from './Together';
 
 const INSTRUMENTS: [Instrument, string][] = [['piano', 'Pianino'], ['guitar', 'Gitara'], ['kalimba', 'Kalimba'], ['flute', 'Flet']];
@@ -25,6 +26,11 @@ export interface DuetOptions {
   instrument: Instrument;
   hasPiano(): boolean;
   pickSong(): Promise<Score | undefined>;
+  /** Utwory z listy na tym telefonie. */
+  songs(): { id: string; title: string }[];
+  loadSong(id: string): Promise<Score>;
+  /** Zapisuje utwór z innego telefonu. @returns czy jest nowy */
+  keep(title: string, xml: string, from: string): Promise<boolean>;
   exit(): void;
 }
 
@@ -40,8 +46,8 @@ export function openDuet(o: DuetOptions): Screen {
   /** Adres tego telefonu, gdy zaprasza. */
   let myAddress = '';
   let closed = false;
-  /** Własne pliki wybrane w tym spotkaniu. */
-  const own: DuetSong[] = [];
+  /** Ostatni utwór sprawdzony na liście utworów. */
+  let kept = '';
 
   const makeLink = () => createLink({
     onFound: (list) => showFound(list),
@@ -78,36 +84,19 @@ export function openDuet(o: DuetOptions): Screen {
       el('p', 'hint', problem));
   }
 
-  const permission = 'iPhone zapyta o dostęp do sieci lokalnej: zezwól. Zgodę można zmienić w Ustawieniach, Prywatność i ochrona, Sieć lokalna.';
   function invite(): void {
     hosting = true;
     const text = el('p', 'command', 'Czekam na pierwszą osobę…'), address = el('p', 'muted', 'Na pozostałych telefonach: Wspólne granie, Dołącz.');
-    frame.body.replaceChildren(el('div', 'column center waiting', text, address, el('p', 'muted', permission), button('Wróć', back)));
+    frame.body.replaceChildren(el('div', 'column center waiting', text, address, el('p', 'muted', NETWORK_HINT), button('Wróć', back)));
     link.host(o.name).then((a) => { if (a) { myAddress = a; address.textContent = `Na pozostałych telefonach: Wspólne granie, Dołącz. Adres tego telefonu: ${a}`; } },
       (e: unknown) => fail(e));
   }
 
   function join(): void {
     hosting = false;
-    const list = el('div', 'row'), text = el('p', 'command', 'Szukam telefonu…');
-    const input = el('input');
-    input.inputMode = 'decimal';
-    input.placeholder = '192.168.1.23';
-    input.setAttribute('aria-label', 'Adres telefonu, który zaprasza');
-    const connect = (address: string, name = ''): void => {
-      text.textContent = `Łączę${name ? `: ${name}` : ''}…`;
-      link.connect(address).catch((e: unknown) => fail(e));
-    };
-    showFound = (found) => {
-      text.textContent = found.length ? 'Do kogo dołączasz?' : 'Szukam telefonu…';
-      list.replaceChildren(...found.map((p) => button(p.name, () => connect(p.address, p.name), 'primary')));
-    };
-    frame.body.replaceChildren(el('div', 'column center waiting', text, list, el('p', 'muted', permission),
-      el('div', 'row', input, button('Połącz z adresem', () => {
-        const value = input.value.trim().replace(/,/g, '.');
-        if (/^\d{1,3}(\.\d{1,3}){3}$/.test(value)) connect(value);
-        else text.textContent = 'Wpisz adres widoczny na telefonie, który zaprasza, np. 192.168.1.23.';
-      })), button('Wróć', back)));
+    const finder = phoneFinder((address) => { link.connect(address).catch((e: unknown) => fail(e)); }, back);
+    showFound = (found) => finder.show(found.filter((p) => !p.name.startsWith(SHARE_MARK)));
+    frame.body.replaceChildren(finder.root);
     link.browse().catch((e: unknown) => fail(e));
   }
 
@@ -147,7 +136,20 @@ export function openDuet(o: DuetOptions): Screen {
 
   // --- Ustalenia ---
 
+  /** Własny utwór zostaje na każdym telefonie, który z nim grał. */
+  function keepSong(): void {
+    const { song, setup } = room!;
+    if (!song.xml || song.xml === kept) return;
+    kept = song.xml;
+    o.keep(song.title, song.xml, setup!.members[0].name).then((isNew) => {
+      if (!isNew || !room) return;
+      notice = `„${song.title}” jest już na Twojej liście utworów.`;
+      if (!play) lobby();
+    }).catch((e: unknown) => console.error(e));
+  }
+
   function setupChanged(): void {
+    keepSong();
     const { startAt } = room!.setup!;
     if (startAt === undefined) { if (play) endPlay(); lobby(); }
     else if (!play) countdown();
@@ -169,22 +171,26 @@ export function openDuet(o: DuetOptions): Screen {
   function lobby(): void {
     const { setup, song, me } = room!;
     if (!setup) return;
-    const picks = el('div', 'people picks-row');
-    const songs = [...DUET_SONGS, ...own];
-    if (!songs.some((s) => s.title === song.title)) songs.push(song);
-    for (const s of songs) {
-      const b = button(s.title, () => change({ song: s }));
-      b.setAttribute('aria-pressed', String(s.title === song.title));
+    const picks = el('div', 'picks-row');
+    const pick = (title: string, open: () => void): void => {
+      const b = button(title, open);
+      b.setAttribute('aria-pressed', String(title === song.title));
       picks.append(b);
-    }
-    picks.append(button('Własny plik…', () => {
-      o.pickSong().then((score) => {
+    };
+    const load = (get: () => Promise<Score | undefined>): void => {
+      get().then((score) => {
         if (!score || !room) return;
-        const s = fromScore(score);
-        own.push(s);
-        change({ song: s });
+        const own = fromScore(score);
+        // Ten telefon już ma ten plik.
+        kept = own.xml ?? '';
+        change({ song: own });
       }).catch((e: unknown) => { notice = e instanceof Error ? e.message : String(e); if (room && !play) lobby(); });
-    }));
+    };
+    const mySongs = o.songs();
+    for (const s of DUET_SONGS) pick(s.title, () => change({ song: s }));
+    if (![...DUET_SONGS, ...mySongs].some((s) => s.title === song.title)) pick(song.title, () => {});
+    for (const s of mySongs) pick(s.title, () => load(() => o.loadSong(s.id)));
+    picks.append(button('Dodaj plik…', () => load(o.pickSong)));
 
     const members = el('div', 'duet-members', ...setup.members.map((m, i) => {
       const parts = partsFor(song, m.instrument);

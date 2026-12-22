@@ -6,7 +6,7 @@ import { arrange } from '../notation/arrange';
 import { toMusicXml } from '../notation/musicxml';
 import { findBeats } from '../notation/rhythm';
 import type { Profile } from '../settings';
-import { button, el } from '../ui/dom';
+import { button, el, errorText } from '../ui/dom';
 import { screenFrame, type Screen } from '../ui/screen';
 import { Keyboard, fitCanvas } from '../views/keyboard';
 import { toMidiFile } from './midiFile';
@@ -23,7 +23,6 @@ export interface RecorderOptions {
 }
 
 const MUSICXML = 'application/vnd.recordare.musicxml+xml';
-const errorText = (e: unknown): string => e instanceof Error ? e.message : String(e);
 
 /** Zamienia swobodną grę na zapis nutowy: szuka uderzeń, taktów, rąk i tonacji. */
 export function toNotation(r: Recording, author: string): string {

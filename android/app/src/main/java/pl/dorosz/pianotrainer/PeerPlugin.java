@@ -98,10 +98,12 @@ public class PeerPlugin extends Plugin {
         });
     }
 
+    /** `keep`: telefon dalej jest widoczny dla innych (synchronizacja utworów). */
     @PluginMethod
     public void browse(PluginCall call) {
+        boolean keep = Boolean.TRUE.equals(call.getBoolean("keep", false));
         main.post(() -> {
-            stopAll();
+            if (!keep) stopAll();
             found.clear();
             discovery = new NsdManager.DiscoveryListener() {
                 @Override public void onServiceFound(NsdServiceInfo i) { update(this, i.getServiceName(), true); }
