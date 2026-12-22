@@ -9,6 +9,7 @@ import type { Spot } from '../emulator/touch';
 import type { NoteEvent } from '../score/types';
 import { fitCanvas } from './keyboard';
 import { Particles } from './particles';
+import { drawReal, drawString, real, tint } from './real';
 import { theme } from './theme';
 import type { Lesson, View } from './View';
 
@@ -82,8 +83,17 @@ export class LaneView implements View {
   private drawInstrument(state: PracticeState): void {
     const { ctx, w, h } = this.size, { lanes, drawing } = theme;
     if (this.instrument === 'guitar') {
+      if (real.on) {
+        const [, top] = this.target(0), [, bottom] = this.target(5), edge = (bottom - top) / 10;
+        drawReal(ctx, 'ebony', 0, top - edge, w, bottom - top + edge * 2);
+      }
       for (const s of STRINGS) {
         const lane = s.no - 1, [x, y] = this.target(lane);
+        if (real.on) {
+          drawString(ctx, s.no, x - 40, y, w, this.flash.has(lane));
+          this.text(s.name, x - 58, y, 16, drawing.text);
+          continue;
+        }
         ctx.fillStyle = this.flash.has(lane) ? drawing.active : lanes.line;
         ctx.fillRect(x - 40, y - s.no * 0.3, w, 1 + s.no * 0.6);
         this.text(s.name, x - 58, y, 16, drawing.text);
@@ -94,6 +104,10 @@ export class LaneView implements View {
       return;
     }
     const { col } = this, flute = this.instrument === 'flute';
+    if (real.on && !flute) {
+      const [left, top] = this.target(0), wide = col * this.lanes.length;
+      drawReal(ctx, 'wood', left - col / 2, top - 14, wide, h - top + 14);
+    }
     this.lanes.forEach((midi, lane) => {
       const [x, y] = this.target(lane), end = flute ? h - 6 : h - 12 - Math.abs(lane - 8) * h * 0.012;
       ctx.fillStyle = lanes.guide;
@@ -102,12 +116,21 @@ export class LaneView implements View {
       const color = this.flash.has(lane) ? drawing.good : wait ? drawing.active : flute ? drawing.nut : drawing.string;
       ctx.globalAlpha = wait ? 0.75 + 0.25 * Math.sin(this.time / 220) : 1;
       if (flute) { drawFluteKey(ctx, midi, x - col * 0.46, y, col * 0.92, end - y, color); ctx.globalAlpha = 1; return; }
-      ctx.fillStyle = color;
-      this.round(x - col * 0.4, y, col * 0.8, end - y, 6);
-      ctx.globalAlpha = 1;
+      if (real.on) {
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = theme.real.stringShadow;
+        ctx.fillRect(x - col * 0.36 + 3, y, col * 0.76, end - y - 4);
+        drawReal(ctx, 'tine', x - col * 0.4, y - 6, col * 0.8, end - y + 6);
+        if (color !== drawing.string) tint(ctx, color, wait ? 0.7 + 0.25 * Math.sin(this.time / 220) : 0.9, x - col * 0.4, y - 5, col * 0.8, end - y + 3);
+      } else {
+        ctx.fillStyle = color;
+        this.round(x - col * 0.4, y, col * 0.8, end - y, 6);
+        ctx.globalAlpha = 1;
+      }
       this.text(midiName(midi), x, end - 14, 13, drawing.hole);
       this.text(digit(midi), x, end - 32, 13, drawing.hole);
     });
+    if (real.on && !flute) drawReal(ctx, 'rod', this.target(0)[0] - col / 2, this.target(0)[1] - 5, col * this.lanes.length, 8);
   }
 
   private drawNote(n: PartNote, state: PracticeState, visible: number): void {
@@ -122,6 +145,12 @@ export class LaneView implements View {
     ctx.globalAlpha = 0.3;
     if (guitar) this.round(x, y - 5, size + length, 10, 5); else this.round(x - 5, y - size - length, 10, size + length, 5);
     ctx.globalAlpha = ahead < -0.2 && !state.expectedKeys.has(n.midi) ? 0.35 : 1;
+    if (real.on) {
+      // Szklany kamyk: światło pada z lewej od góry.
+      const g = ctx.createRadialGradient(x - size * 0.4, y - size * 0.5, 0, x, y, size * 1.5);
+      (hit ? theme.real.pearlDone : theme.real.pearl).forEach((c, i) => g.addColorStop([0, 0.45, 1][i], c));
+      ctx.fillStyle = g;
+    }
     this.round(x - size, y - size, size * 2, size * 2, size * 0.6);
     this.text(n.label ?? '', x, y + 1, size * 1.25, theme.lanes.label);
     ctx.globalAlpha = 1;

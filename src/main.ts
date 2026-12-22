@@ -3,6 +3,7 @@ import { emulator } from './emulator/emulator';
 import { flute } from './flute/fingering';
 import { createMidiInput } from './midi/MidiInput';
 import { pianoSound, rolandTone } from './piano/sounds';
+import { real } from './views/real';
 import { Library } from './library/library';
 import type { Score } from './score/types';
 import { Profiles, type Instrument } from './settings';
@@ -102,6 +103,7 @@ function usePersonal(): void {
   const { settings } = profiles.active;
   emulator.set(!!settings.emulator);
   flute.system = settings.fluteSystem ?? 'german';
+  real.set(!!settings.realistic);
   pianoSound.id = settings.pianoSound ?? 'grand';
   sendSound().catch(quietly);
 }

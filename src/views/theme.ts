@@ -68,5 +68,15 @@ export const theme = {
   /** Tabulatura gitary i języczki kalimby we wspólnym graniu. */
   lanes: { guitarBeats: 6, line: '#4A5552', guide: '#141716', label: '#04211E' },
 
+  /** Realistyczny wygląd: światło i cienie na obrazkach z `public/real/`. */
+  real: {
+    room: [[0, '#050607'], [0.75, '#0B1012'], [1, '#141B1E']] as Stops,
+    lacquer: ['#2B3236', '#0A0C0D', '#050606'], felt: '#6E1420', fallboardPx: 9, bed: '#070808',
+    keyShade: 'rgba(0, 0, 0, 0.55)', blackShadow: 'rgba(0, 0, 0, 0.38)', stringShadow: 'rgba(0, 0, 0, 0.45)',
+    nylon: ['#8F8B80', '#FBF8EE'], wound: ['#6B5836', '#F3E1B4'],
+    glassLight: 'rgba(255, 255, 255, 0.55)', glassDark: 'rgba(0, 20, 18, 0.45)', clear: 'rgba(0, 0, 0, 0)',
+    pearl: ['#F4FFFD', '#68C9C2', '#1E6F69'], pearlDone: ['#F0FFF5', '#34D07F', '#14693C'],
+  },
+
   sheet: { background: '#F7F6F2', done: '#16A34A', cursor: '#2BB5AD' },
 };

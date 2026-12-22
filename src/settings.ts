@@ -26,6 +26,8 @@ export interface Settings {
   tempo: 50 | 75 | 100;
   /** Litery przy nutach. */
   noteNames: boolean;
+  /** Realistyczny wygląd instrumentów i światła. */
+  realistic?: boolean;
   /** Zabawa: punkty, serie i mocniejsze efekty. */
   game: boolean;
   /** Najlepsze wyniki: „tytuł|ręka” → punkty. */

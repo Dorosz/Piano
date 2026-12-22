@@ -122,6 +122,8 @@ button.quiet:not([aria-pressed='true']) { color: var(--muted); background: none;
 .column.center { align-items: center; text-align: center; }
 .column.center .row { justify-content: center; }
 .drawing { display: flex; justify-content: center; align-items: center; min-height: 0; min-width: 0; height: 100%; }
+/* Rysunek na papierze: biała kartka na ciemnym tle. */
+.drawing img { max-width: 100%; max-height: min(100%, 62vh); border-radius: 14px; }
 .column > .drawing { height: auto; }
 .drawing svg { width: 100%; height: auto; max-height: 100%; }
 .column > .drawing svg { max-height: 46vh; }

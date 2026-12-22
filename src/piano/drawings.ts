@@ -1,5 +1,5 @@
 import { midiName } from '../mic/pitch';
-import { svg, text } from '../ui/drawing';
+import { picture, svg, text } from '../ui/drawing';
 import { theme } from '../views/theme';
 import { BASS, TREBLE } from './clefs';
 
@@ -109,19 +109,7 @@ export function valuesDrawing(active: number): SVGSVGElement {
 }
 
 /** Postawa przy pianinie, widok z boku. */
-export function postureDrawing(): SVGSVGElement {
-  const limb = 'fill="none" stroke-linecap="round" stroke-linejoin="round"';
-  return svg(340, 260, 'Jak siedzieć przy pianinie', `
-    <rect x="196" y="122" width="120" height="26" rx="3" fill="${C.blackKey}" stroke="${C.muted}" stroke-width="2"/><rect x="198" y="116" width="62" height="7" fill="${C.whiteKey}"/>
-    <path d="M288 116 L306 62" stroke="${C.fret}" stroke-width="5"/><path d="M296 148 V244 M276 244 H318" stroke="${C.trousers}" stroke-width="9"/>
-    <rect x="56" y="170" width="74" height="13" rx="5" fill="${C.woodEdge}"/><path d="M66 183 L60 244 M120 183 L126 244" stroke="${C.woodEdge}" stroke-width="7"/>
-    <circle cx="112" cy="38" r="20" fill="${C.skin}"/>
-    <path d="M106 66 L102 154" stroke="${C.cloth}" stroke-width="38" ${limb}/>
-    <path d="M106 160 L184 164 L180 232" stroke="${C.trousers}" stroke-width="21" ${limb}/><path d="M176 240 H206" stroke="${C.nut}" stroke-width="10" ${limb}/>
-    <path d="M108 78 L128 116 L190 114" stroke="${C.skin}" stroke-width="13" ${limb}/><path d="M190 113 C200 102 212 104 214 114" stroke="${C.skin}" stroke-width="8" ${limb}/>
-    <path d="M72 58 V160" stroke="${C.active}" stroke-width="2.5" stroke-dasharray="6 5"/><path d="M128 131 H192" stroke="${C.active}" stroke-width="2.5" stroke-dasharray="6 5"/>
-    ${text(42, 52, 'plecy')}${text(42, 68, 'proste')}${text(222, 26, 'łokieć na wysokości')}${text(222, 44, 'klawiszy')}<path d="M196 50 L134 112" stroke="${C.muted}"/>`);
-}
+export const postureDrawing = (): HTMLImageElement => picture('pianino', 'Osoba siedzi prosto przy pianinie, stopy ma na podłodze, a przedramiona poziomo');
 
 /** Pedał z boku: puszczony albo wciśnięty. */
 export function pedalDrawing(down: boolean): SVGSVGElement {

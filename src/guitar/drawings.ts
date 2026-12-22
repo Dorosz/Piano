@@ -1,4 +1,4 @@
-import { svg, text } from '../ui/drawing';
+import { picture, svg, text } from '../ui/drawing';
 import { theme } from '../views/theme';
 import { STRINGS } from './strings';
 
@@ -86,18 +86,5 @@ export function tabDrawing(notes: Dot[], done: number): SVGSVGElement {
     }).join('')}`);
 }
 
-/** Postawa: schematyczna postać z gitarą na lewym udzie i stopą na podnóżku. Patrzymy od przodu. */
-export function postureDrawing(): SVGSVGElement {
-  const limb = `fill="none" stroke-linecap="round" stroke-linejoin="round"`;
-  return svg(320, 260, 'Jak siedzieć z gitarą', `
-    <rect x="96" y="158" width="104" height="12" rx="4" fill="${C.woodEdge}"/><path d="M104 170 V244 M192 170 V244" stroke="${C.woodEdge}" stroke-width="7"/>
-    <circle cx="148" cy="34" r="21" fill="${C.skin}"/>
-    <path d="M148 58 V152" stroke="${C.cloth}" stroke-width="44" ${limb}/>
-    <path d="M136 156 L92 172 L88 236" stroke="${C.trousers}" stroke-width="22" ${limb}/><path d="M160 156 L212 154 L214 214" stroke="${C.trousers}" stroke-width="22" ${limb}/>
-    <path d="M78 242 H104" stroke="${C.nut}" stroke-width="10" ${limb}/><path d="M206 220 H232" stroke="${C.nut}" stroke-width="10" ${limb}/>
-    <path d="M194 230 H246 M202 230 V246 M238 230 V246" stroke="${C.fret}" stroke-width="6" ${limb}/>
-    <g transform="rotate(-32 150 124)"><path d="M84 124 C84 92 112 88 130 98 C142 104 150 102 160 98 C178 92 192 102 192 124 C192 146 178 156 160 150 C150 146 142 144 130 150 C112 160 84 156 84 124Z" fill="${C.wood}" stroke="${C.woodEdge}" stroke-width="3"/>
-      <circle cx="160" cy="124" r="12" fill="${C.hole}"/><rect x="170" y="118" width="106" height="12" fill="${C.neck}"/><rect x="276" y="114" width="26" height="20" rx="3" fill="${C.woodEdge}"/></g>
-    <path d="M128 72 L96 112 L140 126" stroke="${C.skin}" stroke-width="13" ${limb}/><path d="M168 72 L222 104 L224 78" stroke="${C.skin}" stroke-width="13" ${limb}/>
-    <path d="M46 34 H122" stroke="${C.active}" stroke-dasharray="5 5"/><path d="M174 34 H300" stroke="${C.active}" stroke-dasharray="5 5"/>`);
-}
+/** Postawa: gitara na lewym udzie, stopa na podnóżku, główka na wysokości oczu. */
+export const postureDrawing = (): HTMLImageElement => picture('gitara', 'Osoba siedzi z gitarą na lewym udzie, lewą stopę ma na podnóżku, a główka gitary jest na wysokości oczu');

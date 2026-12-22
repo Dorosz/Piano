@@ -1,6 +1,7 @@
 import { emulatorToggle } from '../emulator/dock';
 import { flute, SYSTEM_NAMES } from '../flute/fingering';
 import type { Profiles, Settings } from '../settings';
+import { real } from '../views/real';
 import { button, el, errorText } from './dom';
 import { avatar } from './home';
 import { icon } from './icons';
@@ -70,6 +71,7 @@ export function openSettingsPage(settings: Settings, piano: { root: HTMLElement;
       el('div', 'columns',
         el('div', 'column', piano.root),
         el('div', 'column',
+          choice('Wygląd instrumentów', [[false, 'Prosty'], [true, 'Realistyczny']] as const, () => !!settings.realistic, (value) => { settings.realistic = value; real.set(value); changed(); }),
           group('Nie masz instrumentu pod ręką?', el('div', 'row', onScreen.root)),
           choice('Mój flet', SYSTEM_NAMES, () => flute.system, (value) => flute.set(value)),
           el('p', 'muted', 'Nie wiesz, jaki masz flet? Zobacz drugą kartę w „Poznaj flet”.'),

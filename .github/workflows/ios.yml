@@ -48,9 +48,21 @@ jobs:
         if: steps.wysylka.outcome == 'failure'
         with: { name: PianoTrainer, path: PianoTrainer.ipa, if-no-files-found: error, overwrite: true }
 
+  zmiany:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs: { mechanika: "${{ steps.zmiany.outputs.mechanika }}" }
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 2 }
+      - id: zmiany
+        run: bash .github/scripts/mechanika.sh
+
   # Start aplikacji w symulatorze i sprawdzenie, że wtyczka Swift odpowiada JavaScriptowi.
-  # Nie zastępuje testu z pianinem.
+  # Tylko gdy zmienia się mechanika. Nie zastępuje testu z pianinem.
   symulator:
+    needs: zmiany
+    if: needs.zmiany.outputs.mechanika == 'tak'
     runs-on: macos-26-intel
     timeout-minutes: 40
     steps:

@@ -1,5 +1,6 @@
 import { midiName } from '../mic/pitch';
 import { svg, text } from '../ui/drawing';
+import { drawReal, real, tint } from '../views/real';
 import { theme } from '../views/theme';
 import { fingering } from './fingering';
 
@@ -42,10 +43,22 @@ export function fluteDrawing(options: { midi?: number; labels?: boolean; onPick?
 /** Klawisz fletu na ekranie: nazwa dźwięku i chwyt, który trzeba by złapać na prawdziwym flecie. */
 export function drawFluteKey(ctx: CanvasRenderingContext2D, midi: number, x: number, y: number, w: number, h: number, color: string): void {
   const { thumb, holes } = fingering(midi);
-  ctx.fillStyle = color;
-  ctx.fillRect(x, y, w, h);
+  if (real.on) {
+    drawReal(ctx, 'tube', x, y, w, h);
+    if (color !== C.nut) tint(ctx, color, 0.75, x, y, w, h);
+  } else {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, w, h);
+  }
   const name = 20, step = (h - name - 6) / 7, r = Math.min(step * 0.42, w * 0.16);
   const dot = (cx: number, cy: number, state: 'closed' | 'half' | 'open'): void => {
+    if (real.on) {
+      // Zakryty otwór ma na sobie opuszek palca; przy połówce widać pół otworu.
+      const size = r * 1.25;
+      if (state !== 'closed') drawReal(ctx, 'hole', cx - size, cy - size, size * 2, size * 2);
+      if (state !== 'open') drawReal(ctx, 'finger', cx - size, cy - size + (state === 'half' ? size : 0), size * 2, size * 2);
+      return;
+    }
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, 7);
     ctx.strokeStyle = C.hole;
