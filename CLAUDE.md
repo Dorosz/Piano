@@ -1,6 +1,6 @@
 # Doroszowe Melodie
 
-Aplikacja na iPhone'a i Androida do nauki gry na Rolandzie FP-30X, gitarze klasycznej i kalimbie (17 języczków). Czyta klawisze przez MIDI (USB i Bluetooth), pokazuje MusicXML jako spadające nuty albo pięciolinię i czeka na właściwe klawisze. Specyfikacja i odstępstwa: [docs/PLAN.md](docs/PLAN.md).
+Aplikacja na iPhone'a i Androida do nauki gry na Rolandzie FP-30X, gitarze klasycznej, kalimbie (17 języczków) i szkolnym flecie prostym. Czyta klawisze przez MIDI (USB i Bluetooth), pokazuje MusicXML jako spadające nuty albo pięciolinię i czeka na właściwe klawisze. Specyfikacja i odstępstwa: [docs/PLAN.md](docs/PLAN.md).
 
 Nazwa widoczna dla użytkownika to „Doroszowe Melodie”. „PianoTrainer” zostaje tylko jako nazwa techniczna (plik `.ipa`, identyfikator, klucze zapisu).
 
@@ -17,11 +17,12 @@ Nazwa widoczna dla użytkownika to „Doroszowe Melodie”. „PianoTrainer” z
 
 - MVP na prywatny użytek: bez dodatkowych funkcji i bez płatnych usług.
 - Użytkownik nie ma Maca. Wersje na telefony buduje tylko GitHub Actions (`ios.yml` → artefakt `PianoTrainer`, `android.yml` → artefakt `DoroszoweMelodie-Android`).
-- Funkcje na iPhonie i Androidzie mają być identyczne, więc piszemy je raz w TypeScript. Natywne są tylko MIDI, wybór i udostępnianie pliku oraz połączenie dwóch telefonów. Wtyczki `Midi` i `Peer` w `AppDelegate.swift` mają te same metody i zdarzenia co `MidiPlugin.java` i `PeerPlugin.java`, zmieniaj je razem.
-- Pianino nigdy nie używa mikrofonu. Mikrofon (`src/mic/`) włączają tylko ekrany gitary i kalimby oraz wspólne granie, gdy ktoś gra na gitarze lub kalimbie ([docs/PLAN-GITARA.md](docs/PLAN-GITARA.md)).
-- Instrument na ekranie jest w `src/emulator/`: pianino wysyła klawisze tą samą drogą co MIDI, a `Microphone` słucha gitary i kalimby z aplikacji zamiast mikrofonu. Nowy ekran podaje instrument w `screenFrame`.
-- Karty nauki korzystają z `src/ui/cards.ts`, rozgrzewki z `src/ui/trainer.ts`, stroiki z `src/mic/tuner.ts`; treść jest w `src/piano/`, `src/guitar/` i `src/kalimba/`.
-- Wspólne granie jest w `src/duet/` ([docs/PLAN-WSPOLNE-GRANIE.md](docs/PLAN-WSPOLNE-GRANIE.md)). W Chrome działa między dwiema kartami. `.github/scripts/wspolne-granie.mjs` udaje w CI drugi telefon; po zmianie wiadomości w `room.ts` zmień też ten skrypt i `VERSION`.
+- Funkcje na iPhonie i Androidzie mają być identyczne, więc piszemy je raz w TypeScript. Natywne są tylko MIDI, wybór i udostępnianie pliku oraz połączenie telefonów. Wtyczki `Midi` i `Peer` w `AppDelegate.swift` mają te same metody i zdarzenia co `MidiPlugin.java` i `PeerPlugin.java`, zmieniaj je razem.
+- Pianino nigdy nie używa mikrofonu. Mikrofon (`src/mic/`) włączają tylko ekrany gitary, kalimby i fletu oraz wspólne granie, gdy ktoś gra na jednym z nich ([docs/PLAN-GITARA.md](docs/PLAN-GITARA.md)).
+- Instrument na ekranie jest w `src/emulator/`: pianino wysyła klawisze tą samą drogą co MIDI, a `Microphone` słucha pozostałych instrumentów z aplikacji zamiast mikrofonu. Nowy ekran podaje instrument w `screenFrame`.
+- Karty nauki korzystają z `src/ui/cards.ts`, rozgrzewki z `src/ui/trainer.ts`, stroiki z `src/mic/tuner.ts`; treść jest w `src/piano/`, `src/guitar/`, `src/kalimba/` i `src/flute/`.
+- Chwyty fletu są w `src/flute/fingering.ts`, sprawdzone z tabelami woodwind.org i dolmetsch.com. Dźwięk fletu trwa, więc ma własny `FluteListener`.
+- Wspólne granie jest w `src/duet/` ([docs/PLAN-WSPOLNE-GRANIE.md](docs/PLAN-WSPOLNE-GRANIE.md)). Od 2 do 4 telefonów; goście łączą się z zapraszającym, a on przekazuje wiadomości. W Chrome działa między kartami. `.github/scripts/wspolne-granie.mjs` udaje w CI drugi i trzeci telefon; po zmianie wiadomości w `room.ts` zmień też ten skrypt i `VERSION`.
 - Nie dodawaj nowych plików Swift: wtyczki i kontroler są w `ios/App/App/AppDelegate.swift`.
 - Testy automatyczne tylko dla WaitMode, odczytu MusicXML, rozpoznawania dźwięków, nagrań, wspólnego grania i zapisu w konwerterze.
 - Nie pisz, że MIDI, Bluetooth, mikrofon, iPhone lub Android działa, dopóki użytkownik tego nie potwierdzi.
@@ -41,6 +42,7 @@ Nazwa widoczna dla użytkownika to „Doroszowe Melodie”. „PianoTrainer” z
 - [x] Moje nagrania: zapis gry, odtwarzanie, PDF, MusicXML, MIDI (sprawdzone w Chromium z `?mock=1`)
 - [x] „Poznaj pianino”, punkty i serie, powtarzanie fragmentu (sprawdzone w Chromium)
 - [x] Rozgrzewki i kalimba (sprawdzone w Chromium na sztucznych dźwiękach)
-- [x] Wspólne granie (sprawdzone między kartami Chromium; dwa telefony czekają na użytkownika)
+- [x] Wspólne granie (sprawdzone między kartami Chromium; prawdziwe telefony czekają na użytkownika)
 - [x] Instrument na ekranie w każdym module (sprawdzony w Chromium; dotyk na telefonach czeka na użytkownika)
+- [x] Flet i wspólne granie do 4 osób (sprawdzone w Chromium na sztucznych dźwiękach; prawdziwy flet i telefony czekają na użytkownika)
 - [ ] Gitara G3–G5: dopiero po wyniku „Testu mikrofonu” na prawdziwej gitarze

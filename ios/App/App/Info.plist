@@ -52,13 +52,13 @@
 		<string>arm64</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Telefon łączy się z drugim telefonem w tej samej sieci Wi‑Fi, aby zagrać wspólnie jeden utwór.</string>
+	<string>Telefon łączy się z telefonami innych osób w tej samej sieci Wi‑Fi, aby zagrać wspólnie jeden utwór.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_doroszmelodie._tcp</string>
 	</array>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Mikrofon słucha gitary i kalimby: stroik, lekcje i wspólne granie sprawdzają, jaki dźwięk grasz. Dźwięk nie jest nagrywany ani wysyłany.</string>
+	<string>Mikrofon słucha gitary, kalimby i fletu: stroik, lekcje i wspólne granie sprawdzają, jaki dźwięk grasz. Dźwięk nie jest nagrywany ani wysyłany.</string>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationLandscapeLeft</string>

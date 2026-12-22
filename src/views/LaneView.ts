@@ -1,5 +1,7 @@
 import type { PracticeState } from '../practice/WaitMode';
 import type { PartNote } from '../duet/parts';
+import { drawFluteKey } from '../flute/drawings';
+import { FLUTE_NOTES } from '../flute/fingering';
 import { TINES, digit } from '../kalimba/tines';
 import { midiName } from '../mic/pitch';
 import { STRINGS } from '../guitar/strings';
@@ -10,7 +12,7 @@ import { Particles } from './particles';
 import { theme } from './theme';
 import type { Lesson, View } from './View';
 
-/** Gitara: tabulatura płynąca w lewo. Kalimba: cyfry spadające na języczki. */
+/** Gitara: tabulatura płynąca w lewo. Kalimba i flet: dźwięki spadające na języczki albo na chwyty. */
 export class LaneView implements View {
   private readonly canvas = document.createElement('canvas');
   private readonly resize = new ResizeObserver(() => { this.size = fitCanvas(this.canvas); });
@@ -20,7 +22,7 @@ export class LaneView implements View {
   private flash = new Map<number, number>();
   private time = 0;
 
-  constructor(private readonly instrument: 'guitar' | 'kalimba', private readonly chords: [name: string, beat: number, beats: number][] = []) {}
+  constructor(private readonly instrument: 'guitar' | 'kalimba' | 'flute', private readonly chords: [name: string, beat: number, beats: number][] = []) {}
 
   async mount(el: HTMLElement, lesson: Lesson): Promise<void> {
     this.lesson = lesson;
@@ -29,11 +31,15 @@ export class LaneView implements View {
     this.size = fitCanvas(this.canvas);
     this.resize.observe(this.canvas);
   }
-  /** Tylko kalimba: na tabulaturze nie widać progów, więc gitara ma osobny gryf. */
+  /** Kolumny kalimby i fletu. */
+  private get lanes(): number[] { return this.instrument === 'flute' ? FLUTE_NOTES : TINES; }
+  private get col(): number { return Math.min(this.size.w / this.lanes.length, 54); }
+
+  /** Gitary nie ma: na tabulaturze nie widać progów, więc gitara ma osobny gryf. */
   spotAt(x: number, y: number): Spot | undefined {
-    if (this.instrument !== 'kalimba') return undefined;
-    const box = this.canvas.getBoundingClientRect(), col = Math.min(this.size.w / 17, 54);
-    const midi = TINES[Math.round((x - box.left - this.size.w / 2) / col) + 8];
+    if (this.instrument === 'guitar') return undefined;
+    const box = this.canvas.getBoundingClientRect(), { lanes } = this;
+    const midi = lanes[Math.round((x - box.left - this.size.w / 2) / this.col + (lanes.length - 1) / 2)];
     return midi === undefined || y - box.top < this.target(0)[1] - 12 ? undefined : { id: midi, midi };
   }
   unmount(): void { this.resize.disconnect(); this.canvas.remove(); }
@@ -70,8 +76,7 @@ export class LaneView implements View {
   private target(lane: number): [number, number] {
     const { w, h } = this.size;
     if (this.instrument === 'guitar') return [Math.max(90, w * 0.16), h * 0.3 + (lane * h * 0.6) / 5];
-    const col = Math.min(w / 17, 54);
-    return [w / 2 + (lane - 8) * col, h * 0.72];
+    return [w / 2 + (lane - (this.lanes.length - 1) / 2) * this.col, h * (this.instrument === 'flute' ? 0.64 : 0.72)];
   }
 
   private drawInstrument(state: PracticeState): void {
@@ -88,14 +93,16 @@ export class LaneView implements View {
       ctx.fillRect(x - 1, top - 20, 2, bottom - top + 40);
       return;
     }
-    const col = Math.min(w / 17, 54);
-    TINES.forEach((midi, lane) => {
-      const [x, y] = this.target(lane), end = h - 12 - Math.abs(lane - 8) * h * 0.012;
+    const { col } = this, flute = this.instrument === 'flute';
+    this.lanes.forEach((midi, lane) => {
+      const [x, y] = this.target(lane), end = flute ? h - 6 : h - 12 - Math.abs(lane - 8) * h * 0.012;
       ctx.fillStyle = lanes.guide;
       ctx.fillRect(x, 0, 1, y);
       const wait = state.expectedKeys.has(midi);
-      ctx.fillStyle = this.flash.has(lane) ? drawing.good : wait ? drawing.active : drawing.string;
+      const color = this.flash.has(lane) ? drawing.good : wait ? drawing.active : flute ? drawing.nut : drawing.string;
       ctx.globalAlpha = wait ? 0.75 + 0.25 * Math.sin(this.time / 220) : 1;
+      if (flute) { drawFluteKey(ctx, midi, x - col * 0.46, y, col * 0.92, end - y, color); ctx.globalAlpha = 1; return; }
+      ctx.fillStyle = color;
       this.round(x - col * 0.4, y, col * 0.8, end - y, 6);
       ctx.globalAlpha = 1;
       this.text(midiName(midi), x, end - 14, 13, drawing.hole);
@@ -110,7 +117,7 @@ export class LaneView implements View {
     const guitar = this.instrument === 'guitar';
     const perBeat = guitar ? (w - x0) / visible : y0 / visible;
     const x = guitar ? x0 + ahead * perBeat : x0, y = guitar ? y0 : y0 - ahead * perBeat - 14;
-    const size = guitar ? 15 : Math.min(w / 17, 54) * 0.4, length = Math.max(0, n.durationBeats * perBeat - size * 2);
+    const size = guitar ? 15 : this.col * 0.4, length = Math.max(0, n.durationBeats * perBeat - size * 2);
     ctx.fillStyle = hit ? drawing.good : drawing.active;
     ctx.globalAlpha = 0.3;
     if (guitar) this.round(x, y - 5, size + length, 10, 5); else this.round(x - 5, y - size - length, 10, size + length, 5);

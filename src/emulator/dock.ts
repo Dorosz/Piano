@@ -1,3 +1,5 @@
+import { drawFluteKey } from '../flute/drawings';
+import { FLUTE_NOTES } from '../flute/fingering';
 import { STRINGS } from '../guitar/strings';
 import { TINES, digit } from '../kalimba/tines';
 import { midiName } from '../mic/pitch';
@@ -8,7 +10,7 @@ import { theme } from '../views/theme';
 import { emulator } from './emulator';
 import { playByTouch, type Spot } from './touch';
 
-const NAMES: Record<Instrument, string> = { piano: 'Pianino', guitar: 'Gitara', kalimba: 'Kalimba' };
+const NAMES: Record<Instrument, string> = { piano: 'Pianino', guitar: 'Gitara', kalimba: 'Kalimba', flute: 'Flet' };
 const FRETS = 12;
 const none = new Set<number>();
 const C = theme.drawing;
@@ -104,6 +106,21 @@ function kalimbaFace(): Face {
   };
 }
 
+/** Klawisz to dźwięk z narysowanym chwytem: ośmiu otworów naraz nie da się wygodnie zakryć na ekranie. */
+function fluteFace(): Face {
+  let col = 1;
+  return {
+    draw(ctx, w, h, lit) {
+      col = w / FLUTE_NOTES.length;
+      FLUTE_NOTES.forEach((midi, i) => drawFluteKey(ctx, midi, i * col + 2, 0, col - 4, h, lit.has(midi) ? C.active : C.nut));
+    },
+    at(x) {
+      const midi = FLUTE_NOTES[Math.floor(x / col)];
+      return midi === undefined ? undefined : { id: midi, midi };
+    },
+  };
+}
+
 /** Instrument u dołu ekranu. Widoczny tylko, gdy opcja jest włączona i ekran go potrzebuje. */
 export function createDock(instrument: Instrument, onShow: (shown: boolean) => void): { root: HTMLElement; want(wanted: boolean): void; stop(): void } {
   const canvas = el('canvas');
@@ -112,7 +129,7 @@ export function createDock(instrument: Instrument, onShow: (shown: boolean) => v
   let liftPedal = (): void => {};
   let lit = new Set<number>();
   let fade = 0;
-  const face = instrument === 'piano' ? pianoFace(() => low) : instrument === 'guitar' ? guitarFace() : kalimbaFace();
+  const face = instrument === 'piano' ? pianoFace(() => low) : instrument === 'guitar' ? guitarFace() : instrument === 'flute' ? fluteFace() : kalimbaFace();
   const draw = (): void => {
     if (!root.isConnected || root.hidden) return;
     const { ctx, w, h } = fitCanvas(canvas);
@@ -123,7 +140,7 @@ export function createDock(instrument: Instrument, onShow: (shown: boolean) => v
     clearTimeout(fade);
     const next = new Set(spots.map((s) => s.id));
     // Krótkie stuknięcie też ma być widać.
-    if (!next.size && instrument !== 'piano') { fade = window.setTimeout(() => { lit = next; draw(); }, 200); return; }
+    if (!next.size && instrument !== 'piano' && instrument !== 'flute') { fade = window.setTimeout(() => { lit = next; draw(); }, 200); return; }
     lit = next;
     draw();
   };
@@ -148,7 +165,7 @@ export function createDock(instrument: Instrument, onShow: (shown: boolean) => v
   resize.observe(canvas);
   const show = (): void => {
     root.hidden = !(wanted && emulator.on);
-    if (root.hidden) { emulator.releasePiano(); liftPedal(); }
+    if (root.hidden) { emulator.releasePiano(); emulator.hush(); liftPedal(); }
     onShow(!root.hidden);
     draw();
   };

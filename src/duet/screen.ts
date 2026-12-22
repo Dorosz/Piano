@@ -12,11 +12,11 @@ import { screenFrame, type Screen } from '../ui/screen';
 import type { View } from '../views/View';
 import { createLink } from './link';
 import { arrange, PART_NAMES, partsFor } from './parts';
-import { Room, type Change } from './room';
+import { MAX_MEMBERS, Room, type Change } from './room';
 import { DUET_SONGS, fromScore, type DuetSong } from './songs';
-import { LEAD_IN_BEATS, Together } from './Together';
+import { LEAD_IN_BEATS, Together, type Progress } from './Together';
 
-const INSTRUMENTS: [Instrument, string][] = [['piano', 'Pianino'], ['guitar', 'Gitara'], ['kalimba', 'Kalimba']];
+const INSTRUMENTS: [Instrument, string][] = [['piano', 'Pianino'], ['guitar', 'Gitara'], ['kalimba', 'Kalimba'], ['flute', 'Flet']];
 /** Co tyle zapraszający podaje swoją pozycję. */
 const BEAT_MS = 400;
 
@@ -37,6 +37,8 @@ export function openDuet(o: DuetOptions): Screen {
   let micProblem = '';
   let notice = '';
   let hosting = false;
+  /** Adres tego telefonu, gdy zaprasza. */
+  let myAddress = '';
   let closed = false;
   /** Własne pliki wybrane w tym spotkaniu. */
   const own: DuetSong[] = [];
@@ -44,8 +46,13 @@ export function openDuet(o: DuetOptions): Screen {
   const makeLink = () => createLink({
     onFound: (list) => showFound(list),
     onOpen: () => connected(),
-    onText: (text) => room?.receive(text),
-    onClose: (reason) => { if (!closed) lost(reason ?? (room ? 'Druga osoba się rozłączyła.' : 'Nie udało się połączyć. Sprawdź adres i czy oba telefony są w tej samej sieci Wi‑Fi.')); },
+    onText: (text, peer) => room?.receive(text, peer),
+    onClose: (reason, peer) => {
+      if (closed) return;
+      // Bez jednego gościa reszta gra dalej razem.
+      if (hosting && room && peer !== undefined) { room.left(peer); if (!play) lobby(); return; }
+      lost(reason ?? (room ? 'Połączenie z zapraszającym telefonem zostało przerwane.' : 'Nie udało się połączyć. Sprawdź adres i czy telefony są w tej samej sieci Wi‑Fi.'));
+    },
   });
   let link = makeLink();
   /** Pianino prawdziwe albo na ekranie. */
@@ -65,18 +72,18 @@ export function openDuet(o: DuetOptions): Screen {
       return b;
     };
     frame.body.replaceChildren(
-      el('p', '', 'Dwie osoby, dwa telefony, jeden utwór. Oba telefony muszą być w tej samej sieci Wi‑Fi.'),
-      el('div', 'tiles', card('Zaproś', 'Wybierz na jednym telefonie. Druga osoba do Ciebie dołączy.', invite),
-        card('Dołącz', 'Wybierz na drugim telefonie, gdy pierwszy już zaprasza.', join)),
+      el('p', '', `Od dwóch do ${MAX_MEMBERS} osób, każda ze swoim telefonem i instrumentem. Wszystkie telefony muszą być w tej samej sieci Wi‑Fi.`),
+      el('div', 'tiles', card('Zaproś', 'Wybierz na jednym telefonie. Pozostałe osoby do Ciebie dołączą.', invite),
+        card('Dołącz', 'Wybierz na pozostałych telefonach, gdy pierwszy już zaprasza.', join)),
       el('p', 'hint', problem));
   }
 
   const permission = 'iPhone zapyta o dostęp do sieci lokalnej: zezwól. Zgodę można zmienić w Ustawieniach, Prywatność i ochrona, Sieć lokalna.';
   function invite(): void {
     hosting = true;
-    const text = el('p', 'command', 'Czekam na drugą osobę…'), address = el('p', 'muted', 'Na drugim telefonie: Wspólne granie, Dołącz.');
+    const text = el('p', 'command', 'Czekam na pierwszą osobę…'), address = el('p', 'muted', 'Na pozostałych telefonach: Wspólne granie, Dołącz.');
     frame.body.replaceChildren(el('div', 'column center waiting', text, address, el('p', 'muted', permission), button('Wróć', back)));
-    link.host(o.name).then((a) => { if (a) address.textContent = `Na drugim telefonie: Wspólne granie, Dołącz. Adres tego telefonu: ${a}`; },
+    link.host(o.name).then((a) => { if (a) { myAddress = a; address.textContent = `Na pozostałych telefonach: Wspólne granie, Dołącz. Adres tego telefonu: ${a}`; } },
       (e: unknown) => fail(e));
   }
 
@@ -86,7 +93,7 @@ export function openDuet(o: DuetOptions): Screen {
     const input = el('input');
     input.inputMode = 'decimal';
     input.placeholder = '192.168.1.23';
-    input.setAttribute('aria-label', 'Adres drugiego telefonu');
+    input.setAttribute('aria-label', 'Adres telefonu, który zaprasza');
     const connect = (address: string, name = ''): void => {
       text.textContent = `Łączę${name ? `: ${name}` : ''}…`;
       link.connect(address).catch((e: unknown) => fail(e));
@@ -99,7 +106,7 @@ export function openDuet(o: DuetOptions): Screen {
       el('div', 'row', input, button('Połącz z adresem', () => {
         const value = input.value.trim().replace(/,/g, '.');
         if (/^\d{1,3}(\.\d{1,3}){3}$/.test(value)) connect(value);
-        else text.textContent = 'Wpisz adres widoczny na drugim telefonie, np. 192.168.1.23.';
+        else text.textContent = 'Wpisz adres widoczny na telefonie, który zaprasza, np. 192.168.1.23.';
       })), button('Wróć', back)));
     link.browse().catch((e: unknown) => fail(e));
   }
@@ -124,12 +131,15 @@ export function openDuet(o: DuetOptions): Screen {
   }
 
   function connected(): void {
+    // Kolejna osoba dołącza do trwającego spotkania.
+    if (hosting && room) return;
     room?.close();
-    room = new Room(hosting, { name: o.name, instrument: o.instrument }, DUET_SONGS[0], (text) => link.send(text), {
+    room = new Room(hosting, { name: o.name, instrument: o.instrument }, DUET_SONGS[0], (text, peer) => link.send(text, peer), {
       onSetup: setupChanged,
-      onProgress: (p) => play?.game.partner(p) ?? undefined,
+      onProgress: (p, from) => play?.partner(from, p),
       onBeat: (beat, at) => play?.align(beat, at),
-      onStop: () => { endPlay(); notice = `${room?.partner?.name ?? 'Druga osoba'} kończy granie.`; lobby(); },
+      onStop: (name) => { endPlay(); notice = `${name} kończy granie.`; lobby(); },
+      onNotice: (text) => { notice = text; if (!play) lobby(); },
       onProblem: lost,
     });
     frame.body.replaceChildren(el('div', 'column center waiting', el('p', 'command', 'Połączono. Ustalam szczegóły…')));
@@ -180,9 +190,9 @@ export function openDuet(o: DuetOptions): Screen {
       const parts = partsFor(song, m.instrument);
       return el('section', `panel member${m.ready ? ' ready' : ''}`,
         el('div', 'row between', el('strong', '', `${m.name}${i === me ? ' (Ty)' : ''}`), el('span', m.ready ? 'good' : 'muted', m.ready ? 'Gotowe' : 'Jeszcze nie')),
-        choices('Instrument', INSTRUMENTS, m.instrument, (instrument) => change({ member: i as 0 | 1, instrument })),
-        parts.length ? choices('Partia', parts.map((p) => [p, PART_NAMES[p]]), m.part, (part) => change({ member: i as 0 | 1, part }))
-          : el('p', 'hint', 'Kalimba nie ma czarnych klawiszy i nie zagra tego utworu. Wybierz inny.'));
+        choices('Instrument', INSTRUMENTS, m.instrument, (instrument) => change({ member: i, instrument })),
+        parts.length ? choices('Partia', parts.map((p) => [p, PART_NAMES[p]]), m.part, (part) => change({ member: i, part }))
+          : el('p', 'hint', m.instrument === 'kalimba' ? 'Kalimba nie ma czarnych klawiszy i nie zagra tego utworu. Wybierz inny.' : 'Ten utwór ma dźwięki spoza tego instrumentu. Wybierz inny.'));
     }));
 
     const mine = room!.mine!;
@@ -192,13 +202,16 @@ export function openDuet(o: DuetOptions): Screen {
       if (!mine.ready) startMic(mine.instrument);
       room?.change({ ready: !mine.ready });
     }, mine.ready ? '' : 'primary');
-    ready.disabled = !playable;
+    const alone = setup.members.length < 2;
+    ready.disabled = !playable || alone;
+    const waitingFor = setup.members.filter((m) => !m.ready).map((m) => m.name).join(', ');
+    const moreText = hosting && setup.members.length < MAX_MEMBERS ? ` Może jeszcze ktoś dołączyć${myAddress ? `: ${myAddress}` : ''}.` : '';
     const problem = micProblem || notice || (mine.instrument === 'piano' && !hasPiano() ? 'Ten telefon nie widzi pianina. Podłącz je w menu albo włącz „Instrument na ekranie”.' : '');
     frame.body.replaceChildren(picks, members,
       el('div', 'duet-options', choices('Sposób', [['wait', 'Czekamy na siebie'], ['flow', 'Równe tempo']], setup.mode, (mode) => change({ mode })),
         choices('Tempo', [[50, '50%'], [75, '75%'], [100, '100%']], setup.tempo, (tempo) => change({ tempo }))),
       el('div', 'row between duet-ready', el('p', problem ? 'hint' : 'muted',
-        problem || (mine.ready ? `Czekamy, aż ${room!.partner!.name} da znak.` : 'Start nastąpi, gdy oboje dotkniecie „Gotowe”.')), ready));
+        problem || (alone ? `Czekam na kolejną osobę${myAddress ? `. Adres: ${myAddress}` : ''}.` : (mine.ready ? `Czekamy na „Gotowe”: ${waitingFor}.` : 'Start nastąpi, gdy wszyscy dotkną „Gotowe”.') + moreText)), ready));
   }
 
   // --- Mikrofon ---
@@ -224,7 +237,7 @@ export function openDuet(o: DuetOptions): Screen {
     const m = new Microphone({
       onState,
       onSamples: (samples, rate, now) => {
-        listener ??= new NoteListener(rate);
+        listener ??= new NoteListener(rate, instrument === 'flute');
         const wanted = play?.wanted();
         if (listener.process(samples, now, wanted)) play?.heard(wanted!);
       },
@@ -264,39 +277,41 @@ export function openDuet(o: DuetOptions): Screen {
 interface Play {
   root: HTMLElement;
   game: Together;
+  /** Postęp innej osoby. */
+  partner(id: number, p: Progress): void;
   heard(midi: number): void;
-  /** Dźwięk, na który czeka mikrofon gitary. */
+  /** Dźwięk, na który czeka mikrofon gitary i fletu. */
   wanted(): number | undefined;
   align(beat: number, at: number): void;
   stop(): void;
 }
 
-/** Odliczanie, a potem utwór: widok własnej partii i pasek drugiej osoby. */
+/** Odliczanie, a potem utwór: widok własnej partii i pasek pozostałych osób. */
 function createPlay(room: Room, hasPiano: () => boolean, actions: { leave(): void; cancel(): void }): Play {
   const setup = room.setup!, { song } = room;
-  const me = room.mine!, partner = room.partner!, startAt = setup.startAt!;
+  const me = room.mine!, startAt = setup.startAt!;
   const notes = arrange(song, me.instrument, me.part)!;
   const bpm = (song.bpm * setup.tempo) / 100;
   let view: View | undefined;
-  let partnerHits = 0, stopped = false, started = false, over = false;
+  let stopped = false, started = false, over = false;
 
   const game = new Together(buildSteps({ notes }, 'both'), song.end, bpm, setup.mode, {
     onHit: (n) => view?.onHit(n),
     onWrong: (midi) => view?.onWrong(midi),
     onProgress: (p) => room.progress(p),
   });
-  // Zanim druga osoba coś zagra, czekamy na jej pierwszą nutę.
-  const theirs = arrange(song, partner.instrument, partner.part)!;
-  const theirTotal = theirs.length;
-  game.partner({ next: theirs[0]?.startBeat ?? null, hits: 0 });
-  const listen = game.partner.bind(game);
-  game.partner = (p) => { partnerHits = p.hits; listen(p); };
+  const others = room.others.map(({ id, member }) => {
+    const theirs = arrange(song, member.instrument, member.part)!;
+    // Zanim ktoś coś zagra, czekamy na jego pierwszą nutę.
+    game.partner(id, { next: theirs[0]?.startBeat ?? null, hits: 0 });
+    return { id, name: member.name, part: member.part, hits: 0, total: theirs.length };
+  });
 
   const stage = el('div', 'stage');
   const toggle = emulatorToggle(me.instrument);
   const status = el('div', 'duet-status');
   const number = el('p', 'countdown', '10');
-  const overlay = el('div', 'overlay', number, el('p', '', `${me.name}: ${PART_NAMES[me.part].toLowerCase()}. ${partner.name}: ${PART_NAMES[partner.part].toLowerCase()}.`),
+  const overlay = el('div', 'overlay', number, el('p', '', [me, ...others].map((m) => `${m.name}: ${PART_NAMES[m.part].toLowerCase()}.`).join(' ')),
     button('Jeszcze nie', () => actions.cancel()));
   const root = el('div', 'player', stage, status, el('div', 'player-bar', toggle.root, button('Zakończ', () => actions.leave())), overlay);
   stage.addEventListener('pointerdown', () => { if (!emulator.on && (me.instrument !== 'piano' || !hasPiano())) game.pass(); });
@@ -318,7 +333,7 @@ function createPlay(room: Room, hasPiano: () => boolean, actions: { leave(): voi
   const showEnd = (): void => {
     over = true;
     const line = (name: string, hits: number, total: number): HTMLElement => el('p', '', `${name}: ${hits} z ${total} dźwięków`);
-    overlay.replaceChildren(el('p', 'done', 'Brawo! Zagraliście razem.'), line(me.name, game.hits, game.total), line(partner.name, partnerHits, theirTotal),
+    overlay.replaceChildren(el('p', 'done', 'Brawo! Zagraliście razem.'), line(me.name, game.hits, game.total), ...others.map((p) => line(p.name, p.hits, p.total)),
       button('Zagrajmy jeszcze raz', () => actions.leave(), 'primary'));
     root.append(overlay);
   };
@@ -346,12 +361,12 @@ function createPlay(room: Room, hasPiano: () => boolean, actions: { leave(): voi
     }
     const { waiting } = game;
     const text = !started || over ? '' : waiting === 'me' ? (emulator.on || (me.instrument === 'piano' && hasPiano()) ? 'Teraz Ty' : 'Teraz Ty. Nie słyszę? Dotknij ekranu.')
-      : waiting === 'partner' ? `Czekamy: ${partner.name}` : 'Gracie razem';
-    const key = `${text}|${partnerHits}`;
+      : waiting === 'partner' ? `Czekamy: ${others.filter((p) => game.late.includes(p.id)).map((p) => p.name).join(', ')}` : 'Gracie razem';
+    const key = `${text}|${others.map((p) => p.hits)}`;
     if (key !== shown) {
       shown = key;
       status.className = `duet-status ${waiting ?? ''}`;
-      status.replaceChildren(el('b', '', text), el('span', '', `${partner.name}: ${partnerHits} z ${theirTotal}`));
+      status.replaceChildren(el('b', '', text), ...others.map((p) => el('span', '', `${p.name}: ${p.hits} z ${p.total}`)));
     }
     view?.render(game.state, dt);
   };
@@ -361,6 +376,10 @@ function createPlay(room: Room, hasPiano: () => boolean, actions: { leave(): voi
 
   return {
     root, game,
+    partner: (id, p) => {
+      const who = others.find((x) => x.id === id);
+      if (who) { who.hits = p.hits; game.partner(id, p); }
+    },
     heard: (midi) => { if (started && !over) game.noteOn(midi); },
     wanted: () => started && !over ? [...game.state.expectedKeys][0] : undefined,
     align: (beat, at) => {

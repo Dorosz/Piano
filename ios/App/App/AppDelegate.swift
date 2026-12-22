@@ -302,7 +302,7 @@ public class MidiPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate {
     }
 }
 
-/// Połączenie dwóch telefonów w tej samej sieci („Wspólne granie”): linie tekstu przez TCP.
+/// Połączenie telefonów w tej samej sieci („Wspólne granie”): linie tekstu przez TCP. Goście łączą się z zapraszającym.
 @objc(PeerPlugin)
 public class PeerPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "PeerPlugin"
@@ -323,8 +323,20 @@ public class PeerPlugin: CAPPlugin, CAPBridgedPlugin {
     // Cały stan poniżej jest używany tylko na głównym wątku; tam też działa sieć (queue: .main).
     private var listener: NWListener?
     private var browser: NWBrowser?
-    private var connection: NWConnection?
-    private var buffer = Data()
+    private final class Peer {
+        let id: Int
+        let connection: NWConnection
+        var buffer = Data()
+        init(id: Int, connection: NWConnection) {
+            self.id = id
+            self.connection = connection
+        }
+    }
+    /// Połączone telefony. Zapraszający ma ich kilka, gość jeden.
+    private var peers: [Int: Peer] = [:]
+    private var nextId = 1
+    /// Zapas ponad liczbę osób: nadmiarowym telefonom aplikacja odpowiada, że nie ma miejsca.
+    private static let maxPeers = 8
 
     private func parameters() -> NWParameters {
         let tcp = NWProtocolTCP.Options()
@@ -360,7 +372,7 @@ public class PeerPlugin: CAPPlugin, CAPBridgedPlugin {
                 }
             }
             listener.newConnectionHandler = { [weak self] incoming in
-                guard let self, self.connection == nil else { incoming.cancel(); return }
+                guard let self, self.peers.count < Self.maxPeers else { incoming.cancel(); return }
                 self.adopt(incoming)
             }
             self.listener = listener
@@ -399,7 +411,7 @@ public class PeerPlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         DispatchQueue.main.async {
-            self.dropConnection()
+            self.dropConnections()
             self.adopt(NWConnection(host: .ipv4(ip), port: Self.port, using: self.parameters()))
             call.resolve()
         }
@@ -410,12 +422,13 @@ public class PeerPlugin: CAPPlugin, CAPBridgedPlugin {
             call.reject("Brak tekstu.")
             return
         }
+        // Do jednego telefonu albo do wszystkich.
+        let only = call.getInt("peer")
         DispatchQueue.main.async {
-            guard let connection = self.connection else {
-                call.reject("Brak połączenia.")
-                return
+            let data = Data((text + "\n").utf8)
+            for peer in self.peers.values where only == nil || only == peer.id {
+                peer.connection.send(content: data, completion: .contentProcessed { _ in })
             }
-            connection.send(content: Data((text + "\n").utf8), completion: .contentProcessed { _ in })
             call.resolve()
         }
     }
@@ -427,50 +440,52 @@ public class PeerPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    private func adopt(_ new: NWConnection) {
-        connection = new
-        buffer = Data()
-        new.stateUpdateHandler = { [weak self, weak new] state in
-            guard let self, let new, new === self.connection else { return }
+    private func adopt(_ connection: NWConnection) {
+        let peer = Peer(id: nextId, connection: connection)
+        nextId += 1
+        peers[peer.id] = peer
+        connection.stateUpdateHandler = { [weak self, weak peer] state in
+            guard let self, let peer, self.peers[peer.id] === peer else { return }
             switch state {
             case .ready:
-                self.notifyListeners("open", data: [:])
-                self.receive(new)
+                self.notifyListeners("open", data: ["peer": peer.id])
+                self.receive(peer)
             // .waiting to np. odmowa połączenia: drugi telefon nie zaprasza.
-            case .waiting, .failed, .cancelled: self.lost(new)
+            case .waiting, .failed, .cancelled: self.lost(peer)
             default: break
             }
         }
-        new.start(queue: .main)
+        connection.start(queue: .main)
     }
 
-    private func receive(_ from: NWConnection) {
-        from.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self, weak from] data, _, complete, error in
-            guard let self, let from, from === self.connection else { return }
-            if let data { self.buffer.append(data) }
-            while let end = self.buffer.firstIndex(of: 0x0A) {
-                let line = String(decoding: self.buffer[self.buffer.startIndex..<end], as: UTF8.self)
-                self.buffer = Data(self.buffer[self.buffer.index(after: end)...])
-                self.notifyListeners("text", data: ["text": line])
+    private func receive(_ from: Peer) {
+        from.connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self, weak from] data, _, complete, error in
+            guard let self, let from, self.peers[from.id] === from else { return }
+            if let data { from.buffer.append(data) }
+            while let end = from.buffer.firstIndex(of: 0x0A) {
+                let line = String(decoding: from.buffer[from.buffer.startIndex..<end], as: UTF8.self)
+                from.buffer = Data(from.buffer[from.buffer.index(after: end)...])
+                self.notifyListeners("text", data: ["peer": from.id, "text": line])
             }
-            if complete || error != nil || self.buffer.count > Self.maxLine { self.lost(from) } else { self.receive(from) }
+            if complete || error != nil || from.buffer.count > Self.maxLine { self.lost(from) } else { self.receive(from) }
         }
     }
 
-    private func lost(_ which: NWConnection) {
-        guard which === connection else { return }
-        dropConnection()
-        notifyListeners("closed", data: [:])
+    private func lost(_ which: Peer) {
+        guard peers[which.id] === which else { return }
+        peers[which.id] = nil
+        which.connection.cancel()
+        notifyListeners("closed", data: ["peer": which.id])
     }
 
-    private func dropConnection() {
-        let old = connection
-        connection = nil
-        old?.cancel()
+    private func dropConnections() {
+        let old = peers.values
+        peers = [:]
+        for peer in old { peer.connection.cancel() }
     }
 
     private func stopAll() {
-        dropConnection()
+        dropConnections()
         let oldListener = listener, oldBrowser = browser
         listener = nil
         browser = nil

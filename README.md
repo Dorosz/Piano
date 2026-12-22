@@ -1,6 +1,6 @@
 # Doroszowe Melodie
 
-Darmowa aplikacja na iPhone'a i Androida do nauki gry na Rolandzie FP-30X i na gitarze klasycznej. Pokazuje utwór jako spadające nuty albo pięciolinię i czeka, aż zagrasz właściwe klawisze. Klawisze czyta przez MIDI (USB lub Bluetooth), nigdy przez mikrofon. Dźwięk wydaje samo pianino. Mikrofonu używają tylko gitara i kalimba. Bez instrumentu zagrasz na [narysowanym na ekranie](#instrument-na-ekranie). Na obu systemach działa ten sam kod, więc funkcje są takie same.
+Darmowa aplikacja na iPhone'a i Androida do nauki gry na Rolandzie FP-30X na gitarze klasycznej, kalimbie i szkolnym flecie. Pokazuje utwór jako spadające nuty albo pięciolinię i czeka, aż zagrasz właściwe klawisze. Klawisze czyta przez MIDI (USB lub Bluetooth), nigdy przez mikrofon. Dźwięk wydaje samo pianino. Mikrofonu używają tylko gitara, kalimba i flet. Bez instrumentu zagrasz na [narysowanym na ekranie](#instrument-na-ekranie). Na obu systemach działa ten sam kod, więc funkcje są takie same.
 
 ## Uruchomienie w Chrome na PC
 
@@ -79,30 +79,41 @@ Na górze menu wybierz **Kalimba**. Moduł jest dla kalimby z 17 języczkami w s
 - **Melodie:** cztery znane melodie z cyframi. **Posłuchaj** gra przykład.
 - **Nastrój:** stroik mówi, w którą stronę przesunąć języczek.
 
+## Flet
+
+Na górze menu wybierz **Flet**. Moduł jest dla zwykłego szkolnego fletu prostego (sopranowego).
+
+- **Mój flet:** wybierz system **niemiecki** albo **barokowy**, bo różnią się chwytem na F i Fis. Porównaj czwarty i piąty otwór z przodu, licząc od ustnika: piąty mniejszy to niemiecki, czwarty mniejszy to barokowy.
+- **Poznaj flet:** 12 kart: budowa, trzymanie, pierwszy dźwięk H, język „tu”, H-A-G, wysokie C i D, nuty, prawa ręka, Fis i B, uchylony kciuk, czyszczenie.
+- **Rozgrzewka:** sześć ćwiczeń z chwytem narysowanym przy każdym dźwięku.
+- **Melodie:** sześć melodii, od trzech dźwięków do całej oktawy.
+- **Nastrój:** stroik radzi, czy dmuchać lżej i czy wysunąć głowicę. Zimny flet brzmi niżej, więc najpierw go ogrzej.
+
 ## Wspólne granie
 
 Dwie osoby z dwoma telefonami grają jeden utwór, każda na swoim instrumencie. Telefony mogą być różne, ale muszą być w tej samej sieci Wi‑Fi. Internet nie jest potrzebny.
 
-1. Na obu telefonach wybierz **Wspólne granie**. Na jednym dotknij **Zaproś**, na drugim **Dołącz** i wybierz imię pierwszej osoby. iPhone zapyta o dostęp do sieci lokalnej: zezwól.
-2. Ustalcie utwór, tempo oraz kto gra na czym i którą partię. Zmieniać może każde z Was.
-3. Oboje dotknijcie **Gotowe**. Po odliczaniu od 10 zaczynacie razem.
+1. Na wszystkich telefonach (od dwóch do czterech) wybierz **Wspólne granie**. Na jednym dotknij **Zaproś**, na pozostałych **Dołącz** i wybierz imię pierwszej osoby. iPhone zapyta o dostęp do sieci lokalnej: zezwól.
+2. Ustalcie utwór, tempo oraz kto gra na czym i którą partię. Zmieniać może każdy. Gdy dołączy kolejna osoba, zgody zbieracie od nowa.
+3. Wszyscy dotknijcie **Gotowe**. Po odliczaniu od 10 zaczynacie razem.
 
-- **Czekamy na siebie:** utwór staje, dopóki obie osoby nie zagrają swoich nut. Dobre na początek.
+- **Czekamy na siebie:** utwór staje, dopóki wszyscy nie zagrają swoich nut. Dobre na początek.
 - **Równe tempo:** utwór płynie bez przerw, a na końcu widać, ile dźwięków trafił każdy.
 
 Do wyboru są „Cicha noc”, „Pada śnieg”, „We Wish You a Merry Christmas”, „Oda do radości” i **Własny plik…**. Inną kolędę zapisz w MusicXML z melodią na górnej pięciolinii i akompaniamentem na dolnej.
 
-Gdy telefony się nie widzą, wpisz na drugim adres pokazany na pierwszym. Sieci dla gości często blokują takie połączenia, wtedy pomoże hotspot z jednego z telefonów. Gdy mikrofon nie usłyszy gitary lub kalimby, dotknij ekranu, a utwór ruszy dalej. Komu brakuje instrumentu, ten włącza **Instrument na ekranie**.
+Gdy telefony się nie widzą, wpisz adres pokazany na telefonie, który zaprasza. Sieci dla gości często blokują takie połączenia, wtedy pomoże hotspot z jednego z telefonów. Gdy mikrofon nie usłyszy gitary, kalimby lub fletu, dotknij ekranu, a utwór ruszy dalej. Komu brakuje instrumentu, ten włącza **Instrument na ekranie**.
 
 Szczegóły są w [planie](docs/PLAN-WSPOLNE-GRANIE.md).
 
 ## Instrument na ekranie
 
-Gdy nie masz instrumentu pod ręką, włącz przycisk **Pianino na ekranie**, **Gitara na ekranie** lub **Kalimba na ekranie**. Jest w menu i na górze każdego ekranu, a wybór zapamiętuje się osobno dla każdej osoby. Działa w kartach, rozgrzewkach, melodiach, stroikach, utworach, nagraniach i we wspólnym graniu, więc jedna osoba może grać na prawdziwej gitarze, a druga na pianinie w telefonie.
+Gdy nie masz instrumentu pod ręką, włącz przycisk **Pianino na ekranie**, **Gitara na ekranie**, **Kalimba na ekranie** lub **Flet na ekranie**. Jest w menu i na górze każdego ekranu, a wybór zapamiętuje się osobno dla każdej osoby. Działa w kartach, rozgrzewkach, melodiach, stroikach, utworach, nagraniach i we wspólnym graniu, więc jedna osoba może grać na prawdziwej gitarze, a druga na pianinie w telefonie.
 
 - **Pianino:** w utworach dotykaj klawiszy pod nutami, na innych ekranach klawiatury na dole. Im niżej na klawiszu, tym głośniej. Strzałki przesuwają klawiaturę o oktawę, jest też pedał.
 - **Gitara:** struna 1 jest u góry, a kolumna 0 to struny puste. Przeciągnij palcem w pionie, żeby zagrać kilka strun.
 - **Kalimba:** dotykaj języczków, także dwoma kciukami naraz.
+- **Flet:** każdy klawisz to dźwięk z narysowanym chwytem. Brzmi, dopóki trzymasz palec.
 
 Telefon sam wydaje wtedy dźwięk, a mikrofon jest wyłączony. Gitara na ekranie nie zastąpi „Testu mikrofonu” na prawdziwej gitarze.
 
@@ -212,8 +223,9 @@ Kod jest w `konwerter/` (`npm ci`, `npm run dev`, `npm test`, `npm run build`). 
 - [ ] Gitara: „Test mikrofonu” rozpoznaje co najmniej 28 z 30 dźwięków.
 - [ ] Gitara: stroik zgadza się z innym stroikiem lub pianinem.
 - [ ] Kalimba: „Melodie” rozpoznają szarpane języczki, a stroik radzi właściwy kierunek.
-- [ ] Wspólne granie: telefony znajdują się same, a odliczanie na obu jest równe.
-- [ ] Instrument na ekranie: pianino, gitara i kalimba grają z głośnika i reagują bez wyraźnego opóźnienia, także kilkoma palcami.
+- [ ] Flet: rozgrzewka słyszy każdy dźwięk i powtórzenia „tu, tu”, a chwyty zgadzają się z Twoim fletem.
+- [ ] Wspólne granie: telefony znajdują się same, a odliczanie na wszystkich jest równe, także przy trzech osobach.
+- [ ] Instrument na ekranie: pianino, gitara, kalimba i flet grają z głośnika i reagują bez wyraźnego opóźnienia, także kilkoma palcami.
 - [ ] Wspólne granie: mikrofon słyszy gitarę, gdy obok gra pianino.
 
 Gdy coś nie działa, włącz **Diagnostykę** i zobacz tabelę problemów w [docs/PLAN.md](docs/PLAN.md). Kolory i iskry zmienia się w `src/views/theme.ts`.

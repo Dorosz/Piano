@@ -23,17 +23,35 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Połączenie dwóch telefonów w tej samej sieci („Wspólne granie”). Te same metody i zdarzenia co PeerPlugin w AppDelegate.swift. */
+/**
+ * Połączenie telefonów w tej samej sieci („Wspólne granie”): goście łączą się z tym, kto zaprasza.
+ * Każde połączenie ma numer `peer`. Te same metody i zdarzenia co PeerPlugin w AppDelegate.swift.
+ */
 @CapacitorPlugin(name = "Peer")
 public class PeerPlugin extends Plugin {
 
     private static final String SERVICE = "_doroszmelodie._tcp";
     private static final int PORT = 47474;
+    /** Zapas ponad liczbę osób: nadmiarowym telefonom aplikacja odpowiada, że nie ma miejsca. */
+    private static final int MAX_PEERS = 8;
+
+    private static final class Peer {
+        final int id;
+        final Socket socket;
+        final ExecutorService writer = Executors.newSingleThreadExecutor();
+
+        Peer(int id, Socket socket) {
+            this.id = id;
+            this.socket = socket;
+        }
+    }
 
     // Cały stan poniżej jest używany tylko na głównym wątku.
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -41,8 +59,9 @@ public class PeerPlugin extends Plugin {
     private NsdManager.RegistrationListener registration;
     private NsdManager.DiscoveryListener discovery;
     private ServerSocket server;
-    private Socket socket;
-    private ExecutorService writer;
+    private Socket connecting;
+    private final Map<Integer, Peer> peers = new TreeMap<>();
+    private int nextId = 1;
 
     @PluginMethod
     public void host(PluginCall call) {
@@ -106,39 +125,48 @@ public class PeerPlugin extends Plugin {
             return;
         }
         main.post(() -> {
-            dropConnection();
+            dropConnections();
             Socket opened = new Socket();
-            socket = opened;
+            connecting = opened;
             new Thread(() -> {
                 try {
                     opened.connect(new InetSocketAddress(InetAddress.getByName(address), PORT), 6000);
-                    main.post(() -> { if (socket == opened) begin(opened); });
+                    main.post(() -> {
+                        if (connecting != opened) return;
+                        connecting = null;
+                        begin(opened);
+                    });
                 } catch (IOException e) {
-                    main.post(() -> lost(opened));
+                    main.post(() -> {
+                        if (connecting != opened) return;
+                        connecting = null;
+                        quietly(opened);
+                        notifyListeners("closed", new JSObject());
+                    });
                 }
             }).start();
             call.resolve();
         });
     }
 
+    /** Do jednego telefonu (`peer`) albo do wszystkich. */
     @PluginMethod
     public void send(PluginCall call) {
-        String text = call.getString("text", "");
+        byte[] data = (call.getString("text", "") + "\n").getBytes(StandardCharsets.UTF_8);
+        Integer only = call.getInt("peer");
         main.post(() -> {
-            Socket to = socket;
-            if (to == null || writer == null) {
-                call.reject("Brak połączenia.");
-                return;
+            for (Peer to : peers.values()) {
+                if (only != null && only != to.id) continue;
+                to.writer.execute(() -> {
+                    try {
+                        OutputStream out = to.socket.getOutputStream();
+                        out.write(data);
+                        out.flush();
+                    } catch (IOException e) {
+                        main.post(() -> lost(to));
+                    }
+                });
             }
-            writer.execute(() -> {
-                try {
-                    OutputStream out = to.getOutputStream();
-                    out.write((text + "\n").getBytes(StandardCharsets.UTF_8));
-                    out.flush();
-                } catch (IOException e) {
-                    main.post(() -> lost(to));
-                }
-            });
             call.resolve();
         });
     }
@@ -173,18 +201,14 @@ public class PeerPlugin extends Plugin {
         });
     }
 
-    /** Osobny wątek: czeka na drugi telefon. Kolejne połączenia odrzuca. */
+    /** Osobny wątek: czeka na kolejne telefony. */
     private void accept(ServerSocket from) {
         while (!from.isClosed()) {
             try {
                 Socket incoming = from.accept();
                 main.post(() -> {
-                    if (server != from || socket != null) {
-                        quietly(incoming);
-                        return;
-                    }
-                    socket = incoming;
-                    begin(incoming);
+                    if (server != from || peers.size() >= MAX_PEERS) quietly(incoming);
+                    else begin(incoming);
                 });
             } catch (IOException e) {
                 return;
@@ -192,19 +216,20 @@ public class PeerPlugin extends Plugin {
         }
     }
 
-    private void begin(Socket with) {
-        writer = Executors.newSingleThreadExecutor();
-        notifyListeners("open", new JSObject());
+    private void begin(Socket socket) {
+        Peer with = new Peer(nextId++, socket);
+        peers.put(with.id, with);
+        notifyListeners("open", event(with));
         new Thread(() -> {
             try {
                 // Bez łączenia małych paczek: liczy się czas, a nie ilość danych.
-                with.setTcpNoDelay(true);
-                BufferedReader in = new BufferedReader(new InputStreamReader(with.getInputStream(), StandardCharsets.UTF_8));
+                socket.setTcpNoDelay(true);
+                BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
                 String line;
                 while ((line = in.readLine()) != null) {
-                    JSObject event = new JSObject();
+                    JSObject event = event(with);
                     event.put("text", line);
-                    main.post(() -> { if (socket == with) notifyListeners("text", event); });
+                    main.post(() -> { if (peers.get(with.id) == with) notifyListeners("text", event); });
                 }
             } catch (IOException e) {
                 // Zerwane połączenie zgłaszamy niżej.
@@ -213,22 +238,32 @@ public class PeerPlugin extends Plugin {
         }).start();
     }
 
-    private void lost(Socket which) {
-        if (which != socket) return;
-        dropConnection();
-        notifyListeners("closed", new JSObject());
+    private static JSObject event(Peer from) {
+        JSObject event = new JSObject();
+        event.put("peer", from.id);
+        return event;
     }
 
-    private void dropConnection() {
-        Socket old = socket;
-        socket = null;
-        if (writer != null) writer.shutdown();
-        writer = null;
-        if (old != null) quietly(old);
+    private void lost(Peer which) {
+        if (!peers.remove(which.id, which)) return;
+        drop(which);
+        notifyListeners("closed", event(which));
+    }
+
+    private void drop(Peer which) {
+        which.writer.shutdown();
+        quietly(which.socket);
+    }
+
+    private void dropConnections() {
+        if (connecting != null) quietly(connecting);
+        connecting = null;
+        for (Peer p : peers.values()) drop(p);
+        peers.clear();
     }
 
     private void stopAll() {
-        dropConnection();
+        dropConnections();
         if (server != null) {
             try { server.close(); } catch (IOException e) { /* już zamknięte */ }
             server = null;
