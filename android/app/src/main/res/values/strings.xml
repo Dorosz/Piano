@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Doroszowe Melodie</string>
+    <string name="title_activity_main">Doroszowe Melodie</string>
+    <string name="package_name">pl.dorosz.pianotrainer</string>
+    <string name="custom_url_scheme">pl.dorosz.pianotrainer</string>
+</resources>

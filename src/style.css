@@ -117,3 +117,67 @@ button.quiet:not([aria-pressed='true']) { color: var(--muted); background: none;
 .sheet-paper { position: relative; flex: none; min-width: 100%; }
 .sheet-paper svg { display: block; }
 .sheet-keys { display: block; width: 100%; height: 24%; flex: none; }
+
+.muted { color: var(--muted); font-size: 13px; }
+.wide, .menu-grid > .hint { grid-column: 1 / -1; }
+.instrument { flex: none; }
+.instrument button { min-height: 34px; padding: 4px 11px; }
+.tiles { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 10px; }
+.tile { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 18px; min-height: 120px; }
+.tile strong { font-size: 19px; color: var(--accent); }
+.tile span { color: var(--muted); font-size: 14px; }
+
+.guitar-screen {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: calc(8px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
+    calc(8px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+}
+.guitar-screen header { display: flex; align-items: center; gap: 12px; }
+.guitar-screen header h1 { flex: 1; }
+.guitar-screen button:disabled { opacity: 0.4; }
+.mic { color: #ff9f8f; font-size: 12px; }
+.mic[hidden] { display: none; }
+.guitar-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.two { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: center; }
+.column { display: flex; flex-direction: column; gap: 8px; min-width: 0; max-height: 100%; overflow-y: auto; }
+.column.center { align-items: center; text-align: center; }
+.column.center .row { justify-content: center; }
+.drawing { display: flex; justify-content: center; align-items: center; min-height: 0; min-width: 0; height: 100%; }
+.column > .drawing { height: auto; }
+.drawing svg { width: 100%; height: auto; max-height: 100%; }
+.column > .drawing svg { max-height: 46vh; }
+.pair { display: flex; gap: 10px; width: 100%; align-items: center; }
+.pair svg { flex: 1; min-width: 0; }
+.big-note { font-size: 54px; line-height: 1; font-weight: 700; }
+.command { font-size: 22px; font-weight: 650; min-height: 31px; }
+.command.small { font-size: 17px; min-height: 24px; }
+.command.good { color: #34d07f; }
+.command.warn { color: #f2b84b; }
+.command.bad { color: #ff8b8b; }
+.cents { min-height: 18px; font-variant-numeric: tabular-nums; white-space: pre; }
+.gauge { container-type: inline-size; position: relative; width: 100%; max-width: 380px; height: 26px; border-radius: 13px; background: #161d1b; border: 1px solid var(--line); overflow: hidden; }
+.gauge b { position: absolute; left: 45%; width: 10%; top: 0; bottom: 0; background: #1d4a34; }
+.gauge i { position: absolute; left: calc(50% - 2px); width: 4px; top: 0; bottom: 0; background: #f2b84b; opacity: 0; transition: transform 90ms linear; }
+.gauge.on i { opacity: 1; }
+.gauge.good i { background: #34d07f; }
+.tuned:not([aria-pressed='true']) { border-color: #34d07f; color: #34d07f; }
+.card-title { font-size: 20px; color: var(--accent); }
+.task { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.chip { border: 1px solid var(--line); border-radius: 8px; padding: 3px 9px; }
+.chip.now { border-color: var(--accent); color: var(--accent); }
+.chip.hit { background: #1d4a34; border-color: #34d07f; }
+.nav { justify-content: space-between; align-items: center; }
+.dots { display: flex; gap: 5px; }
+.dots button { min-width: 34px; min-height: 34px; padding: 2px; }
+.level { width: 100%; max-width: 320px; height: 10px; border-radius: 5px; background: #161d1b; overflow: hidden; }
+.level i { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; }
+.test-grid { display: grid; grid-template-columns: 42px repeat(5, 1fr); gap: 3px; font-size: 12px; text-align: center; }
+.test-grid b { color: var(--muted); font-weight: 500; }
+.test-grid span { background: #161d1b; border-radius: 4px; }
+.test-grid .now { outline: 2px solid var(--accent); }
+.test-grid .ok { background: #1d6b41; }
+.test-grid .bad { background: #7d2626; }
+.sparks { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }

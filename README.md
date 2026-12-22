@@ -1,6 +1,6 @@
 # Doroszowe Melodie
 
-Darmowa aplikacja na iPhone'a do nauki gry na Rolandzie FP-30X. Pokazuje utwór jako spadające nuty albo pięciolinię i czeka, aż zagrasz właściwe klawisze. Klawisze czyta przez MIDI (USB lub Bluetooth), nigdy przez mikrofon. Dźwięk wydaje samo pianino.
+Darmowa aplikacja na iPhone'a i Androida do nauki gry na Rolandzie FP-30X i na gitarze klasycznej. Pokazuje utwór jako spadające nuty albo pięciolinię i czeka, aż zagrasz właściwe klawisze. Klawisze czyta przez MIDI (USB lub Bluetooth), nigdy przez mikrofon. Dźwięk wydaje samo pianino. Mikrofonu używa tylko gitara. Na obu systemach działa ten sam kod, więc funkcje są takie same.
 
 ## Uruchomienie w Chrome na PC
 
@@ -43,6 +43,31 @@ Darmowy podpis działa 7 dni. Potem powtórz punkt 3 z tym samym plikiem i tym s
 
 - **USB:** kabel USB-B z pianina do iPhone'a (USB-C albo przejściówka do Lightning). Kabel musi przesyłać dane.
 - **Bluetooth:** w aplikacji wybierz **Połącz przez Bluetooth**, potem **FP-30X MIDI**. Nie paruj MIDI w Ustawieniach iOS.
+
+## Instalacja na Androidzie za darmo
+
+1. Na telefonie otwórz w Chrome [Actions → Android](https://github.com/Dorosz/Piano/actions/workflows/android.yml?query=branch%3Amain) i zaloguj się na GitHubie.
+2. Wejdź w najnowsze zielone uruchomienie i na dole pobierz **DoroszoweMelodie-Android**. Jeśli strona go nie pokazuje, włącz w menu Chrome **Wersja na komputer**.
+3. W aplikacji Pliki otwórz pobrany ZIP, wypakuj go i dotknij `DoroszoweMelodie.apk`.
+4. Zezwól na instalację z tego źródła, gdy Android o to zapyta, i wybierz **Zainstaluj**.
+
+Możesz też pobrać plik na PC i przegrać go na telefon kablem. Aplikacja nie wygasa. Nową wersję instaluj na starej, bez usuwania: profile zostaną.
+
+Play Protect może ostrzec, że nie zna twórcy. W 2027 roku Google [rozszerza te ograniczenia na cały świat](https://developer.android.com/developer-verification/guides/faq): wtedy trzeba będzie raz włączyć w telefonie instalowanie od niezweryfikowanych twórców albo instalować przez `adb`.
+
+Plik jest podpisany jawnym kluczem testowym z tego repo. Instaluj więc tylko `.apk` pobrany stąd.
+
+**Pianino:** USB przez kabel USB-B → USB-C albo **Połącz przez Bluetooth** w aplikacji. Zgódź się na urządzenia w pobliżu, a pianino wybierz z listy w aplikacji, nie w ustawieniach Bluetooth telefonu. Następnym razem połączy się samo.
+
+## Gitara
+
+Na górze menu wybierz **Gitara**. Na razie są trzy części:
+
+- **Poznaj gitarę:** 8 kart o budowie, strunach, trzymaniu i pierwszych dźwiękach, z zadaniami.
+- **Nastrój:** stroik pokazuje strunę, klucz i kierunek kręcenia.
+- **Test mikrofonu:** 30 dźwięków, które sprawdzają, jak telefon słyszy gitarę. Od wyniku zależą lekcje i utwory z [planu](docs/PLAN-GITARA.md).
+
+Dźwięk jest analizowany w telefonie. Aplikacja go nie nagrywa i nie wysyła.
 
 ## Osoby
 
@@ -89,7 +114,7 @@ Wynik to przybliżenie. Śpiew, perkusja i inne instrumenty bardzo go psują. Do
 
 Kod jest w `konwerter/` (`npm ci`, `npm run dev`, `npm test`, `npm run build`). Nuty rozpoznaje model [Basic Pitch](https://github.com/spotify/basic-pitch-ts) firmy Spotify (Apache-2.0).
 
-## Co sprawdzić na pianinie i iPhonie
+## Co sprawdzić na iPhonie i Androidzie
 
 - [ ] Klawisze działają przez USB.
 - [ ] Klawisze działają przez Bluetooth.
@@ -99,5 +124,7 @@ Kod jest w `konwerter/` (`npm ci`, `npm run dev`, `npm test`, `npm run build`). 
 - [ ] „Test MIDI” gra akord C-dur, także w słuchawkach wpiętych do pianina.
 - [ ] Ekran nie gaśnie podczas grania.
 - [ ] „Diagnostyka” pokazuje około 60 FPS przy spadających nutach.
+- [ ] Gitara: „Test mikrofonu” rozpoznaje co najmniej 28 z 30 dźwięków.
+- [ ] Gitara: stroik zgadza się z innym stroikiem lub pianinem.
 
 Gdy coś nie działa, włącz **Diagnostykę** i zobacz tabelę problemów w [docs/PLAN.md](docs/PLAN.md). Kolory i iskry zmienia się w `src/views/theme.ts`.

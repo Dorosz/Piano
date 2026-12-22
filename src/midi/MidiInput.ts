@@ -6,7 +6,7 @@ export interface MidiInput {
   onNoteOff(cb: (midi: number) => void): void;
   onDevicesChanged(cb: (names: string[]) => void): void;
   send(bytes: number[]): Promise<void>;
-  /** Tylko iOS. */
+  /** Tylko w telefonie. */
   showBluetoothPairing?(): Promise<void>;
 }
 

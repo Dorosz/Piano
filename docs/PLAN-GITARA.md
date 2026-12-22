@@ -1,8 +1,14 @@
-# PianoTrainer – plan modułu gitary
+# Doroszowe Melodie – plan modułu gitary
 
-Status: **do wdrożenia później**. Moduł uczy podstaw gry na zwykłej gitarze klasycznej: budowa instrumentu, strojenie, pierwsze dźwięki, melodie i akordy. Gitary nie da się podłączyć przez MIDI, więc aplikacja słucha jej mikrofonem iPhone'a.
+Status: **etapy G0–G2 mają gotowy kod** na iPhone'a i Androida; etapy G3–G5 czekają na wynik „Testu mikrofonu” z prawdziwą gitarą. Moduł uczy podstaw gry na zwykłej gitarze klasycznej: budowa instrumentu, strojenie, pierwsze dźwięki, melodie i akordy. Gitary nie da się podłączyć przez MIDI, więc aplikacja słucha jej mikrofonem telefonu.
 
 Dla kogo: dorosły i dzieci, którzy zaczynają od zera i nie zawsze czytają nuty.
+
+## Odstępstwa od planu
+
+- **Bez AudioWorklet:** `Microphone` czyta ostatnie 4096 próbek z `AnalyserNode` ok. 30 razy na sekundę. To prostsze i działa tak samo na obu systemach. Przejdź na worklet tylko wtedy, gdy na telefonie spadnie FPS.
+- **G0 z testem w aplikacji:** kafelek „Test mikrofonu” prowadzi przez 30 dźwięków i sam liczy wynik.
+- **G1 i G2 razem z G0**, na prośbę użytkownika, żeby testować wszystko za jednym razem.
 
 ## Prompt startowy
 
@@ -137,8 +143,8 @@ mikrofon ──> AudioWorklet (bufor) ──> PitchDetector ──┬─> Stroik
 
 Największe ryzyko, więc najpierw i bez ładnego interfejsu.
 
-- [ ] Wpis w `Info.plist`, `PitchDetector`, ekran diagnostyczny: dźwięk, centy, głośność, opóźnienie.
-- [ ] Test pomocniczy z syntetyczną struną (algorytm Karplusa–Stronga) dla dźwięków 40–76.
+- [x] Wpis w `Info.plist`, `PitchListener`, ekran diagnostyczny: dźwięk, centy, głośność, opóźnienie.
+- [x] Test pomocniczy z syntetyczną struną (algorytm Karplusa–Stronga) dla dźwięków 40–76.
 
 **Użytkownik sprawdza:** gra kolejno progi 0–4 na wszystkich strunach (30 dźwięków) z telefonem ok. 50 cm od gitary, w zwykłym pokoju.
 
@@ -146,13 +152,13 @@ Największe ryzyko, więc najpierw i bez ładnego interfejsu.
 
 ### Etap G1: stroik
 
-- [ ] Ekran „Nastrój” w trybie jednej struny i Auto, ochrona struny, dźwięk wzorcowy.
+- [x] Ekran „Nastrój” w trybie jednej struny i Auto, ochrona struny, dźwięk wzorcowy.
 
 **Użytkownik sprawdza:** stroi gitarę i porównuje z innym stroikiem lub pianinem.
 
 ### Etap G2: poznaj gitarę
 
-- [ ] Wybór instrumentu na starcie, 8 kart z rysunkami i zadaniami.
+- [x] Wybór instrumentu na starcie, 8 kart z rysunkami i zadaniami.
 
 **Użytkownik sprawdza:** dziecko przechodzi karty i potrafi pokazać strunę 1, próg i mostek.
 

@@ -2,7 +2,12 @@ import type { HandChoice } from './score/types';
 
 export type ViewKind = 'falling' | 'sheet';
 
+export type Instrument = 'piano' | 'guitar';
+
 export interface Settings {
+  instrument: Instrument;
+  /** Ukończone karty „Poznaj gitarę”. */
+  guitarCards?: number[];
   view: ViewKind;
   hand: HandChoice;
   /** Procent tempa z pliku. */
@@ -17,7 +22,7 @@ export interface Settings {
 export interface Profile { id: string; name: string; settings: Settings }
 
 const KEY = 'pianotrainer';
-const DEFAULTS: Settings = { view: 'falling', hand: 'R', tempo: 75, noteNames: false, debug: false };
+const DEFAULTS: Settings = { instrument: 'piano', view: 'falling', hand: 'R', tempo: 75, noteNames: false, debug: false };
 
 const songKey = (id: string): string => `${KEY}.utwor.${id}`;
 
