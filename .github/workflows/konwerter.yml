@@ -24,6 +24,8 @@ jobs:
         working-directory: konwerter
       - run: npm run build
         working-directory: konwerter
+      # Gotowy plik leży w repozytorium, żeby działał po dwukliku. Musi pochodzić z aktualnego kodu.
+      - run: git diff --exit-code --stat -- "konwerter/Nuty z nagrania.html"
       - run: mv konwerter/dist/index.html "konwerter/dist/Nuty z nagrania.html"
       - uses: actions/upload-artifact@v7
         with: { name: NutyZNagrania, path: konwerter/dist }
