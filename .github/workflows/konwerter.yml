@@ -1,0 +1,29 @@
+name: Konwerter
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: &paths ['konwerter/**', 'src/score/**', '.github/workflows/konwerter.yml']
+  push:
+    branches: [main]
+    paths: *paths
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      # Test wczytuje wynik kodem aplikacji, więc potrzebne są też jej zależności.
+      - run: npm ci
+      - run: npm ci
+        working-directory: konwerter
+      - run: npm test
+        working-directory: konwerter
+      - run: npm run build
+        working-directory: konwerter
+      - run: mv konwerter/dist/index.html "konwerter/dist/Nuty z nagrania.html"
+      - uses: actions/upload-artifact@v7
+        with: { name: NutyZNagrania, path: konwerter/dist }

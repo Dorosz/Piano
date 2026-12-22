@@ -74,6 +74,21 @@ Gotowy plik wyślij na iPhone'a, np. przez iCloud Drive lub e-mail, i zapisz w a
 
 Do tego publicznego repozytorium nie dodawaj utworów chronionych prawem autorskim.
 
+### Z nagrania (MP3) na komputerze
+
+„Nuty z nagrania” to osobne narzędzie: jeden plik HTML, bez instalacji i bez internetu. Nagranie nie opuszcza komputera.
+
+1. Pobierz artefakt **NutyZNagrania** z najnowszego zielonego uruchomienia [Konwerter](https://github.com/Dorosz/Piano/actions/workflows/konwerter.yml?query=branch%3Amain) i rozpakuj ZIP.
+2. Otwórz `Nuty z nagrania.html` w Chrome lub Edge i upuść nagranie samego pianina.
+3. Wpisz fragment (np. od 0:45 do 1:15) i wybierz poziom: łatwy, średni albo pełny.
+4. Porównaj **Posłuchaj nut** z **Posłuchaj nagrania**. Zbędną nutę usuniesz kliknięciem.
+5. Jeśli takty zaczynają się w złym miejscu, otwórz **Rytm się nie zgadza?**.
+6. **Zapisz plik do ćwiczeń**, przenieś go na iPhone'a i wybierz **Wczytaj plik…**.
+
+Wynik to przybliżenie. Śpiew, perkusja i inne instrumenty bardzo go psują. Dokładniejsze poprawki zrobisz w MuseScore.
+
+Kod jest w `konwerter/` (`npm ci`, `npm run dev`, `npm test`, `npm run build`). Nuty rozpoznaje model [Basic Pitch](https://github.com/spotify/basic-pitch-ts) firmy Spotify (Apache-2.0).
+
 ## Co sprawdzić na pianinie i iPhonie
 
 - [ ] Klawisze działają przez USB.
