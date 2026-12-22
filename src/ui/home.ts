@@ -3,7 +3,7 @@ import type { Instrument, Profile, Settings } from '../settings';
 import { button, el, errorText } from './dom';
 import { icon, type IconName } from './icons';
 
-export type Tile = 'cards' | 'warmup' | 'tuner' | 'mic' | 'songs' | 'duet' | 'recordings' | 'practice' | 'memory';
+export type Tile = 'cards' | 'warmup' | 'tuner' | 'mic' | 'songs' | 'duet' | 'recordings' | 'practice' | 'memory' | 'lessons';
 export type Page = 'song' | 'settings' | 'people';
 
 export interface HomeActions {
@@ -30,7 +30,7 @@ const DUET: TileInfo = ['duet', 'duet', 'Wspólne granie', 'Od 2 do 4 telefonów
 function content(instrument: Instrument, s: Settings): TileInfo[] {
   const learn = (title: string, done: number[] | undefined, all: number): TileInfo => ['cards', 'learn', title, cards(done, all)];
   if (instrument === 'guitar') {
-    return [learn('Poznaj gitarę', s.guitarCards, 8), ['practice', 'warmup', 'Ćwiczenia', 'Rozgrzewka, memory, mikrofon'], ['tuner', 'tuner', 'Nastrój', 'Który kluczek i w którą stronę'], DUET];
+    return [learn('Poznaj gitarę', s.guitarCards, 8), ['practice', 'warmup', 'Ćwiczenia', 'Lekcje, rozgrzewka, memory'], ['tuner', 'tuner', 'Nastrój', 'Który kluczek i w którą stronę'], DUET];
   }
   if (instrument === 'kalimba') {
     return [learn('Poznaj kalimbę', s.kalimbaCards, 10), ['practice', 'warmup', 'Ćwiczenia', 'Rozgrzewka, memory, melodie'], ['tuner', 'tuner', 'Nastrój', '17 języczków, od C do E'], DUET];
@@ -45,7 +45,7 @@ function content(instrument: Instrument, s: Settings): TileInfo[] {
 function how(s: Settings): string {
   const text: string[] = [];
   const own = s.instrument === 'piano' ? [HANDS[s.hand], `${s.tempo}%`, s.view === 'falling' ? 'spadające nuty' : 'pięciolinia']
-    : s.instrument === 'guitar' ? [s.guitarPart === 'chords' ? 'akordy' : 'melodia', `tempo ${s.tempo}%`] : [`tempo ${s.tempo}%`];
+    : s.instrument === 'guitar' ? [{ melody: 'melodia', strum: 'uderzenia akordów', chords: 'akordy palcami' }[s.guitarPart ?? 'melody'], `tempo ${s.tempo}%`] : [`tempo ${s.tempo}%`];
   return [...own, ...text].join(' · ');
 }
 

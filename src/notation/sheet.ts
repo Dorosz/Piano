@@ -12,6 +12,8 @@ export interface SheetNote {
   tie?: boolean;
   /** Sylaby kolejnych zwrotek; łącznik na końcu znaczy, że słowo trwa dalej. */
   words?: string[];
+  /** Miejsce na gitarze. */
+  tab?: { string: number; fret: number };
 }
 export interface SheetChord { beat: number; name: string }
 export interface SheetBar {
@@ -91,8 +93,12 @@ function spell(midi: number, fifths: number): string {
 }
 const escape = (s: string): string => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
-/** MusicXML na pianino: melodia w prawej ręce, w lewej podstawy akordów. Słowa i akordy są nad i pod nutami. */
-export function sheetXml(sheet: Sheet, bpm: number, author = '', leftHand = true): string {
+/**
+ * MusicXML na pianino: melodia w prawej ręce, w lewej podstawy akordów. Słowa i akordy są nad i pod nutami.
+ * @param below co jest na dolnej pięciolinii: lewa ręka, tabulatura gitary albo nic
+ */
+export function sheetXml(sheet: Sheet, bpm: number, author = '', below: boolean | 'tab' = true): string {
+  const leftHand = below === true, tab = below === 'tab';
   const { fifths, bars } = sheet;
   let out = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">
@@ -110,7 +116,7 @@ export function sheetXml(sheet: Sheet, bpm: number, author = '', leftHand = true
     if (bar.repeatStart) out += '<barline location="left"><bar-style>heavy-light</bar-style><repeat direction="forward"/></barline>\n';
     if (!i || own !== meter) {
       out += `<attributes><divisions>${DIVISIONS}</divisions>${i ? '' : `<key><fifths>${fifths}</fifths></key>`}<time><beats>${bar.meter[0]}</beats><beat-type>${bar.meter[1]}</beat-type></time>`
-        + `${i ? '' : `<staves>${leftHand ? 2 : 1}</staves><clef number="1"><sign>G</sign><line>2</line></clef>${leftHand ? '<clef number="2"><sign>F</sign><line>4</line></clef>' : ''}`}</attributes>\n`;
+        + `${i ? '' : `<staves>${below ? 2 : 1}</staves><clef number="1"><sign>G</sign><line>2</line>${tab ? '<clef-octave-change>-1</clef-octave-change>' : ''}</clef>${tab ? '<clef number="2"><sign>TAB</sign><line>5</line></clef><staff-details number="2"><staff-lines>6</staff-lines></staff-details>' : ''}${leftHand ? '<clef number="2"><sign>F</sign><line>4</line></clef>' : ''}`}</attributes>\n`;
       meter = own;
     }
     if (!i) out += `<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${bpm}</per-minute></metronome></direction-type><staff>1</staff><sound tempo="${bpm}"/></direction>\n`;
@@ -138,10 +144,15 @@ export function sheetXml(sheet: Sheet, bpm: number, author = '', leftHand = true
       tied = n.tie ? n.midi : undefined;
       beat = end;
     });
-    if (leftHand) out += `<backup><duration>${Math.round(length * DIVISIONS)}</duration></backup>\n`;
+    if (below) out += `<backup><duration>${Math.round(length * DIVISIONS)}</duration></backup>\n`;
     if (leftHand) for (const p of bass(bar, length, chord)) {
       out += `<note>${p.chord ? pitch(low(p.chord), fifths) : '<rest/>'}<duration>${Math.round(p.length * DIVISIONS)}</duration>`
         + `<voice>5</voice>${typeOf(p.length)}<staff>2</staff></note>\n`;
+    }
+    if (tab) for (const n of bar.notes) {
+      out += `<note>${n.midi === undefined ? '<rest/>' : pitch(n.midi, fifths)}<duration>${Math.round(lengthOf(n) * DIVISIONS)}</duration><voice>5</voice><type>${TYPES[n.value]}</type>${'<dot/>'.repeat(n.dots)}`
+        + (n.triplet ? '<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>' : '')
+        + `<staff>2</staff>${n.tab ? `<notations><technical><string>${n.tab.string}</string><fret>${n.tab.fret}</fret></technical></notations>` : ''}</note>\n`;
     }
     chord = parts(bar.chords.at(-1)) ?? chord;
     const last = i === bars.length - 1;

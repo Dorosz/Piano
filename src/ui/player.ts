@@ -2,6 +2,7 @@ import { createDock, emulatorToggle } from '../emulator/dock';
 import { emulator } from '../emulator/emulator';
 import { playByTouch } from '../emulator/touch';
 import { Game } from '../practice/Game';
+import { tabXml } from '../guitar/tab';
 import { fitTo } from '../practice/fit';
 import { measureAt, stepsInMeasures } from '../practice/sections';
 import { addPlay, hardest, mastered, SPEEDS } from '../practice/trouble';
@@ -9,6 +10,8 @@ import { WaitMode } from '../practice/WaitMode';
 import { listenTo } from '../mic/listen';
 import { chordLabel } from '../score/text';
 import { buildSteps } from '../score/steps';
+import type { PartNote } from '../duet/parts';
+import { STRINGS } from '../guitar/strings';
 import type { Score } from '../score/types';
 import type { Settings, ViewKind } from '../settings';
 import type { Lesson, View } from '../views/View';
@@ -40,7 +43,7 @@ export async function openPlayer(
   const part = instrument === 'guitar' ? settings.guitarPart ?? 'melody' : 'melody';
   const fitted = instrument === 'piano' ? undefined : fitTo(source, instrument, part);
   if (instrument !== 'piano' && !fitted) {
-    throw new Error(part === 'chords' ? 'Ten utwór nie ma akordów. Wybierz melodię albo inny utwór.'
+    throw new Error(part !== 'melody' ? 'Ten utwór nie ma akordów. Wybierz melodię albo inny utwór.'
       : `${instrument === 'kalimba' ? 'Kalimba' : 'Flet'} nie ma wszystkich dźwięków tego utworu. Wybierz inny.`);
   }
   const score = fitted?.score ?? source;
@@ -51,8 +54,15 @@ export async function openPlayer(
   }
   const lyrics = settings.lyrics === false ? undefined : lyricsBar(score);
   const lesson: Lesson = { score, steps, hand, noteNames: settings.noteNames, lyrics: !!lyrics };
+  /** Drugi widok gitary to nuty z tabulaturą. Uderzenia widać tylko na strunach. */
+  const hasSheet = instrument === 'piano' || (instrument === 'guitar' && part !== 'strum');
+  const kindNow = (): ViewKind => !hasSheet ? 'falling' : instrument === 'piano' ? settings.view : settings.guitarView ?? 'falling';
+  const saveKind = (kind: ViewKind): void => {
+    if (instrument === 'piano') settings.view = kind; else settings.guitarView = kind;
+    callbacks.changed();
+  };
   const createView = async (kind: ViewKind): Promise<View> => {
-    if (instrument !== 'piano') {
+    if (instrument !== 'piano' && kind === 'falling') {
       const chords = score.chords?.map((c, i, all): [string, number, number] => [chordLabel({ root: c.root, minor: c.minor }), c.beat, (all[i + 1]?.beat ?? end) - c.beat]);
       return new (await import('../views/LaneView')).LaneView(instrument, chords);
     }
@@ -220,11 +230,10 @@ export async function openPlayer(
     toggle.root,
     button('Od początku', restart),
     loopButton,
-    ...(instrument === 'piano' ? [button('Zmień widok', () => {
+    ...(hasSheet ? [button('Zmień widok', () => {
       if (!loading.hidden) return;
-      settings.view = settings.view === 'falling' ? 'sheet' : 'falling';
-      callbacks.changed();
-      void show(settings.view);
+      saveKind(kindNow() === 'falling' ? 'sheet' : 'falling');
+      void show(kindNow());
     })] : []),
     button('Menu', () => callbacks.exit()));
   const root = el('div', 'player', stage, hud, cheers, bar, loading);
@@ -234,18 +243,27 @@ export async function openPlayer(
 
   // Mikrofon musi ruszyć od dotknięcia „Graj”, bo inaczej iPhone go nie włączy.
   const help = el('p', 'player-help');
-  const showHelp = (problem?: string): void => { help.textContent = problem || (emulator.on ? '' : 'Nie słyszę? Dotknij ekranu.'); };
+  const showHelp = (problem?: string): void => { help.textContent = problem || (emulator.on ? (part === 'strum' ? 'Dotknij strun, by uderzyć akord.' : '') : 'Nie słyszę? Dotknij ekranu.'); };
   const mic = instrument === 'piano' ? undefined : listenTo(instrument, {
     wanted: () => view && !overlay && !mode.state.finished ? [...mode.state.expectedKeys][0] : undefined,
+    chord: part !== 'strum' ? undefined : () => (view && !overlay && !mode.state.finished ? [...mode.state.expectedKeys] : undefined),
     heard: (midi) => { if (view && !overlay) { mode.noteOn(midi); mode.noteOff(midi); } },
     onState: showHelp,
   });
   // Gitara dostaje gryf pod tabulaturą; klawisze i języczki są już narysowane w widoku.
   const dock = instrument === 'guitar' ? createDock('guitar', (shown) => root.classList.toggle('docked', shown)) : undefined;
+  if (part === 'strum') dock?.want(false);
   if (mic) {
     root.classList.add('listening');
     root.insertBefore(help, loading);
-    stage.addEventListener('pointerdown', () => { if (!emulator.on && view && !overlay) mode.pass(); });
+    stage.addEventListener('pointerdown', () => { 
+      if (!view || overlay) return;
+      if (!emulator.on) mode.pass();
+      else if (part === 'strum') {
+        const next = steps[mode.state.stepIndex]?.notes as PartNote[] | undefined;
+        if (next) emulator.strum(STRINGS.map((s) => Number(next.find((n) => n.lane === s.no - 1)?.label ?? -1)));
+      }
+    });
     mic.start();
   }
   if (dock) root.insertBefore(dock.root, loading);
@@ -256,24 +274,24 @@ export async function openPlayer(
     view = undefined;
     loading.hidden = false;
     // Na pięciolinii słowa stoją pod nutami.
-    const strip = !!lyrics && !(instrument === 'piano' && kind === 'sheet');
+    const strip = !!lyrics && kind !== 'sheet';
     if (lyrics) lyrics.root.hidden = !strip;
     root.classList.toggle('with-lyrics', strip);
+    root.classList.toggle('with-sheet', kind === 'sheet');
     // Dwie klatki, żeby napis zdążył się pokazać przed długim rysowaniem.
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     const next = await createView(kind);
     if (stopped) return;
     try {
-      await next.mount(stage, lesson);
+      await next.mount(stage, kind === 'sheet' && fitted ? { ...lesson, tab: true, score: { ...score, xml: tabXml(score, fitted.notes, fitted.shift) } } : lesson);
     } catch (e) {
       console.error(e);
       next.unmount();
       if (kind === 'sheet') {
         loading.replaceChildren(el('p', '', 'Nie udało się narysować tej pięciolinii.'),
-          button('Pokaż spadające nuty', () => {
+          button(instrument === 'piano' ? 'Pokaż spadające nuty' : 'Pokaż struny', () => {
             loading.replaceChildren(el('p', '', 'Rysuję nuty…'));
-            settings.view = 'falling';
-            callbacks.changed();
+            saveKind('falling');
             void show('falling');
           }), button('Menu', () => callbacks.exit()));
         return;
@@ -301,7 +319,7 @@ export async function openPlayer(
     frame = requestAnimationFrame(loop);
   };
   frame = requestAnimationFrame(loop);
-  void show(settings.view);
+  void show(kindNow());
 
   return {
     root,

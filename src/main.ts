@@ -231,6 +231,7 @@ async function loadTile(instrument: Instrument, tile: Exclude<Tile, 'recordings'
   if (instrument === 'guitar') {
     const g = await import('./guitar');
     if (tile === 'tuner') return () => g.openGuitarTuner(showMenu);
+    if (tile === 'lessons') return () => g.openGuitarLessons(settings.guitarStars ?? {}, (stars) => { settings.guitarStars = stars; changed(); }, showMenu);
     if (tile === 'mic') return () => g.openMicTest(showMenu);
     if (tile === 'warmup') return () => g.openGuitarWarmup(times, saveTimes, showMenu);
     return () => g.openCards(settings.guitarCards ?? [], saveCards('guitarCards'), showMenu);

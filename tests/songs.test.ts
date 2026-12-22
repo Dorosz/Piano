@@ -1,6 +1,5 @@
 import { expect, test } from 'vitest';
-import { arrange } from '../src/duet/parts';
-import { fromScore } from '../src/duet/songs';
+import { tabXml } from '../src/guitar/tab';
 import { barLength, filled } from '../src/notation/sheet';
 import { fitTo } from '../src/practice/fit';
 import { loadScore } from '../src/score/loadScore';
@@ -31,6 +30,14 @@ test('plik bez słów i akordów działa jak dotąd', () => {
   expect(songLines(score)).toEqual([]);
 });
 
+test('partia transponująca brzmi tak, jak zapisuje ją MuseScore: gitara oktawę niżej', () => {
+  const guitar = xml(`<measure number="1">${start.replace('</attributes>', '<transpose><diatonic>0</diatonic><chromatic>0</chromatic><octave-change>-1</octave-change></transpose></attributes>')}${note('E', 4)}</measure>`);
+  expect(loadScore(guitar, 'x').notes.map((n) => n.midi)).toEqual([52]);
+  // Sam klucz z ósemką niczego nie przesuwa: w MusicXML wysokość jest wtedy już właściwa.
+  const clef = xml(`<measure number="1">${start.replace('</line>', '</line><clef-octave-change>-1</clef-octave-change>')}${note('E', 4)}</measure>`);
+  expect(loadScore(clef, 'x').notes.map((n) => n.midi)).toEqual([64]);
+});
+
 test('wbudowane pieśni mają różne numery, pełne takty, autora lub pochodzenie i słowa pod nutami', () => {
   expect(new Set(SONGS.map((s) => s.id)).size).toBe(SONGS.length);
   for (const song of SONGS) {
@@ -54,6 +61,13 @@ test('każdą wbudowaną pieśń da się wczytać i zagrać na pianinie, gitarze
     const score = await builtInSong(id);
     expect(score.words?.length, id).toBeGreaterThan(10);
     for (const instrument of ['guitar', 'flute'] as const) expect(fitTo(score, instrument), `${id} ${instrument}`).toBeDefined();
-    if (score.chords) expect(arrange(fromScore(score), 'guitar', 'chords'), id).toBeDefined();
+    const parts = score.chords ? ['melody', 'chords'] as const : ['melody'] as const;
+    for (const part of parts) {
+      const { score: fitted, notes, shift } = fitTo(score, 'guitar', part)!;
+      const tab = loadScore(tabXml(fitted, notes, shift), 'x').notes.filter((n) => n.hand === 'R');
+      // Zapis w pełnych nutach: te same dźwięki w tych samych miejscach, na których staje kursor.
+      expect(tab.map((n) => [n.midi, Math.round(n.startBeat * 12)]), `${id} ${part}`).toEqual(notes.map((n) => [n.midi, Math.round(n.startBeat * 12)]));
+    }
+    if (score.chords) expect(fitTo(score, 'guitar', 'strum')!.notes.length, id).toBeGreaterThan(10);
   }
 }, 60000);

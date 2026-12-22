@@ -1,5 +1,6 @@
 import { midiToFreq } from '../mic/pitch';
 import { kalimbaTone, pluckedString } from '../mic/synth';
+import { STRINGS } from '../guitar/strings';
 import { pianoSound } from '../piano/sounds';
 import { phoneOutput } from '../recorder/playback';
 
@@ -85,6 +86,15 @@ export const emulator = {
   },
   releasePiano(): void { for (const midi of [...held]) this.keyUp(midi); },
 
+  strumming: false,
+  /** Uderza wszystkie struny chwytu, od najgrubszej. */
+  strum(shape: number[]): void {
+    this.hush();
+    this.strumming = true;
+    shape.forEach((fret, i) => { if (fret >= 0) this.pluck('guitar', STRINGS[i].midi + fret, i); });
+    this.strumming = false;
+  },
+
   /** @param voice struna albo języczek: nowe szarpnięcie ucisza poprzednie */
   pluck(kind: 'guitar' | 'kalimba', midi: number, voice: number): void {
     const { context, speaker, heard } = open(), now = context.currentTime;
@@ -98,7 +108,7 @@ export const emulator = {
     }
     // Rozpoznawanie dostaje tylko nowy dźwięk; w głośniku poprzednie nadal wybrzmiewają.
     for (const v of voices.values()) {
-      if (kind === 'guitar' || now - v.at > TOGETHER_S) v.heard.gain.setTargetAtTime(0, now, 0.008);
+      if (kind === 'guitar' ? !this.strumming : now - v.at > TOGETHER_S) v.heard.gain.setTargetAtTime(0, now, 0.008);
     }
     const name = `${kind}|${voice}`, old = voices.get(name);
     if (old) { old.heard.gain.setTargetAtTime(0, now, 0.008); old.loud.gain.setTargetAtTime(0, now, 0.012); old.node.stop(now + 0.1); }

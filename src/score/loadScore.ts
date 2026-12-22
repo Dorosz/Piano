@@ -3,6 +3,7 @@ import {
   IXmlElement, MusicPartManagerIterator, MusicSheetReader, TieTypes,
   type MusicSheet, type Note, type Tie,
 } from 'opensheetmusicdisplay';
+import { midiName } from '../mic/pitch';
 import { SAME_TIME } from './steps';
 import { readText } from './text';
 import type { Hand, NoteEvent, Score } from './types';
@@ -34,7 +35,7 @@ export function loadScore(data: Uint8Array | string, fileName = 'Utwór'): Score
     throw new Error('Nie udało się odczytać nut. Otwórz plik w MuseScore i wyeksportuj go ponownie do MusicXML.');
   }
 
-  const { notes, measureBeats, order } = readNotes(sheet);
+  const { notes, measureBeats, order } = readNotes(sheet, transpositions(root));
   if (!notes.length) throw new Error('W tym pliku nie ma żadnych nut do zagrania.');
   const title = root.querySelector('work > work-title')?.textContent?.trim()
     || root.querySelector('movement-title')?.textContent?.trim()
@@ -49,8 +50,17 @@ export function staffHands(sheet: MusicSheet): Map<number, Hand> {
   return new Map(staves.map((s, i) => [s.idInMusicSheet, i === 0 ? 'R' : 'L']));
 }
 
+/** Gitarę i niektóre dęte zapisuje się wyżej lub niżej, niż brzmią: o ile półtonów przesunąć każdą partię. */
+function transpositions(root: Element): Map<string, number> {
+  const value = (t: Element, name: string): number => Number(t.querySelector(name)?.textContent ?? 0);
+  return new Map([...root.querySelectorAll(':scope > part')].map((part) => {
+    const t = part.querySelector('transpose');
+    return [part.id || part.getAttribute('id')!, t ? value(t, 'chromatic') + 12 * value(t, 'octave-change') : 0];
+  }));
+}
+
 /** `order`: który takt zapisu gra się w kolejnych taktach, z rozwiniętymi powtórkami. */
-function readNotes(sheet: MusicSheet): { notes: NoteEvent[]; measureBeats: number[]; order: number[] } {
+function readNotes(sheet: MusicSheet, shifts: Map<string, number>): { notes: NoteEvent[]; measureBeats: number[]; order: number[] } {
   const hands = staffHands(sheet);
   const found = new Map<string, Omit<NoteEvent, 'id'>>();
   const measureBeats: number[] = [], order: number[] = [];
@@ -71,12 +81,13 @@ function readNotes(sheet: MusicSheet): { notes: NoteEvent[]; measureBeats: numbe
         const tie = simpleTie(note);
         if (tie && tie.StartNote !== note) continue;
         const durationBeats = (tie ? tie.Duration : note.Length).RealValue * 4;
-        const midi = note.halfTone + 12;
+        const shift = shifts.get(note.ParentStaff.ParentInstrument.IdString) ?? 0;
+        const midi = note.halfTone + 12 + shift;
         // Dwa głosy na tym samym klawiszu to jedno naciśnięcie.
         const key = `${hand}:${midi}:${Math.round(beat / SAME_TIME)}`;
         const same = found.get(key);
         if (same) same.durationBeats = Math.max(same.durationBeats, durationBeats);
-        else found.set(key, { midi, hand, name: noteName(note), startBeat: beat, durationBeats });
+        else found.set(key, { midi, hand, name: shift % 12 ? midiName(midi) : noteName(note), startBeat: beat, durationBeats });
       }
     }
   }

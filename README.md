@@ -67,7 +67,7 @@ Każdy instrument ma na starcie przyciski **Graj**, **Utwory** i **Podgląd**.
 - **Lista utworów:** ikona z tekstem oznacza słowa, ikona chwytu akordy. Gwiazdka dodaje utwór do ulubionych tej osoby. Szukać można bez polskich liter.
 - **Podgląd:** cały tekst ze wszystkimi zwrotkami i akordami albo całe nuty.
 - **Słowa podczas gry:** nad klawiszami przesuwa się tekst z zaznaczoną sylabą. Wyłączysz je przez **Zmień → Słowa**.
-- **Gitara** gra melodię albo akordy, **kalimba** i **flet** melodię. Gdy utwór nie mieści się na instrumencie, aplikacja przesuwa go do pasującej tonacji. Jeśli mikrofon nie słyszy dźwięku, dotknij ekranu.
+- **Gitara** gra melodię, całe uderzenia akordów albo akordy palcami. Widok to struny albo nuty z tabulaturą. **Kalimba** i **flet** grają melodię. Gdy utwór nie mieści się na instrumencie, aplikacja przesuwa go do pasującej tonacji. Jeśli mikrofon nie słyszy dźwięku, dotknij ekranu.
 - **Trudne miejsca:** aplikacja pamięta takty, w których były pomyłki lub długie szukanie, i przed następną grą proponuje je poćwiczyć. Fragment zaczyna się w 60% tempa i przyspiesza do 80% i 100% po każdym czystym przejściu.
 
 **Ćwiczenia → Dźwiękowe memory:** aplikacja gra krótką melodię, a Ty ją powtarzasz. Po każdej udanej próbie dochodzi jeden dźwięk. Są trzy poziomy, trzy życia i rekord każdej osoby. Najtrudniej jest z opcją **Tylko ze słuchu**.
@@ -79,7 +79,10 @@ Po lewej stronie ekranu startowego wybierz **Gitara**. Poza [utworami](#utwory) 
 - **Poznaj gitarę:** 8 kart o budowie, strunach, trzymaniu i pierwszych dźwiękach, z zadaniami.
 - **Nastrój:** stroik pokazuje strunę, klucz i kierunek kręcenia.
 - **Ćwiczenia → Rozgrzewka:** pięć krótkich ćwiczeń na obie ręce.
-- **Ćwiczenia → Test mikrofonu:** 30 dźwięków, które sprawdzają, jak telefon słyszy gitarę. Od wyniku zależą lekcje z [planu](docs/PLAN-GITARA.md).
+- **Ćwiczenia → Lekcje:** 18 krótkich lekcji od pustych strun, przez „Odę do radości” i „Panie Janie”, do sześciu akordów i akompaniamentu piosenki. Gwiazdki: 1 za ukończenie, 2 za mało pomyłek, 3 za czystą i płynną grę.
+- **Ćwiczenia → Test mikrofonu:** 30 dźwięków, które sprawdzają, jak telefon słyszy gitarę. Jeśli wynik jest słaby, lekcje mogą mylić dźwięki: przysuń telefon do gitary na ok. 50 cm i ścisz otoczenie.
+
+Przy akordzie aplikacja mówi, którą strunę sprawdzić. Ocena całego uderzenia trwa ok. pół sekundy i była sprawdzana tylko na sztucznych strunach.
 
 Dźwięk jest analizowany w telefonie. Aplikacja go nie nagrywa i nie wysyła.
 
@@ -267,6 +270,7 @@ Kod jest w `konwerter/` (`npm ci`, `npm run dev`, `npm test`). `npm run build` o
 - [ ] „Punkty i serie”: efekty są płynne (około 60 FPS).
 - [ ] „Moje nagrania”: pianino odtwarza nagranie z tą samą siłą i pedałem, a PDF da się wysłać.
 - [ ] Gitara: „Test mikrofonu” rozpoznaje co najmniej 28 z 30 dźwięków.
+- [ ] Gitara: lekcje „Em” i „6. Em i Am na zmianę” zaliczają dobre uderzenia, a odrzucają zły chwyt.
 - [ ] Gitara: stroik zgadza się z innym stroikiem lub pianinem.
 - [ ] Kalimba: „Melodie” rozpoznają szarpane języczki, a stroik radzi właściwy kierunek.
 - [ ] Flet: rozgrzewka słyszy każdy dźwięk i powtórzenia „tu, tu”, a chwyty zgadzają się z Twoim fletem.
