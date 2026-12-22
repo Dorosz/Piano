@@ -32,3 +32,29 @@ summary { cursor: pointer; width: max-content; }
 .roll { position: relative; overflow-x: auto; background: #10151d; border: 1px solid #2b3442; border-radius: 10px; }
 .roll canvas { display: block; }
 .cursor { position: absolute; top: 0; left: 0; width: 2px; background: #f6e05e; pointer-events: none; }
+.tabs { display: flex; gap: 8px; margin-bottom: 18px; }
+.tabs button[aria-selected='true'] { background: #16413d; border-color: #4fd1c5; }
+.drop.small { padding: 14px; }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 14px; }
+.split label.wide { display: flex; flex-direction: column; gap: 4px; font-size: 14px; margin-bottom: 12px; }
+.split .fields { margin-top: 0; }
+textarea { font: 14px/1.5 ui-monospace, Consolas, monospace; color: inherit; background: #1a212c; border: 1px solid #3b4656; border-radius: 8px; padding: 10px 12px; resize: vertical; width: 100%; white-space: pre; overflow-x: auto; }
+@media (max-width: 800px) { .split { grid-template-columns: 1fr; } }
+.sheet { background: #fff; color: #111; border-radius: 10px; padding: 32px 36px; margin-top: 20px; font: 16px/1.35 Georgia, 'Times New Roman', serif; }
+.sheet h2 { margin: 0 0 14px; font-size: 26px; }
+.sheet h3 { margin: 18px 0 4px; font-size: 16px; }
+.sheet .shapes { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 14px; font-family: system-ui, sans-serif; align-items: end; }
+.sheet .note { font-size: 12px; margin: -8px 0 12px; }
+.sheet .line { margin: 0 0 6px; min-height: 1.3em; break-inside: avoid; }
+.sheet .part { display: inline-block; vertical-align: bottom; white-space: pre-wrap; }
+.sheet .part.alone { min-width: 3em; }
+.sheet b { color: #0b6b61; font-family: system-ui, sans-serif; font-size: 14px; }
+.sheet .part b { display: block; min-height: 1.35em; padding-right: 0.4em; }
+.sheet .trailing { display: flex; justify-content: space-between; gap: 24px; white-space: pre-wrap; }
+@media print {
+  @page { margin: 15mm; }
+  :root, body { background: #fff; }
+  main { padding: 0; max-width: none; }
+  main > :not(#chordsTab), #chordsTab > :not(.sheet) { display: none !important; }
+  .sheet { padding: 0; margin: 0; }
+}

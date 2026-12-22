@@ -33,7 +33,7 @@ export function toMusicXml(a: Arrangement, title: string, bpm: number, author = 
         + `<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${bpm}</per-minute></metronome></direction-type><staff>1</staff><sound tempo="${bpm}"/></direction>\n`;
     }
     const mine = (p: Piece): boolean => Math.floor(p.slot / bar) === i;
-    out += voice(right.filter(mine), 1, a.fifths);
+    out += voice(right.filter(mine), 1, a.fifths, new Map(a.labels?.map((l) => [l.slot, l.text])));
     out += `<backup><duration>${bar}</duration></backup>\n`;
     out += voice(left.filter(mine), 2, a.fifths);
     if (i === bars - 1) out += '<barline location="right"><bar-style>light-heavy</bar-style></barline>\n';
@@ -79,12 +79,14 @@ function nextLength(inBar: number, room: number): number {
   return allowed.find((l) => l <= room)!;
 }
 
-function voice(list: Piece[], staff: 1 | 2, fifths: number): string {
+function voice(list: Piece[], staff: 1 | 2, fifths: number, labels?: ReadonlyMap<number, string>): string {
   const beams = findBeams(list);
   return list.map((p, i) => {
     const [type, dots] = TYPES[p.length];
     const pitches = p.midis.length ? p.midis : [undefined];
-    return pitches.map((midi, k) => {
+    const label = labels?.get(p.slot);
+    const above = label ? `<direction placement="above"><direction-type><words font-weight="bold">${escape(label)}</words></direction-type><staff>${staff}</staff></direction>\n` : '';
+    return above + pitches.map((midi, k) => {
       const ties = midi === undefined ? [] : [...(p.tieIn ? ['stop'] : []), ...(p.tieOut ? ['start'] : [])];
       return `<note>${k ? '<chord/>' : ''}${midi === undefined ? '<rest/>' : pitch(midi, fifths)}<duration>${p.length}</duration>`
         + ties.map((t) => `<tie type="${t}"/>`).join('')
