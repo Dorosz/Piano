@@ -1,5 +1,6 @@
 import { midiToFreq } from '../mic/pitch';
 import { kalimbaTone, pluckedString } from '../mic/synth';
+import { pianoSound } from '../piano/sounds';
 import { phoneOutput } from '../recorder/playback';
 
 /** Odbiorca klawiszy: ta sama droga, którą idą klawisze z MIDI. */
@@ -15,6 +16,7 @@ const TOUCH_S = { guitar: 0.055, kalimba: 0.09 };
 let audio: Audio | undefined;
 let keys: PianoKeys | undefined;
 const held = new Set<number>();
+let breath: { midi: number; node: OscillatorNode; gain: GainNode } | undefined;
 const voices = new Map<string, Voice>();
 const sounds = new Map<string, AudioBuffer>();
 const listeners = new Set<(on: boolean) => void>();
@@ -38,7 +40,7 @@ export function setAudioSession(type: 'playback' | 'auto'): void {
 }
 
 /**
- * Instrumenty na ekranie. Pianino wysyła klawisze tą samą drogą co MIDI, a struny i języczki trafiają
+ * Instrumenty na ekranie. Pianino wysyła klawisze tą samą drogą co MIDI, a struny, języczki i flet trafiają
  * do tego samego rozpoznawania, które słucha mikrofonu, więc działają na każdym ekranie.
  */
 export const emulator = {
@@ -46,7 +48,9 @@ export const emulator = {
   set(on: boolean): void {
     if (this.on === on) return;
     this.on = on;
+    if (on) void pianoSound.ready();
     this.releasePiano();
+    this.hush();
     for (const cb of [...listeners]) cb(on);
   },
   /** @returns funkcja, która kończy powiadamianie */
@@ -71,6 +75,13 @@ export const emulator = {
     const value = down ? 127 : 0;
     open().piano.pedal(value);
     keys?.pedal(value);
+  },
+  /** Akord C-dur na próbę wybranego brzmienia. */
+  async preview(): Promise<void> {
+    const { piano } = open();
+    await pianoSound.ready();
+    for (const midi of [60, 64, 67]) piano.noteOn(midi, 80);
+    setTimeout(() => { for (const midi of [60, 64, 67]) if (!held.has(midi)) piano.noteOff(midi); }, 1200);
   },
   releasePiano(): void { for (const midi of [...held]) this.keyUp(midi); },
 
@@ -104,6 +115,33 @@ export const emulator = {
     voices.set(name, mine);
     node.onended = () => { loud.disconnect(); quiet.disconnect(); if (voices.get(name) === mine) voices.delete(name); };
   },
+  /** Flet brzmi, dopóki palec jest na klawiszu. */
+  blow(midi: number): void {
+    this.hush();
+    const { context, speaker, heard } = open(), now = context.currentTime;
+    const gain = context.createGain(), loud = context.createGain(), node = context.createOscillator();
+    node.setPeriodicWave(context.createPeriodicWave(new Float32Array(4), new Float32Array([0, 1, 0.05, 0.09]), { disableNormalization: true }));
+    node.frequency.value = midiToFreq(midi);
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(0.4, now + 0.03);
+    loud.gain.value = 0.6;
+    node.connect(gain);
+    gain.connect(heard);
+    gain.connect(loud).connect(speaker);
+    node.start();
+    node.onended = () => { gain.disconnect(); loud.disconnect(); };
+    breath = { midi, node, gain };
+  },
+  /** @param midi tylko ten dźwięk; bez niego każdy */
+  hush(midi?: number): void {
+    if (!breath || (midi !== undefined && breath.midi !== midi)) return;
+    const now = audio!.context.currentTime;
+    breath.gain.gain.cancelScheduledValues(now);
+    breath.gain.gain.setTargetAtTime(0, now, 0.012);
+    breath.node.stop(now + 0.1);
+    breath = undefined;
+  },
+
   /** Dla klasy Microphone: to słyszy zamiast mikrofonu. */
   source(): { context: AudioContext; node: AudioNode } {
     const { context, heard } = open();
@@ -114,5 +152,6 @@ export const emulator = {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
   emulator.releasePiano();
+  emulator.hush();
   void audio?.context.suspend();
 });

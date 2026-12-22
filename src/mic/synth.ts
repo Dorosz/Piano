@@ -34,3 +34,27 @@ export function kalimbaTone(freq: number, sampleRate: number, seconds: number): 
   }
   return out;
 }
+
+/** Flet prosty: prawie czysty ton z miękkim początkiem i końcem oraz szumem dechu. */
+export function fluteTone(freq: number, sampleRate: number, seconds: number): Float32Array<ArrayBuffer> {
+  const out = new Float32Array(Math.floor(sampleRate * seconds));
+  for (let i = 0; i < out.length; i++) {
+    const t = i / sampleRate, w = 2 * Math.PI * freq * t;
+    const breath = (Math.random() * 2 - 1) * 0.012;
+    out[i] = 0.5 * (Math.sin(w) + 0.05 * Math.sin(2 * w) + 0.09 * Math.sin(3 * w) + breath) * Math.min(1, t * 30, (seconds - t) * 35);
+  }
+  return out;
+}
+
+/** Melodia z pojedynczych dźwięków: przykład do posłuchania. */
+export function renderMelody(notes: [midi: number, beats: number][], bpm: number, rate: number, tone: (midi: number, beats: number) => Float32Array): Float32Array<ArrayBuffer> {
+  const beat = 60 / bpm, seconds = notes.reduce((s, [, b]) => s + b * beat, 0) + 1.2;
+  const out = new Float32Array(Math.ceil(seconds * rate));
+  let at = 0;
+  for (const [midi, beats] of notes) {
+    const samples = tone(midi, beats), from = Math.round(at * rate);
+    for (let i = 0; i < samples.length && from + i < out.length; i++) out[from + i] += samples[i] * 0.6;
+    at += beats * beat;
+  }
+  return out;
+}

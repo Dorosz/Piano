@@ -1,3 +1,4 @@
+import { FLUTE_NOTES } from '../flute/fingering';
 import { TINES, digit } from '../kalimba/tines';
 import { STRINGS } from '../guitar/strings';
 import { midiName } from '../mic/pitch';
@@ -9,7 +10,7 @@ import type { DuetSong, Tone } from './songs';
 export type Part = 'melody' | 'chords' | 'both';
 export const PART_NAMES: Record<Part, string> = { melody: 'Melodia', chords: 'Akompaniament', both: 'Obie ręce' };
 
-/** Nuta z miejscem na instrumencie: struna i próg albo języczek. */
+/** Nuta z miejscem na instrumencie: struna i próg, języczek albo chwyt. */
 export interface PartNote extends NoteEvent { lane?: number; label?: string }
 
 /** Chwyty od struny 6 do 1; -1 to struna, której się nie gra. */
@@ -22,7 +23,7 @@ const triad = (name: string): number[] => {
   const root = ROOTS[name[0]];
   return [root, root + (name.endsWith('m') ? 3 : 4), root + 7];
 };
-const RANGE = { guitar: [40, 71], kalimba: [60, 88] } as const;
+const RANGE = { guitar: [40, 71], kalimba: [60, 88], flute: [72, 89] } as const;
 
 /** Dźwięki partii na dany instrument; undefined, gdy nie da się jej na nim zagrać. */
 export function arrange(song: DuetSong, instrument: Instrument, part: Part): PartNote[] | undefined {
@@ -36,13 +37,15 @@ export function arrange(song: DuetSong, instrument: Instrument, part: Part): Par
   }
   if (part === 'both') return undefined;
   if (part === 'chords' && song.chords) {
-    return instrument === 'guitar' ? guitarChords(song.chords) : notes(broken(song.chords).map((t) => [t, 'L'])).map(onKalimba);
+    return instrument === 'guitar' ? guitarChords(song.chords)
+      : notes(broken(song.chords, instrument === 'flute' ? 72 : 60).map((t) => [t, 'L'])).map(PLACE[instrument]);
   }
   const single = oneVoice(part === 'melody' ? song.melody : song.left ?? [], part === 'melody');
   if (!single.length) return undefined;
   const tones = intoRange(single, RANGE[instrument]);
-  if (instrument === 'kalimba' && tones.some(([m]) => !TINES.includes(m))) return undefined;
-  return notes(tones.map((t) => [t, part === 'melody' ? 'R' : 'L'])).map(instrument === 'guitar' ? onGuitar : onKalimba);
+  const known = instrument === 'kalimba' ? TINES : instrument === 'flute' ? FLUTE_NOTES : undefined;
+  if (known && tones.some(([m]) => !known.includes(m))) return undefined;
+  return notes(tones.map((t) => [t, part === 'melody' ? 'R' : 'L'])).map(PLACE[instrument]);
 }
 
 export const partsFor = (song: DuetSong, instrument: Instrument): Part[] =>
@@ -86,9 +89,12 @@ function onGuitar(note: PartNote): PartNote {
 }
 const onKalimba = (note: PartNote): PartNote => ({ ...note, lane: TINES.indexOf(note.midi), label: digit(note.midi) });
 
+const onFlute = (note: PartNote): PartNote => ({ ...note, lane: FLUTE_NOTES.indexOf(note.midi), label: note.name });
+const PLACE = { guitar: onGuitar, kalimba: onKalimba, flute: onFlute };
+
 /** Akord po jednym dźwięku na uderzenie. */
-const broken = (chords: NonNullable<DuetSong['chords']>): Tone[] => chords.flatMap(([name, at, beats]) =>
-  Array.from({ length: beats }, (_, i): Tone => [60 + triad(name)[[0, 1, 2, 1][i % 4]], at + i, 1]));
+const broken = (chords: NonNullable<DuetSong['chords']>, from: number): Tone[] => chords.flatMap(([name, at, beats]) =>
+  Array.from({ length: beats }, (_, i): Tone => [from + triad(name)[[0, 1, 2, 1][i % 4]], at + i, 1]));
 
 /** Kciuk gra bas, potem palce szarpią struny 3, 2, 1. */
 function guitarChords(chords: NonNullable<DuetSong['chords']>): PartNote[] {

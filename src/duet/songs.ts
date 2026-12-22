@@ -1,7 +1,7 @@
 import type { Score } from '../score/types';
 
 export type Tone = [midi: number, beat: number, beats: number];
-/** Utwór do wspólnego grania. Cały wędruje do drugiego telefonu, więc zawiera tylko dźwięki. */
+/** Utwór do wspólnego grania. Cały wędruje do pozostałych telefonów, więc zawiera tylko dźwięki. */
 export interface DuetSong {
   title: string;
   bpm: number;

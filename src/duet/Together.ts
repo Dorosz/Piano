@@ -14,7 +14,7 @@ const EARLY_BEATS = 1;
 /** Równe tempo: dopuszczalne spóźnienie i pośpiech w ms. Mikrofon rozpoznaje dźwięk z opóźnieniem. */
 const LATE_MS = 400, HURRY_MS = 300;
 
-/** Jedna partia wspólnego utworu. Pozycja nie mija nuty, na którą czeka ta albo druga osoba. */
+/** Jedna partia wspólnego utworu. Pozycja nie mija nuty, na którą czeka ktokolwiek z grających. */
 export class Together {
   readonly state: PracticeState = {
     playheadBeat: -LEAD_IN_BEATS, stepIndex: 0, finished: false,
@@ -22,12 +22,12 @@ export class Together {
   };
   hits = 0;
   readonly total: number;
-  private partnerNext = -Infinity;
+  /** Następne nuty pozostałych osób. */
+  private readonly partners = new Map<number, number>();
 
   constructor(readonly steps: Step[], readonly endBeat: number, readonly bpm: number, readonly mode: DuetMode,
     private readonly events: { onHit?(note: NoteEvent): void; onWrong?(midi: number): void; onProgress?(p: Progress): void } = {}) {
     this.total = steps.reduce((n, s) => n + s.notes.length, 0);
-    this.partnerNext = mode === 'flow' ? Infinity : 0;
     this.refresh();
   }
 
@@ -40,13 +40,16 @@ export class Together {
     if (playheadBeat >= (this.progress.next ?? Infinity)) return 'me';
     return playheadBeat >= this.partnerNext ? 'partner' : undefined;
   }
+  /** Numery osób, na które utwór teraz czeka. */
+  get late(): number[] { return [...this.partners].filter(([, next]) => this.state.playheadBeat >= next).map(([id]) => id); }
+  private get partnerNext(): number { return Math.min(...this.partners.values()); }
 
-  partner(p: Progress): void { if (this.mode === 'wait') this.partnerNext = p.next ?? Infinity; }
+  partner(id: number, p: Progress): void { if (this.mode === 'wait') this.partners.set(id, p.next ?? Infinity); }
 
   /** Tryb czekania: płynie we własnym tempie do najbliższej niezagranej nuty. */
   tick(dtMs: number): void { this.moveTo(this.state.playheadBeat + (dtMs * this.bpm) / 60000); }
 
-  /** Wyrównanie do pozycji drugiego telefonu: duża różnica od razu, mała łagodnie. */
+  /** Wyrównanie do pozycji telefonu, który zaprosił: duża różnica od razu, mała łagodnie. */
   align(beat: number): void {
     const diff = beat - this.state.playheadBeat;
     this.moveTo(this.state.playheadBeat + (Math.abs(diff) > 1 ? diff : diff * 0.3), true);

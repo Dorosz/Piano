@@ -1,6 +1,6 @@
 # Doroszowe Melodie
 
-Darmowa aplikacja na iPhone'a i Androida do nauki gry na Rolandzie FP-30X i na gitarze klasycznej. Pokazuje utwór jako spadające nuty albo pięciolinię i czeka, aż zagrasz właściwe klawisze. Klawisze czyta przez MIDI (USB lub Bluetooth), nigdy przez mikrofon. Dźwięk wydaje samo pianino. Mikrofonu używają tylko gitara i kalimba. Bez instrumentu zagrasz na [narysowanym na ekranie](#instrument-na-ekranie). Na obu systemach działa ten sam kod, więc funkcje są takie same.
+Darmowa aplikacja na iPhone'a i Androida do nauki gry na Rolandzie FP-30X na gitarze klasycznej, kalimbie i szkolnym flecie. Pokazuje utwór jako spadające nuty albo pięciolinię i czeka, aż zagrasz właściwe klawisze. Klawisze czyta przez MIDI (USB lub Bluetooth), nigdy przez mikrofon. Dźwięk wydaje samo pianino. Mikrofonu używają tylko gitara, kalimba i flet. Bez instrumentu zagrasz na [narysowanym na ekranie](#instrument-na-ekranie). Na obu systemach działa ten sam kod, więc funkcje są takie same.
 
 ## Uruchomienie w Chrome na PC
 
@@ -79,32 +79,52 @@ Na górze menu wybierz **Kalimba**. Moduł jest dla kalimby z 17 języczkami w s
 - **Melodie:** cztery znane melodie z cyframi. **Posłuchaj** gra przykład.
 - **Nastrój:** stroik mówi, w którą stronę przesunąć języczek.
 
+## Flet
+
+Na górze menu wybierz **Flet**. Moduł jest dla zwykłego szkolnego fletu prostego (sopranowego).
+
+- **Mój flet:** wybierz system **niemiecki** albo **barokowy**, bo różnią się chwytem na F i Fis. Porównaj czwarty i piąty otwór z przodu, licząc od ustnika: piąty mniejszy to niemiecki, czwarty mniejszy to barokowy.
+- **Poznaj flet:** 12 kart: budowa, trzymanie, pierwszy dźwięk H, język „tu”, H-A-G, wysokie C i D, nuty, prawa ręka, Fis i B, uchylony kciuk, czyszczenie.
+- **Rozgrzewka:** sześć ćwiczeń z chwytem narysowanym przy każdym dźwięku.
+- **Melodie:** sześć melodii, od trzech dźwięków do całej oktawy.
+- **Nastrój:** stroik radzi, czy dmuchać lżej i czy wysunąć głowicę. Zimny flet brzmi niżej, więc najpierw go ogrzej.
+
 ## Wspólne granie
 
 Dwie osoby z dwoma telefonami grają jeden utwór, każda na swoim instrumencie. Telefony mogą być różne, ale muszą być w tej samej sieci Wi‑Fi. Internet nie jest potrzebny.
 
-1. Na obu telefonach wybierz **Wspólne granie**. Na jednym dotknij **Zaproś**, na drugim **Dołącz** i wybierz imię pierwszej osoby. iPhone zapyta o dostęp do sieci lokalnej: zezwól.
-2. Ustalcie utwór, tempo oraz kto gra na czym i którą partię. Zmieniać może każde z Was.
-3. Oboje dotknijcie **Gotowe**. Po odliczaniu od 10 zaczynacie razem.
+1. Na wszystkich telefonach (od dwóch do czterech) wybierz **Wspólne granie**. Na jednym dotknij **Zaproś**, na pozostałych **Dołącz** i wybierz imię pierwszej osoby. iPhone zapyta o dostęp do sieci lokalnej: zezwól.
+2. Ustalcie utwór, tempo oraz kto gra na czym i którą partię. Zmieniać może każdy. Gdy dołączy kolejna osoba, zgody zbieracie od nowa.
+3. Wszyscy dotknijcie **Gotowe**. Po odliczaniu od 10 zaczynacie razem.
 
-- **Czekamy na siebie:** utwór staje, dopóki obie osoby nie zagrają swoich nut. Dobre na początek.
+- **Czekamy na siebie:** utwór staje, dopóki wszyscy nie zagrają swoich nut. Dobre na początek.
 - **Równe tempo:** utwór płynie bez przerw, a na końcu widać, ile dźwięków trafił każdy.
 
 Do wyboru są „Cicha noc”, „Pada śnieg”, „We Wish You a Merry Christmas”, „Oda do radości” i **Własny plik…**. Inną kolędę zapisz w MusicXML z melodią na górnej pięciolinii i akompaniamentem na dolnej.
 
-Gdy telefony się nie widzą, wpisz na drugim adres pokazany na pierwszym. Sieci dla gości często blokują takie połączenia, wtedy pomoże hotspot z jednego z telefonów. Gdy mikrofon nie usłyszy gitary lub kalimby, dotknij ekranu, a utwór ruszy dalej. Komu brakuje instrumentu, ten włącza **Instrument na ekranie**.
+Gdy telefony się nie widzą, wpisz adres pokazany na telefonie, który zaprasza. Sieci dla gości często blokują takie połączenia, wtedy pomoże hotspot z jednego z telefonów. Gdy mikrofon nie usłyszy gitary, kalimby lub fletu, dotknij ekranu, a utwór ruszy dalej. Komu brakuje instrumentu, ten włącza **Instrument na ekranie**.
 
 Szczegóły są w [planie](docs/PLAN-WSPOLNE-GRANIE.md).
 
 ## Instrument na ekranie
 
-Gdy nie masz instrumentu pod ręką, włącz przycisk **Pianino na ekranie**, **Gitara na ekranie** lub **Kalimba na ekranie**. Jest w menu i na górze każdego ekranu, a wybór zapamiętuje się osobno dla każdej osoby. Działa w kartach, rozgrzewkach, melodiach, stroikach, utworach, nagraniach i we wspólnym graniu, więc jedna osoba może grać na prawdziwej gitarze, a druga na pianinie w telefonie.
+Gdy nie masz instrumentu pod ręką, włącz przycisk **Pianino na ekranie**, **Gitara na ekranie**, **Kalimba na ekranie** lub **Flet na ekranie**. Jest w menu i na górze każdego ekranu, a wybór zapamiętuje się osobno dla każdej osoby. Działa w kartach, rozgrzewkach, melodiach, stroikach, utworach, nagraniach i we wspólnym graniu, więc jedna osoba może grać na prawdziwej gitarze, a druga na pianinie w telefonie.
 
 - **Pianino:** w utworach dotykaj klawiszy pod nutami, na innych ekranach klawiatury na dole. Im niżej na klawiszu, tym głośniej. Strzałki przesuwają klawiaturę o oktawę, jest też pedał.
 - **Gitara:** struna 1 jest u góry, a kolumna 0 to struny puste. Przeciągnij palcem w pionie, żeby zagrać kilka strun.
 - **Kalimba:** dotykaj języczków, także dwoma kciukami naraz.
+- **Flet:** każdy klawisz to dźwięk z narysowanym chwytem. Brzmi, dopóki trzymasz palec.
 
 Telefon sam wydaje wtedy dźwięk, a mikrofon jest wyłączony. Gitara na ekranie nie zastąpi „Testu mikrofonu” na prawdziwej gitarze.
+
+## Brzmienie pianina
+
+W menu **Pianino** wybierz brzmienie z listy: fortepian koncertowy, miękki lub jasny, pianino, pianino ragtime, elektryczne, elektryczne z lat 80. albo klawesyn. Od razu usłyszysz akord na próbę. Każda osoba ma własny wybór.
+
+- **Pianino na ekranie i „Moje nagrania” bez pianina:** telefon gra nagranymi dźwiękami prawdziwych instrumentów. „Miękki” i „Pianino” to przefiltrowany fortepian koncertowy.
+- **Podłączony FP-30X:** aplikacja przełącza jego własne brzmienie o podobnym charakterze. Jeśli zmienia się tylko akord na próbę, a klawisze grają po staremu, przytrzymaj na pianinie **[Function]** i naciśnij klawisz **A1** (tryb „Internal”).
+
+Autorzy i licencje dźwięków: [public/sounds/LICENCJE.txt](public/sounds/LICENCJE.txt).
 
 ## Poznaj pianino
 
@@ -122,7 +142,7 @@ Telefon sam wydaje wtedy dźwięk, a mikrofon jest wyłączony. Gitara na ekrani
 
 W menu pianina wybierz **Moje nagrania → Nagraj** i graj, co chcesz. Aplikacja zapamiętuje przez MIDI każdy klawisz, jego siłę, długość i pedał. Nagranie rusza od pierwszego klawisza i zapisuje się samo, także gdy wyjdziesz z ekranu.
 
-- **Odtwórz:** pianino samo zagra Twój utwór. Bez pianina zagra telefon, prostszym brzmieniem.
+- **Odtwórz:** pianino samo zagra Twój utwór. Bez pianina zagra telefon, [wybranym brzmieniem](#brzmienie-pianina).
 - **Ćwicz ten utwór:** ustawia nagranie jako utwór do nauki.
 - **Nuty do druku (PDF):** strona A4 z tytułem i imieniem, do druku lub wysłania nauczycielowi.
 - **MusicXML:** nuty do poprawienia w MuseScore. **MIDI:** wierna kopia gry z siłą i pedałem.
@@ -179,8 +199,8 @@ Do tego publicznego repozytorium nie dodawaj utworów chronionych prawem autorsk
 
 „Nuty z nagrania” to osobne narzędzie: jeden plik HTML, bez instalacji i bez internetu. Nagranie nie opuszcza komputera.
 
-1. Pobierz artefakt **NutyZNagrania** z najnowszego zielonego uruchomienia [Konwerter](https://github.com/Dorosz/Piano/actions/workflows/konwerter.yml?query=branch%3Amain) i rozpakuj ZIP.
-2. Otwórz `Nuty z nagrania.html` w Chrome lub Edge i upuść nagranie samego pianina.
+1. Otwórz [konwerter/Nuty z nagrania.html](konwerter/Nuty%20z%20nagrania.html) na GitHubie i kliknij **Download raw file** (strzałka w dół). Jeśli masz pobrane całe repozytorium, plik już leży w folderze `konwerter`.
+2. Kliknij plik dwukrotnie, otworzy się w Chrome lub Edge, i upuść nagranie samego pianina.
 3. Wpisz fragment (np. od 0:45 do 1:15) i wybierz poziom: łatwy, średni albo pełny.
 4. Porównaj **Posłuchaj nut** z **Posłuchaj nagrania**. Zbędną nutę usuniesz kliknięciem.
 5. Jeśli takty zaczynają się w złym miejscu, otwórz **Rytm się nie zgadza?**.
@@ -194,7 +214,7 @@ W tym samym narzędziu otwórz zakładkę **Akordy i śpiewnik**. Wklej tekst z 
 
 Akordy z nagrania sprawdź ze słuchu: rozpoznawanie było sprawdzane głównie na sztucznych dźwiękach.
 
-Kod jest w `konwerter/` (`npm ci`, `npm run dev`, `npm test`, `npm run build`). Nuty rozpoznaje model [Basic Pitch](https://github.com/spotify/basic-pitch-ts) firmy Spotify (Apache-2.0).
+Kod jest w `konwerter/` (`npm ci`, `npm run dev`, `npm test`). `npm run build` odświeża gotowy plik. Nuty rozpoznaje model [Basic Pitch](https://github.com/spotify/basic-pitch-ts) firmy Spotify (Apache-2.0).
 
 ## Co sprawdzić na iPhonie i Androidzie
 
@@ -212,8 +232,10 @@ Kod jest w `konwerter/` (`npm ci`, `npm run dev`, `npm test`, `npm run build`). 
 - [ ] Gitara: „Test mikrofonu” rozpoznaje co najmniej 28 z 30 dźwięków.
 - [ ] Gitara: stroik zgadza się z innym stroikiem lub pianinem.
 - [ ] Kalimba: „Melodie” rozpoznają szarpane języczki, a stroik radzi właściwy kierunek.
-- [ ] Wspólne granie: telefony znajdują się same, a odliczanie na obu jest równe.
-- [ ] Instrument na ekranie: pianino, gitara i kalimba grają z głośnika i reagują bez wyraźnego opóźnienia, także kilkoma palcami.
+- [ ] Flet: rozgrzewka słyszy każdy dźwięk i powtórzenia „tu, tu”, a chwyty zgadzają się z Twoim fletem.
+- [ ] Wspólne granie: telefony znajdują się same, a odliczanie na wszystkich jest równe, także przy trzech osobach.
+- [ ] Brzmienie pianina: telefon i FP-30X zmieniają dźwięk po wyborze z listy.
+- [ ] Instrument na ekranie: pianino, gitara, kalimba i flet grają z głośnika i reagują bez wyraźnego opóźnienia, także kilkoma palcami.
 - [ ] Wspólne granie: mikrofon słyszy gitarę, gdy obok gra pianino.
 
 Gdy coś nie działa, włącz **Diagnostykę** i zobacz tabelę problemów w [docs/PLAN.md](docs/PLAN.md). Kolory i iskry zmienia się w `src/views/theme.ts`.

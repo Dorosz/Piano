@@ -1,3 +1,4 @@
+import type { Instrument } from '../settings';
 import { emulator } from './emulator';
 
 /** Miejsce pod palcem. `id` rozróżnia np. progi tej samej struny. */
@@ -7,17 +8,19 @@ export interface Spot { id: number; midi: number; velocity?: number; voice?: num
  * Wiele palców naraz. Przesunięcie na sąsiedni klawisz lub strunę gra dalej, jak na prawdziwym instrumencie.
  * @returns funkcja sprzątająca
  */
-export function playByTouch(area: HTMLElement, kind: 'piano' | 'guitar' | 'kalimba', spotAt: (x: number, y: number) => Spot | undefined, onChange: (down: Spot[]) => void = () => {}): () => void {
+export function playByTouch(area: HTMLElement, kind: Instrument, spotAt: (x: number, y: number) => Spot | undefined, onChange: (down: Spot[]) => void = () => {}): () => void {
   const fingers = new Map<number, Spot | undefined>();
   const end = new AbortController();
   const press = (spot?: Spot): void => {
     if (!spot) return;
     if (kind === 'piano') emulator.keyDown(spot.midi, spot.velocity ?? 80);
+    else if (kind === 'flute') emulator.blow(spot.midi);
     else emulator.pluck(kind, spot.midi, spot.voice ?? spot.midi);
   };
   const release = (spot?: Spot): void => {
-    if (!spot || kind !== 'piano' || [...fingers.values()].some((s) => s?.midi === spot.midi)) return;
-    emulator.keyUp(spot.midi);
+    if (!spot || (kind !== 'piano' && kind !== 'flute') || [...fingers.values()].some((s) => s?.midi === spot.midi)) return;
+    if (kind === 'flute') emulator.hush(spot.midi);
+    else emulator.keyUp(spot.midi);
   };
   const changed = (): void => onChange([...fingers.values()].filter((s) => s !== undefined));
   const on = (type: 'pointerdown' | 'pointermove' | 'pointerup' | 'pointercancel', run: (e: PointerEvent) => void): void =>
@@ -52,5 +55,6 @@ export function playByTouch(area: HTMLElement, kind: 'piano' | 'guitar' | 'kalim
     end.abort();
     fingers.clear();
     if (kind === 'piano') emulator.releasePiano();
+    if (kind === 'flute') emulator.hush();
   };
 }

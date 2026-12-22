@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core';
+import { PIANO_CHANNEL } from '../piano/sounds';
 
 export interface MidiInput {
   start(): Promise<void>;
@@ -59,7 +60,7 @@ export async function createMidiInput(): Promise<MidiInput> {
 /** Gra na pianinie akord C-dur i puszcza go po sekundzie. */
 export async function playTestChord(midi: MidiInput): Promise<void> {
   const chord = [60, 64, 67];
-  for (const n of chord) await midi.send([0x90, n, 80]);
+  for (const n of chord) await midi.send([0x90 | PIANO_CHANNEL, n, 80]);
   await new Promise((r) => setTimeout(r, 1000));
-  for (const n of chord) await midi.send([0x80, n, 0]);
+  for (const n of chord) await midi.send([0x80 | PIANO_CHANNEL, n, 0]);
 }

@@ -12,9 +12,11 @@ concurrency:
   group: ios-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  # Dwa osobne zadania: krótsze i awaria maszyny w jednym nie psuje drugiego.
   build:
-    runs-on: macos-26
-    timeout-minutes: 45
+    # Maców arm64 często brakuje i zadanie przepada po 15 minutach, a Intel ma osobną pulę.
+    runs-on: macos-26-intel
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -36,16 +38,34 @@ jobs:
           zip -qry PianoTrainer.ipa Payload
           ls -lh PianoTrainer.ipa
       - uses: actions/upload-artifact@v7
-        with: { name: PianoTrainer, path: PianoTrainer.ipa }
+        id: wysylka
+        continue-on-error: true
+        with: { name: PianoTrainer, path: PianoTrainer.ipa, if-no-files-found: error }
+      # Maszyna czasem na chwilę traci sieć, a gotowego pliku szkoda.
+      - if: steps.wysylka.outcome == 'failure'
+        run: sleep 90
+      - uses: actions/upload-artifact@v7
+        if: steps.wysylka.outcome == 'failure'
+        with: { name: PianoTrainer, path: PianoTrainer.ipa, if-no-files-found: error, overwrite: true }
 
-      # Dalej: start aplikacji w symulatorze i sprawdzenie, że wtyczka Swift odpowiada JavaScriptowi.
-      # Nie zastępuje testu z pianinem. Plik .ipa jest już wtedy gotowy do pobrania.
+  # Start aplikacji w symulatorze i sprawdzenie, że wtyczka Swift odpowiada JavaScriptowi.
+  # Nie zastępuje testu z pianinem.
+  symulator:
+    runs-on: macos-26-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync ios
       - name: Build dla symulatora
         run: >
           xcodebuild build -quiet -project ios/App/App.xcodeproj -scheme App
           -configuration Debug -sdk iphonesimulator
           -destination 'generic/platform=iOS Simulator' -derivedDataPath build-sim
-          ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
+          ARCHS=$(uname -m) CODE_SIGNING_ALLOWED=NO
       - name: Start w symulatorze
         run: |
           UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
@@ -53,8 +73,8 @@ jobs:
           xcrun simctl install "$UDID" build-sim/Build/Products/Debug-iphonesimulator/App.app
           export SIMCTL_CHILD_TEST_JS="$(node .github/scripts/wspolne-granie.mjs script)"
           xcrun simctl launch --console-pty "$UDID" pl.dorosz.pianotrainer > app.log 2>&1 &
-          for i in $(seq 1 60); do
-            grep -q "PianoTrainer: MIDI" app.log && break
+          for i in $(seq 1 300); do
+            grep -q "PianoTrainer: utwór" app.log && break
             sleep 2
           done
           node .github/scripts/wspolne-granie.mjs && duet=ok || duet=blad

@@ -1,3 +1,4 @@
+import { PIANO_CHANNEL, pianoSound } from '../piano/sounds';
 import type { Recording } from './recording';
 
 interface Output { noteOn(midi: number, velocity: number): void; noteOff(midi: number): void; pedal(value: number): void; close(): void }
@@ -6,42 +7,57 @@ interface Output { noteOn(midi: number, velocity: number): void; noteOff(midi: n
 export function pianoOutput(send: (bytes: number[]) => Promise<void>, onError: (e: unknown) => void): Output {
   const out = (...bytes: number[]): void => { send(bytes).catch(onError); };
   return {
-    noteOn: (midi, velocity) => out(0x90, midi, velocity),
-    noteOff: (midi) => out(0x80, midi, 0),
-    pedal: (value) => out(0xb0, 64, value),
+    noteOn: (midi, velocity) => out(0x90 | PIANO_CHANNEL, midi, velocity),
+    noteOff: (midi) => out(0x80 | PIANO_CHANNEL, midi, 0),
+    pedal: (value) => out(0xb0 | PIANO_CHANNEL, 64, value),
     close: () => {},
   };
 }
 
-/** Proste brzmienie z telefonu, gdy pianino nie jest podłączone. @param shared kontekst, którego nie wolno zamykać */
+/** Brzmienie z telefonu, gdy pianino nie jest podłączone. @param shared kontekst, którego nie wolno zamykać */
 export function phoneOutput(shared?: AudioContext): Output {
   const ctx = shared ?? new AudioContext();
   void ctx.resume();
+  void pianoSound.ready();
   const main = ctx.createDynamicsCompressor();
   main.connect(ctx.destination);
-  const playing = new Map<number, { osc: OscillatorNode; gain: GainNode }>();
+  let sound = pianoSound.id, input = pianoSound.filter(ctx, main);
+  const playing = new Map<number, { nodes: AudioScheduledSourceNode[]; gain: GainNode }>();
   const waiting = new Set<number>();
   let down = false;
   const release = (midi: number): void => {
     const tone = playing.get(midi);
     if (!tone) return;
     playing.delete(midi);
+    tone.gain.gain.cancelScheduledValues(ctx.currentTime);
     tone.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
-    tone.osc.stop(ctx.currentTime + 0.6);
+    for (const n of tone.nodes) n.stop(ctx.currentTime + 0.6);
   };
   return {
     noteOn(midi, velocity) {
       release(midi);
       waiting.delete(midi);
-      const osc = ctx.createOscillator(), gain = ctx.createGain(), now = ctx.currentTime;
-      osc.type = 'triangle';
-      osc.frequency.value = 440 * 2 ** ((midi - 69) / 12);
-      gain.gain.setValueAtTime(0, now);
-      gain.gain.linearRampToValueAtTime(0.35 * (velocity / 127) ** 1.5, now + 0.006);
-      gain.gain.setTargetAtTime(0, now + 0.01, 1.4 * 2 ** ((60 - midi) / 24));
-      osc.connect(gain).connect(main);
-      osc.start(now);
-      playing.set(midi, { osc, gain });
+      if (sound !== pianoSound.id) { sound = pianoSound.id; input = pianoSound.filter(ctx, main); }
+      const gain = ctx.createGain(), now = ctx.currentTime, loud = (velocity / 127) ** 1.5;
+      gain.connect(input);
+      const sources = pianoSound.sources(ctx, midi);
+      if (sources) {
+        gain.gain.value = (0.8 * loud * pianoSound.level) / sources.length;
+        for (const { node, start } of sources) { node.connect(gain); node.start(now, start); }
+        playing.set(midi, { nodes: sources.map((s) => s.node), gain });
+      } else {
+        // Próbki jeszcze się wczytują.
+        const osc = ctx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.value = 440 * 2 ** ((midi - 69) / 12);
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.linearRampToValueAtTime(0.35 * loud, now + 0.006);
+        gain.gain.setTargetAtTime(0, now + 0.01, 1.4 * 2 ** ((60 - midi) / 24));
+        osc.connect(gain);
+        osc.start(now);
+        playing.set(midi, { nodes: [osc], gain });
+      }
+      playing.get(midi)!.nodes[0].onended = () => gain.disconnect();
     },
     noteOff(midi) { if (down) waiting.add(midi); else release(midi); },
     pedal(value) {

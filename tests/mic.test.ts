@@ -1,7 +1,9 @@
+import { FluteListener } from '../src/flute/FluteListener';
+import { FLUTE_NOTES } from '../src/flute/fingering';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { PitchListener, WINDOW, type Pluck } from '../src/mic/PitchListener';
 import { centsFrom, matchNote, midiToFreq } from '../src/mic/pitch';
-import { kalimbaTone, pluckedString } from '../src/mic/synth';
+import { kalimbaTone, pluckedString, fluteTone } from '../src/mic/synth';
 import { TineListener } from '../src/kalimba/TineListener';
 import { SCALE } from '../src/kalimba/tines';
 
@@ -49,7 +51,7 @@ describe('rozpoznawanie gitary', () => {
       expect(plucks.map((p) => matchNote(p.freq, midi)), `dźwięk ${midi}`).toEqual(['hit']);
       expect(plucks[0].delayMs).toBeLessThan(200);
     }
-  }, 20_000);
+  });
 
   test('powtórzona nuta liczy się za każdym razem', () => {
     const note = pluckedString(midiToFreq(64), RATE, 0.5);
@@ -115,5 +117,49 @@ describe('rozpoznawanie kalimby', () => {
     expect(hear([[0.3, 60], [0.31, 64], [0.32, 67]], 1.5).flat().sort()).toEqual([60, 64, 67]);
     expect(hear([], 3)).toEqual([]);
     expect(hear([], 3, 0, 0.05)).toEqual([]);
+  });
+});
+
+describe('flet', () => {
+  /** @param events początek, dźwięk i długość w sekundach */
+  const hear = (events: [number, number, number][], seconds: number, { cents = 0, noise = 0.001, echo = 0, volume = 0.4 } = {}): number[] => {
+    let all = new Float32Array(WINDOW + Math.ceil(RATE * seconds));
+    for (const [at, midi, length] of events) {
+      const tone = fluteTone(midiToFreq(midi + cents / 100), RATE, length), from = WINDOW + Math.round(at * RATE);
+      for (let i = 0; i < tone.length && from + i < all.length; i++) all[from + i] += tone[i] * volume;
+    }
+    // Pogłos pokoju: kilka opóźnionych, coraz cichszych kopii.
+    if (echo) {
+      const dry = all;
+      all = dry.slice();
+      for (let k = 1; k <= 8; k++) for (let i = 0, d = Math.round(RATE * (0.013 * k + 0.0017 * k * k)); i + d < all.length; i++) all[i + d] += dry[i] * echo * 0.7 ** k;
+    }
+    for (let i = 0; i < all.length; i++) all[i] += (Math.random() - 0.5) * 2 * noise;
+    const listener = new FluteListener(RATE), heard: number[] = [];
+    for (let end = WINDOW; end <= all.length; end += 1600) {
+      const { note } = listener.process(all.subarray(end - WINDOW, end), (end / RATE) * 1000);
+      if (note) heard.push(Math.round(69 + 12 * Math.log2(note / 440) - cents / 100));
+    }
+    return heard;
+  };
+  const line = (midis: number[], step: number, length: number): [number, number, number][] => midis.map((m, i) => [0.3 + i * step, m, length]);
+
+  // Ostatnia długość to legato: dźwięki lekko na siebie zachodzą.
+  test.each([{}, { cents: 35 }, { cents: -35 }, { echo: 0.4 }, { volume: 0.06 }])('każdy dźwięk w górę i w dół: %j', (options) => {
+    const scale = [...FLUTE_NOTES, ...[...FLUTE_NOTES].reverse().slice(1)];
+    for (const length of [0.25, 0.33, 0.36]) expect(hear(line(scale, 0.35, length), scale.length * 0.35 + 1, options), `długość ${length}`).toEqual(scale);
+  });
+
+  test('„tu, tu, tu” to osobne dźwięki, a długi dźwięk to jeden', () => {
+    for (const midi of [72, 79, 86]) {
+      expect(hear(line([midi, midi, midi, midi], 0.4, 0.34), 2.5)).toEqual([midi, midi, midi, midi]);
+      expect(hear(line([midi, midi, midi, midi], 0.4, 0.34), 2.5, { echo: 0.4 }), `pogłos ${midi}`).toEqual([midi, midi, midi, midi]);
+      expect(hear([[0.3, midi, 3]], 4, { echo: 0.4 })).toEqual([midi]);
+    }
+  });
+
+  test('cisza i szum to nie dźwięk', () => {
+    expect(hear([], 3)).toEqual([]);
+    expect(hear([], 3, { noise: 0.05 })).toEqual([]);
   });
 });

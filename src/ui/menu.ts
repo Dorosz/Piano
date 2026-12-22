@@ -1,3 +1,4 @@
+import { flute, SYSTEM_NAMES } from '../flute/fingering';
 import type { Profiles, Settings } from '../settings';
 import { emulatorToggle } from '../emulator/dock';
 import { button, el } from './dom';
@@ -80,7 +81,7 @@ function menuHeader(profiles: Profiles, actions: MenuActions): HTMLElement {
   const pick = el('div', 'segmented instrument');
   pick.setAttribute('role', 'group');
   pick.setAttribute('aria-label', 'Instrument');
-  for (const [value, label] of [['piano', 'Pianino'], ['guitar', 'Gitara'], ['kalimba', 'Kalimba']] as const) {
+  for (const [value, label] of [['piano', 'Pianino'], ['guitar', 'Gitara'], ['kalimba', 'Kalimba'], ['flute', 'Flet']] as const) {
     const b = button(label, () => {
       if (settings.instrument === value) return;
       settings.instrument = value;
@@ -96,6 +97,13 @@ export function createMenu(profiles: Profiles, actions: MenuActions, piano: HTML
   return profiles.active.settings.instrument === 'piano' ? pianoMenu(profiles, actions, piano) : micMenu(profiles, actions);
 }
 
+function systemChoice(): HTMLElement {
+  const buttons = SYSTEM_NAMES.map(([value, label]) => button(label, () => { flute.set(value); show(); }));
+  const show = (): void => buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(SYSTEM_NAMES[i][0] === flute.system)));
+  show();
+  return el('div', 'segmented', ...buttons);
+}
+
 /** Menu instrumentów, których słucha mikrofon. */
 function micMenu(profiles: Profiles, actions: MenuActions): HTMLElement {
   const { settings } = profiles.active;
@@ -109,22 +117,28 @@ function micMenu(profiles: Profiles, actions: MenuActions): HTMLElement {
     return b;
   };
   const progress = (done: number[] | undefined, all: number): string => done?.length ? `Ukończone karty: ${done.length} z ${all}` : 'Ok. 5 minut';
-  const guitar = settings.instrument === 'guitar';
-  const tiles = guitar ? [
+  const { instrument } = settings;
+  const tiles = instrument === 'guitar' ? [
     tile('cards', 'Poznaj gitarę', `Budowa, struny, trzymanie i pierwsze dźwięki. ${progress(settings.guitarCards, 8)}`),
     tile('warmup', 'Rozgrzewka', 'Pięć krótkich ćwiczeń na obie ręce.'),
     tile('tuner', 'Nastrój', 'Stroik pokaże, którym kluczem kręcić i w którą stronę.'),
     tile('mic', 'Test mikrofonu', '30 dźwięków: jak dobrze ten telefon słyszy gitarę.'),
-  ] : [
+  ] : instrument === 'kalimba' ? [
     tile('cards', 'Poznaj kalimbę', `Co to za instrument, jak trzymać i grać. ${progress(settings.kalimbaCards, 10)}`),
     tile('warmup', 'Rozgrzewka', 'Krótkie ćwiczenia na oba kciuki.'),
     tile('songs', 'Melodie', 'Znane melodie, dźwięk po dźwięku, z cyframi.'),
     tile('tuner', 'Nastrój', 'Stroik na 17 języczków, od C do E.'),
+  ] : [
+    tile('cards', 'Poznaj flet', `Budowa, dech, język i chwyty. ${progress(settings.fluteCards, 12)}`),
+    tile('warmup', 'Rozgrzewka', 'Krótkie ćwiczenia na palce i język.'),
+    tile('songs', 'Melodie', 'Sześć melodii z chwytami, od trzech dźwięków.'),
+    tile('tuner', 'Nastrój', 'Czy flet brzmi równo z innymi.'),
   ];
-  tiles.push(tile('duet', 'Wspólne granie', 'Dwa telefony, dwa instrumenty, jeden utwór.'));
+  tiles.push(tile('duet', 'Wspólne granie', 'Kilka telefonów, różne instrumenty, jeden utwór.'));
   return el('div', 'menu', el('div', 'menu-grid', menuHeader(profiles, actions), el('div', 'tiles', ...tiles),
+    ...(instrument === 'flute' ? [el('div', 'row between wide', el('p', 'muted', 'Mój flet. Nie wiesz, jaki? Zobacz drugą kartę w „Poznaj flet”.'), systemChoice())] : []),
     el('div', 'row between wide', el('p', 'muted', 'Nie masz instrumentu pod ręką? Zagraj na narysowanym.'), emulatorToggle(settings.instrument).root),
-    el('p', 'muted wide', `${guitar ? 'Lekcje i utwory na gitarę powstaną po teście mikrofonu. ' : ''}Dźwięk jest analizowany w telefonie: niczego nie nagrywamy ani nie wysyłamy.`),
+    el('p', 'muted wide', `${instrument === 'guitar' ? 'Lekcje i utwory na gitarę powstaną po teście mikrofonu. ' : ''}Dźwięk jest analizowany w telefonie: niczego nie nagrywamy ani nie wysyłamy.`),
     message));
 }
 

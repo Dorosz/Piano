@@ -1,6 +1,8 @@
 import './style.css';
 import { emulator } from './emulator/emulator';
+import { flute } from './flute/fingering';
 import { createMidiInput } from './midi/MidiInput';
+import { pianoSound, rolandTone } from './piano/sounds';
 import type { Score } from './score/types';
 import { Profiles, type Instrument } from './settings';
 import { DebugPanel } from './ui/debug';
@@ -16,7 +18,17 @@ const profiles = new Profiles();
 const midi = await createMidiInput();
 const debug = new DebugPanel();
 const status: PianoStatus = { names: [], pressed: new Set() };
-const piano = pianoPanel(midi, status);
+/** Przełącza brzmienie w podłączonym pianinie, jeśli ta osoba jakieś wybrała. */
+async function sendSound(): Promise<void> {
+  const { pianoSound: id } = profiles.active.settings;
+  if (id && status.names.length) for (const bytes of rolandTone(id)) await midi.send(bytes);
+}
+const quietly = (e: unknown): void => debug.add(`brzmienie: ${e instanceof Error ? e.message : String(e)}`);
+const piano = pianoPanel(midi, status, async (id) => {
+  profiles.active.settings.pianoSound = pianoSound.id = id;
+  changed();
+  await sendSound();
+});
 let score: Score | undefined;
 let player: Player | undefined;
 /** Każdy ekran poza menu i utworem. */
@@ -62,10 +74,19 @@ async function restoreSong(): Promise<void> {
   await useSample();
 }
 
+/** Ustawienia, z których korzystają też rysunki. */
+function usePersonal(): void {
+  const { settings } = profiles.active;
+  emulator.set(!!settings.emulator);
+  flute.system = settings.fluteSystem ?? 'german';
+  pianoSound.id = settings.pianoSound ?? 'grand';
+  sendSound().catch(quietly);
+}
+
 /** Po zmianie osoby wczytujemy jej utwór i ustawienia. */
 async function profileChanged(): Promise<void> {
   await restoreSong();
-  emulator.set(!!profiles.active.settings.emulator);
+  usePersonal();
   debug.setVisible(profiles.active.settings.debug);
   showMenu();
 }
@@ -112,7 +133,7 @@ async function openTile(tile: Tile): Promise<void> {
 async function loadTile(instrument: Instrument, tile: Tile): Promise<() => Screen> {
   const { settings } = profiles.active;
   const saveTimes = (times: Record<string, number>): void => { settings.times = times; changed(); };
-  const saveCards = (key: 'pianoCards' | 'guitarCards' | 'kalimbaCards') => (done: number[]): void => { settings[key] = done; changed(); };
+  const saveCards = (key: 'pianoCards' | 'guitarCards' | 'kalimbaCards' | 'fluteCards') => (done: number[]): void => { settings[key] = done; changed(); };
   const times = settings.times ?? {};
   if (tile === 'duet') {
     const { openDuet } = await import('./duet/screen');
@@ -136,6 +157,12 @@ async function loadTile(instrument: Instrument, tile: Tile): Promise<() => Scree
     if (tile === 'tuner') return () => k.openKalimbaTuner(showMenu);
     if (tile === 'warmup' || tile === 'songs') return () => k.openKalimbaTraining(tile, times, saveTimes, showMenu);
     return () => k.openKalimbaCards(settings.kalimbaCards ?? [], saveCards('kalimbaCards'), showMenu);
+  }
+  if (instrument === 'flute') {
+    const f = await import('./flute');
+    if (tile === 'tuner') return () => f.openFluteTuner(showMenu);
+    if (tile === 'warmup' || tile === 'songs') return () => f.openFluteTraining(tile, times, saveTimes, showMenu);
+    return () => f.openFluteCards(settings.fluteCards ?? [], saveCards('fluteCards'), showMenu);
   }
   if (tile === 'warmup') {
     const { openPianoWarmup } = await import('./piano/warmup');
@@ -190,7 +217,8 @@ midi.onNoteOn(noteOn);
 midi.onNoteOff(noteOff);
 midi.onPedal(pedal);
 emulator.connectPiano({ noteOn, noteOff, pedal });
-emulator.set(!!profiles.active.settings.emulator);
+usePersonal();
+flute.onChange = (system) => { profiles.active.settings.fluteSystem = system; changed(); };
 emulator.subscribe((on) => { profiles.active.settings.emulator = on; changed(); });
 const releaseAll = (): void => {
   status.pressed.clear();
@@ -199,7 +227,9 @@ const releaseAll = (): void => {
   if (!player) piano.refresh();
 };
 midi.onDevicesChanged((names) => {
+  const connected = names.length > status.names.length;
   status.names = names;
+  if (connected) sendSound().catch(quietly);
   debug.add(`urządzenia: ${names.join(', ') || 'brak'}`);
   // Odłączone pianino nie przyśle już note off.
   releaseAll();

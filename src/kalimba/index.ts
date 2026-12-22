@@ -1,6 +1,6 @@
 import { Microphone } from '../mic/Microphone';
 import { centsFrom, midiName, midiToFreq } from '../mic/pitch';
-import { kalimbaTone } from '../mic/synth';
+import { kalimbaTone, renderMelody } from '../mic/synth';
 import { openTuner } from '../mic/tuner';
 import type { Screen } from '../ui/screen';
 import { openTrainer, type Exercise, type TrainerContext } from '../ui/trainer';
@@ -62,21 +62,9 @@ export function openKalimbaTraining(kind: 'warmup' | 'songs', times: Record<stri
     },
     example: kind === 'songs' ? (exercise) => {
       const { notes, bpm } = MELODIES[SONGS.indexOf(exercise)];
-      mic.play((rate) => melody(notes, bpm, rate));
+      mic.play((rate) => renderMelody(notes, bpm, rate, (midi) => kalimbaTone(midiToFreq(midi), rate, 1.2)));
     } : undefined,
   });
-}
-
-function melody(notes: [number, number][], bpm: number, rate: number): Float32Array<ArrayBuffer> {
-  const beat = 60 / bpm, seconds = notes.reduce((s, [, b]) => s + b * beat, 0) + 1.2;
-  const out = new Float32Array(Math.ceil(seconds * rate));
-  let at = 0;
-  for (const [midi, beats] of notes) {
-    const tone = kalimbaTone(midiToFreq(midi), rate, 1.2), from = Math.round(at * rate);
-    for (let i = 0; i < tone.length && from + i < out.length; i++) out[from + i] += tone[i] * 0.6;
-    at += beats * beat;
-  }
-  return out;
 }
 
 const NOTES = SCALE.map((midi) => ({ midi, name: midiName(midi), label: digit(midi) }));
