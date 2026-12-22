@@ -1,0 +1,34 @@
+:root { color-scheme: dark; font: 16px/1.45 system-ui, 'Segoe UI', sans-serif; background: #0d1117; color: #e6edf3; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+main { max-width: 1100px; margin: 0 auto; padding: 28px 20px 48px; }
+h1 { margin: 0; font-size: 28px; }
+header p, .drop span, .hint, #summary, .ends { color: #a0aec0; }
+header p { margin: 6px 0 20px; max-width: 70ch; }
+.drop { display: flex; flex-direction: column; gap: 4px; padding: 26px; text-align: center; border: 2px dashed #3b4656; border-radius: 12px; cursor: pointer; }
+.drop:hover, .drop.over, .drop:focus-within { border-color: #4fd1c5; background: #11201f; }
+.drop.busy { opacity: 0.5; pointer-events: none; }
+.drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.error { color: #ff9b9b; }
+progress { width: 100%; accent-color: #4fd1c5; }
+.fields { display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: flex-start; margin: 14px 0; }
+.fields label, .field { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.wide { flex: 1 1 240px; }
+.ends { display: flex; justify-content: space-between; font-size: 12px; }
+input:not([type='range'], [type='file']), select, button { font: inherit; color: inherit; background: #1a212c; border: 1px solid #3b4656; border-radius: 8px; padding: 8px 12px; min-height: 40px; }
+input[type='range'] { accent-color: #4fd1c5; width: 190px; height: 40px; margin: 0; }
+button { cursor: pointer; }
+button:hover:not(:disabled) { border-color: #4fd1c5; }
+button:disabled { opacity: 0.45; cursor: default; }
+.main { background: #4fd1c5; border-color: #4fd1c5; color: #06231f; font-weight: 600; padding: 10px 20px; }
+summary { cursor: pointer; width: max-content; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.bar { margin: 16px 0 8px; }
+.hint { font-size: 14px; margin: 8px 0; }
+.dot { display: inline-block; width: 11px; height: 11px; border-radius: 3px; }
+.dot.right { background: #4fd1c5; }
+.dot.left { background: #7aa2f7; margin-left: 10px; }
+.roll { position: relative; overflow-x: auto; background: #10151d; border: 1px solid #2b3442; border-radius: 10px; }
+.roll canvas { display: block; }
+.cursor { position: absolute; top: 0; left: 0; width: 2px; background: #f6e05e; pointer-events: none; }

@@ -10,6 +10,7 @@ Nazwa widoczna dla użytkownika to „Doroszowe Melodie”. „PianoTrainer” z
 - `npm run build` – typy i build do `dist/`
 - `npm test` – testy WaitMode i odczytu MusicXML
 - `npx cap sync ios` – kopiuje `dist/` do projektu iOS (robi to też Actions)
+- `konwerter/` – osobne narzędzie na komputer (nagranie → MusicXML, jeden plik HTML) z własnym `package.json` i tymi samymi komendami
 
 ## Zasady
 
@@ -17,7 +18,7 @@ Nazwa widoczna dla użytkownika to „Doroszowe Melodie”. „PianoTrainer” z
 - Użytkownik nie ma Maca. Wersję iOS buduje tylko GitHub Actions (`.github/workflows/ios.yml`, artefakt `PianoTrainer`).
 - Pianino nigdy nie używa mikrofonu. Mikrofon dopuszcza tylko przyszły moduł gitary ([docs/PLAN-GITARA.md](docs/PLAN-GITARA.md)).
 - Nie dodawaj nowych plików Swift: wtyczka i kontroler są w `ios/App/App/AppDelegate.swift`.
-- Testy automatyczne tylko dla WaitMode i odczytu MusicXML.
+- Testy automatyczne tylko dla WaitMode, odczytu MusicXML i zapisu w konwerterze.
 - Nie pisz, że MIDI, Bluetooth lub iPhone działa, dopóki użytkownik tego nie potwierdzi.
 - Ważniejsze kamienie milowe: osobny PR, po zielonym CI scalany samodzielnie.
 - Z użytkownikiem rozmawiaj po polsku. Kolory i parametry efektów są tylko w `src/views/theme.ts`.
@@ -29,4 +30,5 @@ Nazwa widoczna dla użytkownika to „Doroszowe Melodie”. „PianoTrainer” z
 - [x] Etapy 3–4: spadające nuty, pięciolinia, menu (sprawdzone w Chromium z `?mock=1`)
 - [x] Etap 5: efekty (wygląd i FPS na iPhonie czekają na ocenę użytkownika)
 - [ ] Etap 6: README gotowe; odbiór na FP-30X i iPhonie według listy w README
+- [x] Konwerter nagrań (sprawdzony w Chromium na nagraniu pianina)
 - [ ] Moduł gitary: tylko plan, wdrożenie na osobną prośbę użytkownika

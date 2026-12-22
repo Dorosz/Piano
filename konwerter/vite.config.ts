@@ -1,0 +1,10 @@
+import { viteSingleFile } from 'vite-plugin-singlefile';
+import { defineConfig } from 'vitest/config';
+
+// Wynik to jeden plik dist/index.html, który działa po dwukliku, bez serwera i internetu.
+export default defineConfig({
+  plugins: [viteSingleFile()],
+  assetsInclude: ['**/*.bin', '**/*.wasm'],
+  build: { chunkSizeWarningLimit: 10000, assetsInlineLimit: () => true },
+  test: { environment: 'jsdom', include: ['tests/**/*.test.ts'] },
+});
