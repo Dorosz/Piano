@@ -3,12 +3,14 @@ import type { Instrument, Profile, Settings } from '../settings';
 import { button, el, errorText } from './dom';
 import { icon, type IconName } from './icons';
 
-export type Tile = 'cards' | 'warmup' | 'tuner' | 'mic' | 'songs' | 'duet' | 'recordings';
+export type Tile = 'cards' | 'warmup' | 'tuner' | 'mic' | 'songs' | 'duet' | 'recordings' | 'practice' | 'memory';
 export type Page = 'song' | 'settings' | 'people';
 
 export interface HomeActions {
-  songTitle(): string;
+  song(): { title: string; words: boolean };
   start(): Promise<void>;
+  /** Nuty, tekst i akordy bez grania. */
+  openPreview(): Promise<void>;
   /** Ekran wybranego instrumentu. */
   openTile(tile: Tile): Promise<void>;
   openSongs(): Promise<void>;
@@ -24,31 +26,27 @@ const cards = (done: number[] | undefined, all: number): string => done?.length 
 type TileInfo = [tile: Tile, icon: IconName, title: string, text: string];
 const DUET: TileInfo = ['duet', 'duet', 'Wspólne granie', 'Od 2 do 4 telefonów'];
 
-/** Każdy instrument ma jedną główną kartę i cztery kafelki w tych samych miejscach. */
-function content(instrument: Instrument, s: Settings): { main?: TileInfo; action?: string; tiles: TileInfo[] } {
-  if (instrument === 'guitar') {
-    return {
-      main: ['cards', 'learn', 'Poznaj gitarę', `Budowa, struny i pierwsze dźwięki. ${cards(s.guitarCards, 8)}.`], action: s.guitarCards?.length ? 'Ucz się dalej' : 'Zacznij',
-      tiles: [['warmup', 'warmup', 'Rozgrzewka', 'Pięć ćwiczeń na obie ręce'], ['tuner', 'tuner', 'Nastrój', 'Który kluczek i w którą stronę'],
-        ['mic', 'mic', 'Test mikrofonu', 'Czy telefon słyszy gitarę'], DUET],
-    };
-  }
+/** Obok karty z utworem każdy instrument ma cztery kafelki w tych samych miejscach. */
+function content(instrument: Instrument, s: Settings): TileInfo[] {
   const learn = (title: string, done: number[] | undefined, all: number): TileInfo => ['cards', 'learn', title, cards(done, all)];
+  if (instrument === 'guitar') {
+    return [learn('Poznaj gitarę', s.guitarCards, 8), ['practice', 'warmup', 'Ćwiczenia', 'Rozgrzewka, memory, mikrofon'], ['tuner', 'tuner', 'Nastrój', 'Który kluczek i w którą stronę'], DUET];
+  }
   if (instrument === 'kalimba') {
-    return {
-      main: ['songs', 'songs', 'Zagraj melodię', 'Znane melodie dźwięk po dźwięku, z cyframi na języczkach.'], action: 'Wybierz melodię',
-      tiles: [learn('Poznaj kalimbę', s.kalimbaCards, 10), ['warmup', 'warmup', 'Rozgrzewka', 'Ćwiczenia na oba kciuki'], ['tuner', 'tuner', 'Nastrój', '17 języczków, od C do E'], DUET],
-    };
+    return [learn('Poznaj kalimbę', s.kalimbaCards, 10), ['practice', 'warmup', 'Ćwiczenia', 'Rozgrzewka, memory, melodie'], ['tuner', 'tuner', 'Nastrój', '17 języczków, od C do E'], DUET];
   }
   if (instrument === 'flute') {
-    return {
-      main: ['songs', 'songs', 'Zagraj melodię', 'Sześć melodii z chwytami, od trzech dźwięków.'], action: 'Wybierz melodię',
-      tiles: [learn('Poznaj flet', s.fluteCards, 12), ['warmup', 'warmup', 'Rozgrzewka', 'Ćwiczenia na palce i język'], ['tuner', 'tuner', 'Nastrój', 'Czy flet brzmi równo'], DUET],
-    };
+    return [learn('Poznaj flet', s.fluteCards, 12), ['practice', 'warmup', 'Ćwiczenia', 'Rozgrzewka, memory, melodie'], ['tuner', 'tuner', 'Nastrój', 'Czy flet brzmi równo'], DUET];
   }
-  return {
-    tiles: [learn('Poznaj pianino', s.pianoCards, 16), ['warmup', 'warmup', 'Rozgrzewka', 'Gamy i ćwiczenia na palce'], ['recordings', 'recordings', 'Moje nagrania', 'Nagraj i zamień na nuty'], DUET],
-  };
+  return [learn('Poznaj pianino', s.pianoCards, 16), ['practice', 'warmup', 'Ćwiczenia', 'Rozgrzewka i dźwiękowe memory'], ['recordings', 'recordings', 'Moje nagrania', 'Nagraj i zamień na nuty'], DUET];
+}
+
+/** Jednym zdaniem, jak zagramy utwór. */
+function how(s: Settings): string {
+  const text: string[] = [];
+  const own = s.instrument === 'piano' ? [HANDS[s.hand], `${s.tempo}%`, s.view === 'falling' ? 'spadające nuty' : 'pięciolinia']
+    : s.instrument === 'guitar' ? [s.guitarPart === 'chords' ? 'akordy' : 'melodia', `tempo ${s.tempo}%`] : [`tempo ${s.tempo}%`];
+  return [...own, ...text].join(' · ');
 }
 
 /** Ekran startowy. @param pianoLine stan połączenia z pianinem, odświeżany na bieżąco */
@@ -75,21 +73,15 @@ export function createHome(profile: Profile, actions: HomeActions, pianoLine: HT
     rail.append(b);
   }
 
-  const { main, action, tiles } = content(instrument, settings);
-  const hero = el('section', 'hero', icon(instrument));
-  if (main) {
-    hero.append(el('h2', '', main[2]), el('p', 'muted', main[3]),
-      el('div', 'row', button(action!, () => run(() => actions.openTile(main[0])), 'primary')));
-  } else {
-    const start = button('', () => run(actions.start), 'primary with-icon');
-    start.append(icon('play'), 'Graj');
-    const how = button('', () => actions.openPage('song'), 'how');
-    how.append(el('span', '', `${HANDS[settings.hand]} · ${settings.tempo}% · ${settings.view === 'falling' ? 'spadające nuty' : 'pięciolinia'}`), el('b', '', 'Zmień'));
-    hero.append(el('p', 'muted', 'Twój utwór'), el('h2', '', actions.songTitle()),
-      el('div', 'row', start, button('Utwory', () => run(actions.openSongs))), how);
-  }
+  const song = actions.song();
+  const start = button('', () => run(actions.start), 'primary with-icon');
+  start.append(icon('play'), 'Graj');
+  const change = button('', () => actions.openPage('song'), 'how');
+  change.append(el('span', '', how(settings)), el('b', '', 'Zmień'));
+  const hero = el('section', 'hero', icon(instrument), el('p', 'muted', 'Twój utwór'), el('h2', '', song.title),
+    el('div', 'row', start), el('div', 'row', button('Utwory', () => run(actions.openSongs)), button('Podgląd', () => run(actions.openPreview))), change);
 
-  const grid = el('div', 'tiles', ...tiles.map(([tile, picture, title, text]) => {
+  const grid = el('div', 'tiles', ...content(instrument, settings).map(([tile, picture, title, text]) => {
     const b = button('', () => run(() => actions.openTile(tile)), 'tile');
     b.append(icon(picture), el('strong', '', title), el('span', '', text));
     return b;

@@ -1,6 +1,6 @@
 # Doroszowe Melodie
 
-Darmowa aplikacja na iPhone'a i Androida do nauki gry na Rolandzie FP-30X na gitarze klasycznej, kalimbie i szkolnym flecie. Pokazuje utwór jako spadające nuty albo pięciolinię i czeka, aż zagrasz właściwe klawisze. Klawisze czyta przez MIDI (USB lub Bluetooth), nigdy przez mikrofon. Dźwięk wydaje samo pianino. Mikrofonu używają tylko gitara, kalimba i flet. Bez instrumentu zagrasz na [narysowanym na ekranie](#instrument-na-ekranie). Na obu systemach działa ten sam kod, więc funkcje są takie same.
+Darmowa aplikacja na iPhone'a i Androida do nauki gry na Rolandzie FP-30X, na gitarze klasycznej, kalimbie i szkolnym flecie. Pokazuje utwór jako spadające nuty albo pięciolinię i czeka, aż zagrasz właściwe klawisze. Klawisze czyta przez MIDI (USB lub Bluetooth), nigdy przez mikrofon. Dźwięk wydaje samo pianino. Mikrofonu używają tylko gitara, kalimba i flet. Bez instrumentu zagrasz na [narysowanym na ekranie](#instrument-na-ekranie). Na obu systemach działa ten sam kod, więc funkcje są takie same.
 
 ## Uruchomienie w Chrome na PC
 
@@ -59,14 +59,27 @@ Plik jest podpisany jawnym kluczem testowym z tego repo. Instaluj więc tylko `.
 
 **Pianino:** USB przez kabel USB-B → USB-C albo **Ustawienia → Połącz przez Bluetooth** w aplikacji. Zgódź się na urządzenia w pobliżu, a pianino wybierz z listy w aplikacji, nie w ustawieniach Bluetooth telefonu. Następnym razem połączy się samo.
 
+## Utwory
+
+Każdy instrument ma na starcie przyciski **Graj**, **Utwory** i **Podgląd**.
+
+- **Kolędy i pieśni** są wbudowane w aplikację, mają słowa i akordy. Nic nie trzeba pobierać osobno. Wszystkie należą do domeny publicznej.
+- **Lista utworów:** ikona z tekstem oznacza słowa, ikona chwytu akordy. Gwiazdka dodaje utwór do ulubionych tej osoby. Szukać można bez polskich liter.
+- **Podgląd:** cały tekst ze wszystkimi zwrotkami i akordami albo całe nuty.
+- **Słowa podczas gry:** nad klawiszami przesuwa się tekst z zaznaczoną sylabą. Wyłączysz je przez **Zmień → Słowa**.
+- **Gitara** gra melodię albo akordy, **kalimba** i **flet** melodię. Gdy utwór nie mieści się na instrumencie, aplikacja przesuwa go do pasującej tonacji. Jeśli mikrofon nie słyszy dźwięku, dotknij ekranu.
+- **Trudne miejsca:** aplikacja pamięta takty, w których były pomyłki lub długie szukanie, i przed następną grą proponuje je poćwiczyć. Fragment zaczyna się w 60% tempa i przyspiesza do 80% i 100% po każdym czystym przejściu.
+
+**Ćwiczenia → Dźwiękowe memory:** aplikacja gra krótką melodię, a Ty ją powtarzasz. Po każdej udanej próbie dochodzi jeden dźwięk. Są trzy poziomy, trzy życia i rekord każdej osoby. Najtrudniej jest z opcją **Tylko ze słuchu**.
+
 ## Gitara
 
-Po lewej stronie ekranu startowego wybierz **Gitara**. Na razie są cztery części:
+Po lewej stronie ekranu startowego wybierz **Gitara**. Poza [utworami](#utwory) są tu:
 
 - **Poznaj gitarę:** 8 kart o budowie, strunach, trzymaniu i pierwszych dźwiękach, z zadaniami.
 - **Nastrój:** stroik pokazuje strunę, klucz i kierunek kręcenia.
-- **Rozgrzewka:** pięć krótkich ćwiczeń na obie ręce.
-- **Test mikrofonu:** 30 dźwięków, które sprawdzają, jak telefon słyszy gitarę. Od wyniku zależą lekcje i utwory z [planu](docs/PLAN-GITARA.md).
+- **Ćwiczenia → Rozgrzewka:** pięć krótkich ćwiczeń na obie ręce.
+- **Ćwiczenia → Test mikrofonu:** 30 dźwięków, które sprawdzają, jak telefon słyszy gitarę. Od wyniku zależą lekcje z [planu](docs/PLAN-GITARA.md).
 
 Dźwięk jest analizowany w telefonie. Aplikacja go nie nagrywa i nie wysyła.
 
@@ -75,8 +88,8 @@ Dźwięk jest analizowany w telefonie. Aplikacja go nie nagrywa i nie wysyła.
 Po lewej stronie ekranu startowego wybierz **Kalimba**. Moduł jest dla kalimby z 17 języczkami w stroju C-dur (najdłuższy, pośrodku, to C).
 
 - **Poznaj kalimbę:** 10 kart: co to za instrument, jak trzymać i szarpać, kciuki na zmianę, cyfry zamiast nut, akordy, efekt „ła-ła”.
-- **Rozgrzewka:** ćwiczenia na oba kciuki.
-- **Melodie:** cztery znane melodie z cyframi. **Posłuchaj** gra przykład.
+- **Ćwiczenia → Rozgrzewka:** ćwiczenia na oba kciuki.
+- **Ćwiczenia → Pierwsze melodie:** cztery znane melodie z cyframi. **Posłuchaj** gra przykład.
 - **Nastrój:** stroik mówi, w którą stronę przesunąć języczek.
 
 ## Flet
@@ -85,8 +98,8 @@ Po lewej stronie ekranu startowego wybierz **Flet**. Moduł jest dla zwykłego s
 
 - **Mój flet:** wybierz system **niemiecki** albo **barokowy**, bo różnią się chwytem na F i Fis. Porównaj czwarty i piąty otwór z przodu, licząc od ustnika: piąty mniejszy to niemiecki, czwarty mniejszy to barokowy.
 - **Poznaj flet:** 12 kart: budowa, trzymanie, pierwszy dźwięk H, język „tu”, H-A-G, wysokie C i D, nuty, prawa ręka, Fis i B, uchylony kciuk, czyszczenie.
-- **Rozgrzewka:** sześć ćwiczeń z chwytem narysowanym przy każdym dźwięku.
-- **Melodie:** sześć melodii, od trzech dźwięków do całej oktawy.
+- **Ćwiczenia → Rozgrzewka:** sześć ćwiczeń z chwytem narysowanym przy każdym dźwięku.
+- **Ćwiczenia → Pierwsze melodie:** sześć melodii, od trzech dźwięków do całej oktawy.
 - **Nastrój:** stroik radzi, czy dmuchać lżej i czy wysunąć głowicę. Zimny flet brzmi niżej, więc najpierw go ogrzej.
 
 ## Wspólne granie
@@ -100,7 +113,7 @@ Dwie osoby z dwoma telefonami grają jeden utwór, każda na swoim instrumencie.
 - **Czekamy na siebie:** utwór staje, dopóki wszyscy nie zagrają swoich nut. Dobre na początek.
 - **Równe tempo:** utwór płynie bez przerw, a na końcu widać, ile dźwięków trafił każdy.
 
-Do wyboru są „Cicha noc”, „Pada śnieg”, „We Wish You a Merry Christmas”, „Oda do radości” i **Własny plik…**. Inną kolędę zapisz w MusicXML z melodią na górnej pięciolinii i akompaniamentem na dolnej.
+Do wyboru są „Cicha noc”, „Pada śnieg”, „We Wish You a Merry Christmas”, „Oda do radości” **Kolędy i pieśni…** i **Własny plik…**. Inną kolędę zapisz w MusicXML z melodią na górnej pięciolinii i akompaniamentem na dolnej.
 
 Gdy telefony się nie widzą, wpisz adres pokazany na telefonie, który zaprasza. Sieci dla gości często blokują takie połączenia, wtedy pomoże hotspot z jednego z telefonów. Gdy mikrofon nie usłyszy gitary, kalimby lub fletu, dotknij ekranu, a utwór ruszy dalej. Komu brakuje instrumentu, ten włącza **Instrument na ekranie**.
 
@@ -134,13 +147,13 @@ Autorzy i licencje dźwięków: [public/sounds/LICENCJE.txt](public/sounds/LICEN
 
 16 kart w menu pianina: budowa, białe i czarne klawisze, postawa, palce, nuty w obu kluczach, rytm, głośność, legato, staccato, gama, akordy i pedał. Po krótkim opisie od razu jest zadanie na klawiaturze, a aplikacja sprawdza je przez MIDI.
 
-**Rozgrzewka** obok to dziewięć krótkich ćwiczeń: pięć palców, obie ręce, gama i akordy. Aplikacja czeka na właściwe klawisze i mierzy czas.
+**Ćwiczenia → Rozgrzewka** to dziewięć krótkich ćwiczeń: pięć palców, obie ręce, gama i akordy. Aplikacja czeka na właściwe klawisze i mierzy czas.
 
 ## Punkty i powtarzanie
 
 - **Punkty i serie** (**Zmień** pod utworem, na początku wyłączone): im więcej klawiszy pod rząd bez pomyłki, tym więcej punktów i mocniejsze iskry. Pomyłka przerywa serię, ale nie zabiera punktów. Na końcu są gwiazdki i Twój rekord.
-- **Powtarzaj** (podczas gry): wybierz takty, a fragment będzie wracał, aż zagrasz go 3 razy pod rząd czysto.
-- **Poćwicz trudne miejsce** (po utworze): aplikacja sama wybiera takty, w których było najwięcej pomyłek.
+- **Powtarzaj** (podczas gry): wybierz takty, a fragment będzie wracał coraz szybciej, aż zagrasz go czysto w pełnym tempie.
+- **Poćwicz trudne miejsce** (po utworze): aplikacja sama wybiera takty, w których było najwięcej pomyłek i czekania, także w poprzednich dniach.
 
 ## Moje nagrania
 
@@ -171,7 +184,8 @@ Aplikacja czyta MusicXML: `.musicxml`, `.xml` i `.mxl`. Najwygodniej przygotowa�
 | --- | --- |
 | Projekt MuseScore (`.mscz`) | Otwórz, potem **Plik → Eksportuj → MusicXML** |
 | Plik MIDI (`.mid`) | Otwórz w MuseScore, popraw zapis i podział na ręce, wyeksportuj do MusicXML |
-| Skan lub PDF | Odczytaj darmowym [Audiveris](https://github.com/Audiveris/audiveris/releases), popraw błędy w MuseScore, wyeksportuj |
+| PDF zapisany z programu do nut | [Nuty z PDF](#z-pliku-pdf-na-komputerze) w narzędziu z tego repozytorium |
+| Skan lub zdjęcie | Odczytaj darmowym [Audiveris](https://github.com/Audiveris/audiveris/releases), popraw błędy w MuseScore, wyeksportuj |
 | Nic | W MuseScore utwórz nowy utwór na **Fortepian** i wpisz nuty |
 
 Żeby plik dobrze działał:
@@ -184,7 +198,7 @@ Aplikacja czyta MusicXML: `.musicxml`, `.xml` i `.mxl`. Najwygodniej przygotowa�
 ### Wgraj plik na iPhone'a
 
 1. Wyślij plik na telefon, np. przez iCloud Drive albo e-mail, i zapisz go w aplikacji **Pliki**.
-2. W Doroszowych Melodiach wybierz **Pianino → Utwory → Dodaj plik** i wskaż plik.
+2. W Doroszowych Melodiach wybierz **Utwory → Dodaj plik** i wskaż plik.
 
 ### Wgraj plik na Androida
 
@@ -192,7 +206,7 @@ Aplikacja czyta MusicXML: `.musicxml`, `.xml` i `.mxl`. Najwygodniej przygotowa�
    - **Kabel USB:** podłącz telefon do komputera, na telefonie w powiadomieniu o USB wybierz **Przesyłanie plików**, a w Eksploratorze Windows skopiuj plik do folderu **Download** (Pobrane).
    - **Dysk Google:** wrzuć plik na [drive.google.com](https://drive.google.com). Nie musisz go potem pobierać na telefon.
    - **E-mail lub komunikator:** wyślij plik do siebie i na telefonie wybierz **Pobierz**.
-2. W Doroszowych Melodiach wybierz **Pianino → Utwory → Dodaj plik**. Otworzy się systemowe okno wyboru.
+2. W Doroszowych Melodiach wybierz **Utwory → Dodaj plik**. Otworzy się systemowe okno wyboru.
 3. Wskaż plik. Jeśli go nie widać, otwórz menu **☰** i wybierz **Pobrane** albo **Dysk**.
 
 Plik zostaje na liście **Utwory** na stałe, dla wszystkich osób na tym telefonie. Każda osoba może grać co innego.
@@ -202,7 +216,7 @@ Plik zostaje na liście **Utwory** na stałe, dla wszystkich osób na tym telefo
 Wystarczy, że plik doda jedna osoba. Telefony muszą być w tej samej sieci Wi‑Fi.
 
 1. Przy utworach, które mają trafić do innych, zostaw włączone **Wspólny**. Dodane pliki mają to włączone od razu, a utwory z nagrań włączasz samodzielnie.
-2. Na obu telefonach wybierz **Pianino → Utwory → Synchronizuj**. Telefony znajdą się same i wymienią brakujące wspólne utwory w obie strony. Kolejny telefon może dołączyć w tym samym czasie.
+2. Na obu telefonach wybierz **Utwory → Synchronizuj**. Telefony znajdą się same i wymienią brakujące wspólne utwory w obie strony. Kolejny telefon może dołączyć w tym samym czasie.
 
 Po dodaniu nowych plików zrób to jeszcze raz: przejdą tylko nowe. Usunięcie utworu działa tylko na tym telefonie, na którym go usuniesz, i synchronizacja go tam nie przywróci. Możesz wtedy dodać go ponownie z pliku.
 
@@ -224,6 +238,12 @@ Do tego publicznego repozytorium nie dodawaj utworów chronionych prawem autorsk
 6. **Zapisz plik do ćwiczeń**, wgraj go na telefon tak jak wyżej i wybierz **Utwory → Dodaj plik**.
 
 Wynik to przybliżenie. Śpiew, perkusja i inne instrumenty bardzo go psują. Dokładniejsze poprawki zrobisz w MuseScore.
+
+### Z pliku PDF na komputerze
+
+W tym samym narzędziu otwórz zakładkę **Nuty z PDF** i wgraj plik. Program odczyta melodię, takty, słowa, akordy i dalsze zwrotki. Porównaj wynik z PDF-em i zapisz plik do ćwiczeń.
+
+Działa z PDF-ami zapisanymi z programu do nut, z jedną melodią na pięciolinii, na przykład z [zasobnika nutowego](https://liturgia.wiara.pl/doc/418520.Nutowy-zasobnik/3). Skanów i zdjęć nie czyta. Plik jest tylko dla Ciebie, więc możesz tak przygotować także pieśni, których nie wolno dodać do publicznego repozytorium.
 
 ### Z tekstu z akordami
 
@@ -253,6 +273,8 @@ Kod jest w `konwerter/` (`npm ci`, `npm run dev`, `npm test`). `npm run build` o
 - [ ] Wspólne granie: telefony znajdują się same, a odliczanie na wszystkich jest równe, także przy trzech osobach.
 - [ ] Brzmienie pianina: telefon i FP-30X zmieniają dźwięk po wyborze z listy.
 - [ ] Utwory: plik dodany na jednym telefonie dociera na drugi przez **Synchronizuj**, także między iPhone'em i Androidem.
+- [ ] Gitara, kalimba i flet: utwór czeka na dźwięk z mikrofonu i rusza po zagraniu.
+- [ ] Dźwiękowe memory: mikrofon nie słyszy przykładu z głośnika jako odpowiedzi.
 - [ ] Instrument na ekranie: pianino, gitara, kalimba i flet grają z głośnika i reagują bez wyraźnego opóźnienia, także kilkoma palcami.
 - [ ] Wspólne granie: mikrofon słyszy gitarę, gdy obok gra pianino.
 

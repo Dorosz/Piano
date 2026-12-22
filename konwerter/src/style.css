@@ -58,3 +58,5 @@ textarea { font: 14px/1.5 ui-monospace, Consolas, monospace; color: inherit; bac
   main > :not(#chordsTab), #chordsTab > :not(.sheet) { display: none !important; }
   .sheet { padding: 0; margin: 0; }
 }
+#pdfPaper { background: #fff; border-radius: 10px; padding: 12px; margin-top: 14px; overflow-x: auto; }
+#pdfWords { white-space: pre-wrap; color: #cbd5e0; }

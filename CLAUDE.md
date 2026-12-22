@@ -10,7 +10,7 @@ Nazwa widoczna dla użytkownika to „Doroszowe Melodie”. „PianoTrainer” z
 - `npm run build` – typy i build do `dist/`
 - `npm test` – testy WaitMode (z punktami i powtarzaniem), odczytu MusicXML, rozpoznawania dźwięków, nagrań i wspólnego grania
 - `npx cap sync` – kopiuje `dist/` do projektów iOS i Android (robi to też Actions)
-- `konwerter/` – osobne narzędzie na komputer (nagranie → MusicXML, akordy → śpiewnik; jeden plik HTML) z własnym `package.json` i tymi samymi komendami
+- `konwerter/` – osobne narzędzie na komputer (nagranie lub PDF → MusicXML, akordy → śpiewnik; jeden plik HTML) z własnym `package.json` i tymi samymi komendami
 - `konwerter/Nuty z nagrania.html` – zbudowany konwerter gotowy do dwukliku. Po zmianie w `konwerter/`, `src/score/` lub `src/notation/` uruchom `npm run build` w `konwerter/` i dodaj ten plik do commita; CI sprawdza, czy jest aktualny
 - `src/notation/` – zamiana swobodnej gry na nuty; używają jej „Moje nagrania” i konwerter, więc po zmianie uruchom testy w obu miejscach
 
@@ -26,12 +26,16 @@ Nazwa widoczna dla użytkownika to „Doroszowe Melodie”. „PianoTrainer” z
 - Karty nauki korzystają z `src/ui/cards.ts`, rozgrzewki z `src/ui/trainer.ts`, stroiki z `src/mic/tuner.ts`; treść jest w `src/piano/`, `src/guitar/`, `src/kalimba/` i `src/flute/`.
 - Chwyty fletu są w `src/flute/fingering.ts`, sprawdzone z tabelami woodwind.org i dolmetsch.com. Dźwięk fletu trwa, więc ma własny `FluteListener`.
 - Wspólne granie jest w `src/duet/` ([docs/PLAN-WSPOLNE-GRANIE.md](docs/PLAN-WSPOLNE-GRANIE.md)). Od 2 do 4 telefonów; goście łączą się z zapraszającym, a on przekazuje wiadomości. W Chrome działa między kartami. `.github/scripts/wspolne-granie.mjs` udaje w CI drugi i trzeci telefon; po zmianie wiadomości w `room.ts` zmień też ten skrypt i `VERSION`.
+- Wbudowane pieśni są w `src/songs/data.ts` w zwięzłym zapisie (`codec.ts`). Każda ma `origin` z autorem lub najstarszym źródłem; bez udokumentowanej domeny publicznej tekstu i melodii pieśni nie dodajemy.
+- Słowa, akordy i zwrotki z MusicXML czyta `src/score/text.ts`. `src/practice/fit.ts` dopasowuje utwór do instrumentu, a `src/mic/listen.ts` słucha go w odtwarzaczu i we wspólnym graniu.
+- Trudne takty liczy `src/practice/trouble.ts` (pamięć osoby w `settings.trouble`), dźwiękowe memory jest w `src/memory/`.
+- „Nuty z PDF” w konwerterze (`pdf.ts`, `readSheet.ts`) czytają tylko PDF-y z programu do nut, nie skany.
 - Lista utworów jest w `src/library/`: IndexedDB, wspólna dla osób na telefonie, a osoba pamięta tylko `songId`. Przekazywanie między telefonami (`share.ts`) używa tego samego `Link` co wspólne granie; oba telefony naraz są widoczne i szukają (`browse(keep)`), mają nazwę od `SHARE_MARK` i wymieniają utwory z `shared`. Własny utwór we wspólnym graniu niesie `xml` i zapisuje się u wszystkich.
 - Test wspólnego grania (emulator, symulator, kilka kart) uruchamiaj tylko, gdy zmienia się mechanika, a nie sam wygląd. W CI decyduje o tym `.github/scripts/mechanika.sh`; gdy ważny plik zmieni miejsce, popraw tam listę.
 - Wygląd instrumentów: prosty (domyślny) albo realistyczny (`settings.realistic`). Realistyczny rysuje `src/views/real.ts` obrazkami z `public/real/` wyrenderowanymi w Blenderze; zmieniając rysowanie instrumentu, sprawdź oba.
 - Karty „Jak siedzieć” mają czarno-białe rysunki z `public/pictures/`. To decyzja użytkownika, nie zmieniaj ich stylu.
 - Nie dodawaj nowych plików Swift: wtyczki i kontroler są w `ios/App/App/AppDelegate.swift`.
-- Testy automatyczne tylko dla WaitMode, odczytu MusicXML, rozpoznawania dźwięków, nagrań, wspólnego grania i zapisu w konwerterze.
+- Testy automatyczne tylko dla WaitMode i trudnych miejsc, odczytu MusicXML, wbudowanych pieśni, rozpoznawania dźwięków, nagrań, wspólnego grania i zapisu w konwerterze.
 - Nie pisz, że MIDI, Bluetooth, mikrofon, iPhone lub Android działa, dopóki użytkownik tego nie potwierdzi.
 - Ważniejsze kamienie milowe: osobny PR, po zielonym CI scalany samodzielnie.
 - Z użytkownikiem rozmawiaj po polsku. Kolory i parametry efektów są tylko w `src/views/theme.ts`.
@@ -44,7 +48,7 @@ Nazwa widoczna dla użytkownika to „Doroszowe Melodie”. „PianoTrainer” z
 - [x] Etap 5: efekty (wygląd i FPS na iPhonie czekają na ocenę użytkownika)
 - [ ] Etap 6: README gotowe; odbiór na FP-30X i iPhonie według listy w README
 - [x] Konwerter nagrań (sprawdzony w Chromium na nagraniu pianina)
-- [x] Android: `.apk` i start w emulatorze (niepotwierdzony na telefonie)
+- [x] Android: `.apk`; pianino na telefonie działa (potwierdzone przez użytkownika)
 - [x] Gitara G0–G2: rozpoznawanie, stroik, karty, test mikrofonu (sprawdzone na syntetycznych strunach)
 - [x] Moje nagrania: zapis gry, odtwarzanie, PDF, MusicXML, MIDI (sprawdzone w Chromium z `?mock=1`)
 - [x] „Poznaj pianino”, punkty i serie, powtarzanie fragmentu (sprawdzone w Chromium)
@@ -55,4 +59,6 @@ Nazwa widoczna dla użytkownika to „Doroszowe Melodie”. „PianoTrainer” z
 - [x] Brzmienia pianina (sprawdzone w Chromium; FP-30X i głośniki telefonów czekają na użytkownika)
 - [x] Lista utworów i przekazywanie ich między telefonami (sprawdzone między kartami Chromium; prawdziwe telefony czekają na użytkownika)
 - [x] Realistyczny wygląd instrumentów i rysunki postawy (sprawdzone w Chromium; wygląd i płynność na telefonach czekają na użytkownika)
+- [x] Kolędy i pieśni, słowa, podgląd, ulubione, granie utworów na wszystkich instrumentach, trudne miejsca i dźwiękowe memory (sprawdzone w Chromium; telefony i prawdziwe instrumenty czekają na użytkownika)
+- [x] Nuty z PDF w konwerterze (sprawdzone w Chromium)
 - [ ] Gitara G3–G5: dopiero po wyniku „Testu mikrofonu” na prawdziwej gitarze

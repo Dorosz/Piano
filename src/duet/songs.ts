@@ -1,3 +1,4 @@
+import { chordLabel } from '../score/text';
 import type { Score } from '../score/types';
 
 export type Tone = [midi: number, beat: number, beats: number];
@@ -55,12 +56,20 @@ export const DUET_SONGS: DuetSong[] = [
     'C:4 G:4 C:4 G:4 C:4 G:4 C:4 G:2 C:2'),
 ];
 
+/** Akordy utworu z czasem trwania: każdy brzmi do następnego. */
+function harmony(score: Score, end: number): DuetSong['chords'] {
+  return score.chords?.map((c, i, all) => [chordLabel({ root: c.root, minor: c.minor }), c.beat, (all[i + 1]?.beat ?? end) - c.beat] as [string, number, number]).filter(([, , beats]) => beats > 0.01);
+}
+
 export function fromScore(score: Score): DuetSong {
   const tones = (hand: 'R' | 'L'): Tone[] => score.notes.filter((n) => n.hand === hand).map((n) => [n.midi, n.startBeat, n.durationBeats]);
   const right = tones('R'), left = tones('L');
+  const end = Math.max(...score.notes.map((n) => n.startBeat + n.durationBeats));
+  const chords = harmony(score, end);
   return {
-    title: score.title, bpm: score.bpm, bars: score.measureBeats, end: Math.max(...score.notes.map((n) => n.startBeat + n.durationBeats)),
+    title: score.title, bpm: score.bpm, bars: score.measureBeats, end,
     melody: right.length ? right : left, left: right.length ? left : [],
+    ...(chords?.length ? { chords } : {}),
     ...(score.xml ? { xml: score.xml } : {}),
   };
 }

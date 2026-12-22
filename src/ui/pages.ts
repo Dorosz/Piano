@@ -1,10 +1,10 @@
 import { emulatorToggle } from '../emulator/dock';
 import { flute, SYSTEM_NAMES } from '../flute/fingering';
-import type { Profiles, Settings } from '../settings';
+import type { Instrument, Profiles, Settings } from '../settings';
 import { real } from '../views/real';
 import { button, el, errorText } from './dom';
-import { avatar } from './home';
-import { icon } from './icons';
+import { avatar, type Tile } from './home';
+import { icon, type IconName } from './icons';
 import type { Screen } from './screen';
 
 function group(label: string, ...content: HTMLElement[]): HTMLElement {
@@ -32,6 +32,9 @@ const page = (title: string, exit: () => void, ...content: HTMLElement[]): HTMLE
 
 export interface SongActions {
   title: string;
+  /** Czy utwór ma słowa i akordy. */
+  words: boolean;
+  chords: boolean;
   start(): Promise<void>;
   changed(): void;
   exit(): void;
@@ -45,20 +48,42 @@ export function openSongPage(settings: Settings, actions: SongActions): Screen {
     action().catch((e: unknown) => { message.textContent = errorText(e); });
   };
   const set = <K extends keyof Settings>(key: K) => (value: Settings[K]): void => { settings[key] = value; actions.changed(); };
+  const piano = settings.instrument === 'piano', guitar = settings.instrument === 'guitar';
   const start = button('', () => run(actions.start), 'primary with-icon');
   start.append(icon('play'), 'Graj');
   return {
     root: page(`Jak gramy: ${actions.title}`, actions.exit,
       el('div', 'columns',
         el('div', 'column',
-          choice('Którą ręką', [['R', 'Prawa'], ['L', 'Lewa'], ['both', 'Obie']] as const, () => settings.hand, set('hand')),
+          ...(piano ? [choice('Którą ręką', [['R', 'Prawa'], ['L', 'Lewa'], ['both', 'Obie']] as const, () => settings.hand, set('hand'))] : []),
+          ...(guitar ? [choice('Co gra gitara', [['melody', 'Melodię'], ['chords', 'Akordy']] as const, () => settings.guitarPart ?? 'melody', set('guitarPart'))] : []),
           choice('Tempo', [[50, '50%'], [75, '75%'], [100, '100%']] as const, () => settings.tempo, set('tempo'))),
         el('div', 'column',
-          choice('Widok', [['falling', 'Spadające nuty'], ['sheet', 'Pięciolinia']] as const, () => settings.view, set('view')),
+          ...(piano ? [choice('Widok', [['falling', 'Spadające nuty'], ['sheet', 'Pięciolinia']] as const, () => settings.view, set('view'))] : []),
           group('Dodatki', el('div', 'segmented',
-            toggle('Litery przy nutach', () => settings.noteNames, set('noteNames')),
-            toggle('Punkty i serie', () => settings.game, set('game')))))),
+            ...(piano ? [toggle('Litery przy nutach', () => settings.noteNames, set('noteNames'))] : []),
+            ...(actions.words ? [toggle('Słowa', () => settings.lyrics !== false, set('lyrics'))] : []),
+            toggle('Punkty i serie', () => settings.game, set('game')))),
+          ...(guitar && !actions.chords ? [el('p', 'muted', 'Ten utwór nie ma akordów, więc gitara zagra tylko melodię.')] : []))),
       el('div', 'row bottom', message, start)),
+    stop: () => {},
+  };
+}
+
+/** Wybór ćwiczenia, gdy instrument ma ich kilka. */
+export function openPracticePage(instrument: Instrument, open: (tile: Tile) => Promise<void>, exit: () => void): Screen {
+  const message = el('p', 'hint');
+  const items: [Tile, IconName, string, string][] = [
+    ['warmup', 'warmup', 'Rozgrzewka', instrument === 'piano' ? 'Gamy i ćwiczenia na palce' : instrument === 'guitar' ? 'Pięć ćwiczeń na obie ręce' : instrument === 'kalimba' ? 'Ćwiczenia na oba kciuki' : 'Ćwiczenia na palce i język'],
+    ['memory', 'memory', 'Dźwiękowe memory', 'Powtórz melodię ze słuchu'],
+    ...(instrument === 'piano' ? [] : [(instrument === 'guitar' ? ['mic', 'mic', 'Test mikrofonu', 'Czy telefon słyszy gitarę'] : ['songs', 'songs', 'Pierwsze melodie', 'Dźwięk po dźwięku, z podpowiedzią']) as [Tile, IconName, string, string]]),
+  ];
+  return {
+    root: page('Ćwiczenia', exit, el('div', 'tiles', ...items.map(([tile, picture, title, text]) => {
+      const b = button('', () => { open(tile).catch((e: unknown) => { message.textContent = errorText(e); }); }, 'tile');
+      b.append(icon(picture), el('strong', '', title), el('span', '', text));
+      return b;
+    })), message),
     stop: () => {},
   };
 }

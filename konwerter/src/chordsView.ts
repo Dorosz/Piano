@@ -3,7 +3,8 @@ import { findBeats, type Beats } from '../../src/notation/rhythm';
 import type { Heard } from '../../src/notation/types';
 import { hearChords } from './chordAudio';
 import { accompany, chordName, parseSong, type Naming, type Song, type Style } from './chords';
-import { guitarDiagram, guitarShape, pianoDiagram } from './diagrams';
+import { guitarDiagram, guitarShape } from '../../src/guitar/shapes';
+import { pianoDiagram } from './diagrams';
 import { saveFile, dropFiles } from './file';
 import { decode, playTones, stop } from './sound';
 import { listen, toNotes, type Activity } from './transcribe';
@@ -122,7 +123,7 @@ export function chordsView(root: HTMLElement): { stop(): void } {
       sheet.append(box);
     };
     if (chords.length && (shapes === 'both' || shapes === 'guitar')) {
-      row((c) => guitarDiagram(c, song.naming));
+      row((c) => guitarDiagram(c, chordName(c, song.naming)));
       if (chords.some((c) => guitarShape(c).simplified)) sheet.append(make('p', 'note', '* chwyt uproszczony'));
     }
     if (chords.length && (shapes === 'both' || shapes === 'piano')) row((c) => pianoDiagram(c, song.naming));

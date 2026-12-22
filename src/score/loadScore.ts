@@ -4,6 +4,7 @@ import {
   type MusicSheet, type Note, type Tie,
 } from 'opensheetmusicdisplay';
 import { SAME_TIME } from './steps';
+import { readText } from './text';
 import type { Hand, NoteEvent, Score } from './types';
 
 export { buildSteps } from './steps';
@@ -33,12 +34,12 @@ export function loadScore(data: Uint8Array | string, fileName = 'Utwór'): Score
     throw new Error('Nie udało się odczytać nut. Otwórz plik w MuseScore i wyeksportuj go ponownie do MusicXML.');
   }
 
-  const { notes, measureBeats } = readNotes(sheet);
+  const { notes, measureBeats, order } = readNotes(sheet);
   if (!notes.length) throw new Error('W tym pliku nie ma żadnych nut do zagrania.');
   const title = root.querySelector('work > work-title')?.textContent?.trim()
     || root.querySelector('movement-title')?.textContent?.trim()
     || fileName.replace(/\.(musicxml|xml|mxl)$/i, '');
-  return { title, bpm: readBpm(root), notes, measureBeats, xml };
+  return { title, bpm: readBpm(root), notes, measureBeats, xml, ...readText(root, order, measureBeats) };
 }
 
 /** Która ręka gra daną pięciolinię; undefined, gdy to nie jest partia pianina (np. głos wokalny). */
@@ -48,10 +49,11 @@ export function staffHands(sheet: MusicSheet): Map<number, Hand> {
   return new Map(staves.map((s, i) => [s.idInMusicSheet, i === 0 ? 'R' : 'L']));
 }
 
-function readNotes(sheet: MusicSheet): { notes: NoteEvent[]; measureBeats: number[] } {
+/** `order`: który takt zapisu gra się w kolejnych taktach, z rozwiniętymi powtórkami. */
+function readNotes(sheet: MusicSheet): { notes: NoteEvent[]; measureBeats: number[]; order: number[] } {
   const hands = staffHands(sheet);
   const found = new Map<string, Omit<NoteEvent, 'id'>>();
-  const measureBeats: number[] = [];
+  const measureBeats: number[] = [], order: number[] = [];
   const it = new MusicPartManagerIterator(sheet);
 
   for (; !it.EndReached; it.moveToNext()) {
@@ -59,7 +61,7 @@ function readNotes(sheet: MusicSheet): { notes: NoteEvent[]; measureBeats: numbe
     const beat = it.CurrentEnrolledTimestamp.RealValue * 4;
     const measureBeat = beat - it.CurrentRelativeInMeasureTimestamp.RealValue * 4;
     const lastMeasure = measureBeats[measureBeats.length - 1];
-    if (lastMeasure === undefined || measureBeat - lastMeasure > SAME_TIME) measureBeats.push(measureBeat);
+    if (lastMeasure === undefined || measureBeat - lastMeasure > SAME_TIME) { measureBeats.push(measureBeat); order.push(it.CurrentMeasureIndex); }
 
     for (const entry of it.CurrentVoiceEntries ?? []) {
       if (entry.IsGrace) continue;
@@ -81,7 +83,7 @@ function readNotes(sheet: MusicSheet): { notes: NoteEvent[]; measureBeats: numbe
   const notes = [...found.values()]
     .sort((a, b) => a.startBeat - b.startBeat || a.midi - b.midi)
     .map((n, id) => ({ id, ...n }));
-  return { notes, measureBeats };
+  return { notes, measureBeats, order };
 }
 
 /** Pierwsze tempo w pliku, w ćwierćnutach na minutę. OSMD ustala je dopiero przy rysowaniu, więc czytamy XML. */

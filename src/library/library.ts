@@ -12,7 +12,12 @@ export interface SongInfo {
   removed?: boolean;
   /** Zrobiony z nagrania: nowsza wersja zastępuje starszą. */
   recorded?: boolean;
+  /** Czy plik ma słowa i akordy; brak, gdy jeszcze nie sprawdzono. */
+  words?: boolean;
+  chords?: boolean;
 }
+
+const describe = (xml: string): Pick<SongInfo, 'words' | 'chords'> => ({ words: /<lyric[\s>]/.test(xml), chords: /<harmony[\s>]/.test(xml) });
 
 export function songId(xml: string): string {
   let a = 0xdeadbeef, b = 0x41c6ce57;
@@ -53,7 +58,7 @@ export class Library {
   async add(title: string, xml: string, more: Pick<SongInfo, 'from' | 'recorded' | 'shared'> = {}): Promise<{ song: SongInfo; isNew: boolean }> {
     const id = songId(xml), old = this.find(id);
     if (old) return { song: old, isNew: false };
-    const song: SongInfo = { id, title: title.trim().slice(0, 120) || 'Utwór', added: Date.now(), ...more };
+    const song: SongInfo = { id, title: title.trim().slice(0, 120) || 'Utwór', added: Date.now(), ...describe(xml), ...more };
     const outdated = more.recorded ? this.songs.filter((s) => s.recorded && s.title === song.title) : [];
     if (outdated.some((s) => s.shared)) song.shared = true;
     await this.write((songs, files) => {
@@ -75,6 +80,16 @@ export class Library {
     const gone: SongInfo = { id, title: '', added: 0, removed: true };
     await this.write((songs, files) => { songs.put(gone); files.delete(id); });
     this.songs = [...this.songs.filter((s) => s.id !== id), gone];
+  }
+
+  /** Utwory dodane przed tą funkcją nie mają zapisanego, co jest w środku. */
+  async describeOld(): Promise<boolean> {
+    const old = this.list.filter((s) => s.words === undefined);
+    for (const song of old) {
+      Object.assign(song, describe(await this.xml(song.id)));
+      await this.write((songs) => { songs.put({ ...song }); });
+    }
+    return old.length > 0;
   }
 
   async setShared(song: SongInfo, shared: boolean): Promise<void> {
