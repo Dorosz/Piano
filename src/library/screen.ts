@@ -2,6 +2,8 @@ import { NETWORK_HINT, addressInput } from '../duet/finder';
 import { createLink, SHARE_MARK, type Link } from '../duet/link';
 import { button, el, errorText } from '../ui/dom';
 import { icon } from '../ui/icons';
+import { CATEGORIES, catalog, type CatalogEntry } from '../songs';
+import { plain, searchField } from '../songs/picker';
 import type { Screen } from '../ui/screen';
 import type { Library, SongInfo } from './library';
 import { Sync } from './share';
@@ -12,6 +14,9 @@ export interface LibraryOptions {
   name: string;
   /** Utwór wybrany do grania; brak oznacza przykładowy. */
   current(): string | undefined;
+  /** Ulubione utwory tej osoby. */
+  favorites(): string[];
+  favorite(id: string, on: boolean): void;
   /** Wybiera utwór i wraca na start. Bez `id` wybiera przykładowy. */
   choose(id?: string): Promise<void>;
   /** @returns tytuł dodanego utworu; undefined, gdy nic nie wybrano */
@@ -21,6 +26,13 @@ export interface LibraryOptions {
   exit(): void;
 }
 
+interface Row { id?: string; title: string; about: string; group: Filter; song?: SongInfo; words?: boolean; chords?: boolean }
+type Filter = 'all' | 'favorites' | 'mine' | CatalogEntry['category'];
+/** Przykładowy utwór też może być ulubiony, choć nie ma numeru. */
+const SAMPLE = 'sample';
+// Lista wraca tam, gdzie ktoś ją zostawił.
+let filter: Filter = 'all', search = '';
+
 /** Lista utworów na telefonie oraz przekazywanie ich między telefonami. */
 export function openLibrary(o: LibraryOptions): Screen {
   const { library } = o;
@@ -29,6 +41,7 @@ export function openLibrary(o: LibraryOptions): Screen {
   let link: Link | undefined;
   let sync: Sync | undefined;
   let timer = 0;
+  let ready: CatalogEntry[] | undefined;
 
   const disconnect = (): void => {
     clearTimeout(timer);
@@ -47,11 +60,27 @@ export function openLibrary(o: LibraryOptions): Screen {
       message.textContent = '';
       action().catch((e: unknown) => { message.textContent = errorText(e); });
     };
-    const row = (title: string, about: string, id?: string, song?: SongInfo): HTMLElement => {
-      const pick = button('', () => run(() => o.choose(id)), 'song');
-      pick.append(icon('songs'), el('strong', '', title), el('span', '', about));
-      pick.setAttribute('aria-pressed', String(o.current() === id));
-      const line = el('div', 'song-row', pick);
+    const badge = (name: 'words' | 'chords', label: string): HTMLElement => {
+      const b = el('i', 'badge', icon(name));
+      b.setAttribute('role', 'img');
+      b.setAttribute('aria-label', label);
+      return b;
+    };
+    const row = (r: Row): HTMLElement => {
+      const { title, song } = r, key = r.id ?? SAMPLE;
+      const pick = button('', () => run(() => o.choose(r.id)), 'song');
+      pick.append(icon('songs'), el('strong', '', title), el('span', '', r.about),
+        el('span', 'badges', ...(r.words ? [badge('words', 'ma słowa')] : []), ...(r.chords ? [badge('chords', 'ma akordy')] : [])));
+      pick.setAttribute('aria-pressed', String(o.current() === r.id));
+      const star = button('', () => {
+        const on = !o.favorites().includes(key);
+        o.favorite(key, on);
+        star.setAttribute('aria-pressed', String(on));
+      }, 'star');
+      star.append(icon('star'));
+      star.setAttribute('aria-pressed', String(o.favorites().includes(key)));
+      star.setAttribute('aria-label', `Ulubiony: ${title}`);
+      const line = el('div', 'song-row', star, pick);
       if (song) {
         const shared = button('Wspólny', () => run(async () => {
           await library.setShared(song, !song.shared);
@@ -59,6 +88,7 @@ export function openLibrary(o: LibraryOptions): Screen {
         })), remove = button('Usuń', () => run(async () => {
           if (!confirm(`Usunąć utwór „${title}” z tego telefonu?`)) return;
           await library.remove(song.id);
+          o.favorite(song.id, false);
           list();
         }), 'quiet');
         shared.setAttribute('aria-pressed', String(!!song.shared));
@@ -68,17 +98,37 @@ export function openLibrary(o: LibraryOptions): Screen {
       }
       return line;
     };
-    const songs = library.list;
     const date = (s: SongInfo): string => new Date(s.added).toLocaleDateString('pl-PL', { day: 'numeric', month: 'long' });
+    const rows = (): Row[] => [
+      { title: 'Oda do radości', about: 'Przykładowy utwór', group: 'all' },
+      ...library.list.map((s): Row => ({ id: s.id, title: s.title, song: s, group: 'mine', words: s.words, chords: s.chords, about: s.from ? `Od: ${s.from}, ${date(s)}` : `${s.recorded ? 'Z nagrania' : 'Dodano'}, ${date(s)}` })),
+      ...(ready ?? []).map((s): Row => ({ id: s.id, title: s.title, group: s.category, words: true, chords: true, about: [CATEGORIES[s.category], s.origin].filter(Boolean).join(' · ') })),
+    ];
+    const songs = el('div', 'songs'), chips = el('div', 'picks-row');
+    const show = (): void => {
+      const wanted = plain(search.trim()), stars = o.favorites();
+      const found = rows().filter((r) => plain(r.title).includes(wanted)
+        && (filter === 'all' || (filter === 'favorites' ? stars.includes(r.id ?? SAMPLE) : r.group === filter)));
+      songs.replaceChildren(...found.map(row));
+      if (!ready) songs.append(el('p', 'muted', 'Wczytuję pieśni…'));
+      else if (!found.length) {
+        songs.append(el('p', 'muted', wanted ? 'Nie ma takiego tytułu.' : filter === 'favorites' ? 'Dotknij gwiazdki przy utworze, a znajdziesz go tutaj.'
+          : 'Dodaj plik z nutami albo dotknij „Synchronizuj” na tym telefonie i na tym, który ma już utwory. Zostaną tu na stałe, dla wszystkich osób na tym telefonie.'));
+      }
+      chips.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(filters[i][0] === filter)));
+    };
+    const filters: [Filter, string][] = [['all', 'Wszystkie'], ['favorites', 'Ulubione'], ['mine', 'Moje'], ...Object.entries(CATEGORIES) as [CatalogEntry['category'], string][]];
+    chips.append(...filters.map(([key, label]) => button(label, () => { filter = key; show(); songs.scrollTop = 0; })));
     const add = button('Dodaj plik', () => run(async () => {
       const title = await o.addFile();
-      if (title) list(`Dodano: ${title}.`, true);
+      if (title) { filter = 'mine'; search = ''; list(`Dodano: ${title}.`, true); }
     }), 'primary');
-    body.replaceChildren(el('div', 'row library-bar', add, button('Synchronizuj', synchronize),
-      el('p', 'muted', 'Utwory „Wspólne” trafią na drugi telefon, gdy na obu dotkniecie „Synchronizuj”.')), message,
-      el('div', 'songs', row('Oda do radości', 'Przykładowy utwór'),
-        ...songs.map((s) => row(s.title, s.from ? `Od: ${s.from}, ${date(s)}` : `${s.recorded ? 'Z nagrania' : 'Dodano'}, ${date(s)}`, s.id, s)),
-        ...(songs.length ? [] : [el('p', 'muted', 'Dodaj plik z nutami albo dotknij „Synchronizuj” na tym telefonie i na tym, który ma już utwory. Zostaną tu na stałe, dla wszystkich osób na tym telefonie.')])));
+    body.replaceChildren(el('div', 'row library-bar', searchField((text) => { search = text; show(); }, search), add, button('Synchronizuj', synchronize),
+      el('p', 'muted legend', badge('words', ''), 'słowa ', badge('chords', ''), 'akordy')), chips, message, songs);
+    show();
+    if (filter === 'mine' && library.list.length) songs.append(el('p', 'muted', 'Utwory „Wspólne” trafią na drugi telefon, gdy na obu dotkniecie „Synchronizuj”.'));
+    if (!ready) catalog().then((c) => { ready = c; show(); }, (e: unknown) => { ready = []; show(); message.textContent = errorText(e); });
+    library.describeOld().then((changed) => { if (changed) show(); }, (e: unknown) => console.error(e));
   }
 
   const fail = (e: unknown): void => { if (link) list(errorText(e)); };
@@ -86,7 +136,7 @@ export function openLibrary(o: LibraryOptions): Screen {
   /** Oba telefony robią to samo: są widoczne i szukają. Łączy się ten z niższym adresem. */
   function synchronize(): void {
     const text = el('p', 'command', 'Szukam drugiego telefonu…'), people = el('div', 'column center'), address = el('p', 'muted');
-    const help = el('div', 'column center', el('p', '', 'Na drugim telefonie też wybierz: Pianino, Utwory, Synchronizuj. Telefony muszą być w tej samej sieci Wi‑Fi.'),
+    const help = el('div', 'column center', el('p', '', 'Na drugim telefonie też wybierz: Utwory, Synchronizuj. Telefony muszą być w tej samej sieci Wi‑Fi.'),
       address, el('p', 'muted', NETWORK_HINT), addressInput((a) => connect(a), (t) => { text.textContent = t; }));
     const end = button('Zakończ', () => list());
     body.replaceChildren(el('div', 'column center waiting', text, people, help, end));

@@ -37,7 +37,7 @@ export interface RoomEvents {
   onProblem(text: string): void;
 }
 
-const VERSION = 2;
+const VERSION = 3;
 /** Najwięcej osób naraz. */
 export const MAX_MEMBERS = 4;
 export const COUNTDOWN_MS = 10_000;

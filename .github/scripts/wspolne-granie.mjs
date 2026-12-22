@@ -80,7 +80,7 @@ function phone(name, instrument, onMessage) {
   const s = net.connect(47474, '127.0.0.1');
   const p = { name, send: (m) => s.write(`${JSON.stringify(m)}\n`), end: () => s.destroy() };
   let rest = '';
-  s.on('connect', () => { p.send({ t: 'hello', v: 2, name, instrument }); p.send({ t: 'ping', a: now() }); });
+  s.on('connect', () => { p.send({ t: 'hello', v: 3, name, instrument }); p.send({ t: 'ping', a: now() }); });
   s.on('data', (d) => {
     rest += d;
     const lines = rest.split('\n');

@@ -1,3 +1,5 @@
+import { VERSES } from '../score/text';
+
 /** Pieśń zapisana jak w śpiewniku: melodia, akordy i słowa. Długości liczymy w ćwierćnutach. */
 export interface SheetNote {
   /** undefined to pauza. */
@@ -88,9 +90,6 @@ function spell(midi: number, fifths: number): string {
   return (flat ? FLAT : SHARP)[midi % 12];
 }
 const escape = (s: string): string => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-
-/** Pole MusicXML z dalszymi zwrotkami, których nie ma pod nutami. */
-export const VERSES = 'zwrotki';
 
 /** MusicXML na pianino: melodia w prawej ręce, w lewej podstawy akordów. Słowa i akordy są nad i pod nutami. */
 export function sheetXml(sheet: Sheet, bpm: number, author = '', leftHand = true): string {

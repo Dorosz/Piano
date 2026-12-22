@@ -1,6 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { Game } from '../src/practice/Game';
-import { hardestMeasures, stepsInMeasures } from '../src/practice/sections';
+import { stepsInMeasures } from '../src/practice/sections';
+import { addPlay, hardest, mastered } from '../src/practice/trouble';
 import { WaitMode } from '../src/practice/WaitMode';
 import { buildSteps } from '../src/score/loadScore';
 import type { Hand, HandChoice, Score } from '../src/score/types';
@@ -123,7 +124,37 @@ test('punkty: seria podnosi mnożnik, pomyłka ją przerywa bez zabierania punkt
 
 test('trudne miejsce to takt z największą liczbą pomyłek i poprzedni', () => {
   const { mode } = setup([[60, 0], [62, 1], [64, 4], [65, 8]]);
-  expect(hardestMeasures(new Map([[0, 1], [3, 2]]), mode.steps, [0, 4, 8])).toEqual([1, 2]);
-  expect(hardestMeasures(new Map(), mode.steps, [0, 4, 8])).toBeUndefined();
+  expect(hardest(addPlay({}, new Map([[0, 1], [3, 2]]), 4, mode.steps, [0, 4, 8]))).toEqual([1, 2]);
+  expect(hardest({})).toBeUndefined();
   expect(stepsInMeasures(mode.steps, [0, 4, 8], 1, 2)).toEqual([2, 3]);
+});
+
+test('trudne miejsce słabnie po dobrej grze i znika po opanowaniu', () => {
+  const { mode } = setup([[60, 0], [62, 1], [64, 4], [65, 8]]);
+  const bars = [0, 4, 8];
+  const first = addPlay({}, new Map([[2, 3]]), 4, mode.steps, bars);
+  expect(first).toEqual({ 1: 3 });
+  // Gra przerwana przed trudnym taktem niczego w nim nie zmienia.
+  expect(addPlay(first, new Map(), 2, mode.steps, bars)).toEqual({ 1: 3 });
+  const second = addPlay(first, new Map(), 4, mode.steps, bars);
+  expect(hardest(first)).toEqual([0, 1]);
+  expect(hardest(second)).toBeUndefined();
+  expect(mastered(first, 0, 1)).toEqual({});
+  expect(hardest({ 3: 4, 4: 2, 5: 9, 6: 1 })).toEqual([2, 5]);
+});
+
+test('ćwiczony fragment płynie wolniej, a dotknięcie zalicza tylko nutę, na którą utwór czeka', () => {
+  const { mode } = setup([[60, 0], [62, 1]]);
+  const before = mode.state.playheadBeat;
+  mode.pass();
+  expect(mode.state.stepIndex).toBe(0);
+  mode.speed = 0.5;
+  mode.tick(1000);
+  const slow = mode.state.playheadBeat - before;
+  mode.speed = 1;
+  mode.tick(1000);
+  expect(mode.state.playheadBeat - before - slow).toBeCloseTo(slow * 2);
+  while (mode.state.playheadBeat < 0) mode.tick(1000);
+  mode.pass();
+  expect(mode.state.stepIndex).toBe(1);
 });

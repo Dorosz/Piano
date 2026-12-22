@@ -15,17 +15,3 @@ export function measureAt(measureBeats: number[], beat: number): number {
   while (m + 1 < measureBeats.length && measureBeats[m + 1] <= beat + 1e-6) m++;
   return m;
 }
-
-/** Takt z największą liczbą pomyłek razem z poprzednim, żeby poćwiczyć też wejście w trudne miejsce. */
-export function hardestMeasures(errors: ReadonlyMap<number, number>, steps: Step[], measureBeats: number[]): [number, number] | undefined {
-  const perMeasure = new Map<number, number>();
-  for (const [step, count] of errors) {
-    const m = measureAt(measureBeats, steps[step].beat);
-    perMeasure.set(m, (perMeasure.get(m) ?? 0) + count);
-  }
-  let worst: number | undefined;
-  for (const [m, count] of perMeasure) {
-    if (worst === undefined || count > perMeasure.get(worst)! || (count === perMeasure.get(worst) && m < worst)) worst = m;
-  }
-  return worst === undefined ? undefined : [Math.max(0, worst - 1), worst];
-}

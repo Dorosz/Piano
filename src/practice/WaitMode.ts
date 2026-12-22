@@ -29,6 +29,8 @@ export class WaitMode {
   readonly state: PracticeState;
   private lastDoneBeat = -Infinity;
   private waitedMs = 0;
+  /** Część tempa, z którą płynie ćwiczony fragment. */
+  speed = 1;
   private loop?: { first: number; last: number; clean: boolean };
   /** Koniec przejścia: utwór dopływa do tego miejsca i wraca na początek fragmentu. */
   private turnAt?: number;
@@ -106,13 +108,20 @@ export class WaitMode {
     }
   }
 
+  /** Zalicza czekający krok bez grania: ratunek, gdy mikrofon czegoś nie słyszy. */
+  pass(): void {
+    const { state } = this;
+    if (state.finished || this.turnAt !== undefined || state.playheadBeat < this.steps[state.stepIndex].beat - 0.01) return;
+    for (const midi of [...state.expectedKeys]) { this.noteOn(midi); this.noteOff(midi); }
+  }
+
   noteOff(midi: number): void { this.state.pressedKeys.delete(midi); }
 
   tick(dtMs: number): void {
     const s = this.state;
     const target = this.turnAt ?? (s.finished ? this.endBeat : this.steps[s.stepIndex].beat);
     if (this.turnAt === undefined && !s.finished && s.playheadBeat >= target) this.waitedMs += dtMs;
-    let speed = this.bpm / 60000;
+    let speed = (this.bpm * this.speed) / 60000;
     if (s.playheadBeat < this.lastDoneBeat) speed *= CATCH_UP;
     s.playheadBeat = Math.min(s.playheadBeat + dtMs * speed, Math.max(target, s.playheadBeat));
     if (this.turnAt !== undefined && s.playheadBeat >= this.turnAt && this.loop) {

@@ -1,9 +1,8 @@
 import { createDock, emulatorToggle } from '../emulator/dock';
 import { emulator } from '../emulator/emulator';
 import { playByTouch } from '../emulator/touch';
-import { tineMicrophone } from '../kalimba';
-import { Microphone } from '../mic/Microphone';
-import { NoteListener } from '../mic/NoteListener';
+import { listenTo } from '../mic/listen';
+import { songPicker } from '../songs/picker';
 import { buildSteps } from '../score/steps';
 import type { Score } from '../score/types';
 import type { Instrument } from '../settings';
@@ -28,6 +27,8 @@ export interface DuetOptions {
   pickSong(): Promise<Score | undefined>;
   /** Utwory z listy na tym telefonie. */
   songs(): { id: string; title: string }[];
+  /** Pieśni wbudowane w aplikację. */
+  builtIn(): Promise<{ id: string; title: string }[]>;
   loadSong(id: string): Promise<Score>;
   /** Zapisuje utwór z innego telefonu. @returns czy jest nowy */
   keep(title: string, xml: string, from: string): Promise<boolean>;
@@ -190,6 +191,12 @@ export function openDuet(o: DuetOptions): Screen {
     for (const s of DUET_SONGS) pick(s.title, () => change({ song: s }));
     if (![...DUET_SONGS, ...mySongs].some((s) => s.title === song.title)) pick(song.title, () => {});
     for (const s of mySongs) pick(s.title, () => load(() => o.loadSong(s.id)));
+    picks.append(button('Kolędy i pieśni…', () => {
+      o.builtIn().then((all) => {
+        if (!room || play) return;
+        frame.body.replaceChildren(songPicker(all, (id) => { lobby(); load(() => o.loadSong(id)); }, lobby));
+      }).catch((e: unknown) => { notice = e instanceof Error ? e.message : String(e); lobby(); });
+    }));
     picks.append(button('Dodaj plik…', () => load(o.pickSong)));
 
     const members = el('div', 'duet-members', ...setup.members.map((m, i) => {
@@ -233,21 +240,7 @@ export function openDuet(o: DuetOptions): Screen {
       frame.setMic(!problem);
       if (problem && room && !play) { room.change({ ready: false }); lobby(); }
     };
-    if (instrument === 'kalimba') {
-      const m = tineMicrophone((midis) => midis.forEach((midi) => play?.heard(midi)), onState);
-      m.start();
-      mic = m;
-      return;
-    }
-    let listener: NoteListener | undefined;
-    const m = new Microphone({
-      onState,
-      onSamples: (samples, rate, now) => {
-        listener ??= new NoteListener(rate, instrument === 'flute');
-        const wanted = play?.wanted();
-        if (listener.process(samples, now, wanted)) play?.heard(wanted!);
-      },
-    });
+    const m = listenTo(instrument, { wanted: () => play?.wanted(), heard: (midi) => play?.heard(midi), onState });
     m.start();
     mic = m;
   }

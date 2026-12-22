@@ -25,7 +25,7 @@ export function readSheet(pages: Page[]): Reading {
   for (const page of pages) {
     const staves = findStaves(page.lines);
     const clef = page.glyphs.find((g) => CLEFS.includes(g.text) && staves.some((s) => within(g, s)));
-    if (!clef) { if (bars.length) verses.push(...textRows(page.glyphs).map((r) => r.text)); continue; }
+    if (!clef) { if (bars.length) verses.push(...stanzas(page.glyphs)); continue; }
     const music = page.glyphs.filter((g) => g.font === clef.font && g.size > clef.size * 0.8);
     const words = page.glyphs.filter((g) => g.font !== clef.font && g.text.trim());
     const slurs = [...page.curves, ...page.fills].filter((c) => c.x2 - c.x1 > 6 && c.y2 - c.y1 < 25);
@@ -141,7 +141,7 @@ export function readSheet(pages: Page[]): Reading {
         const at = (x: number): number => { const k = sung[0].places.findIndex((p) => p >= x - gap); return k < 0 ? sung[0].text.length : k; };
         lines.push({ texts: sung.map((r) => r.text), chords: chords.map((c) => ({ at: at(c.x), name: c.name })) });
       }
-      if (!next) verses.push(...textRows(words.filter((g) => g.y > (sung.at(-1)?.y ?? bottom + gap) + 2)).map((r) => r.text));
+      if (!next) verses.push(...stanzas(words.filter((g) => g.y > (sung.at(-1)?.y ?? bottom + gap) + 2)));
     });
   }
   if (!bars.length) {
@@ -311,4 +311,31 @@ function textRows(glyphs: Glyph[], sung = false): Row[] {
     if (sung && glued) { text += '-'; places.push(end); }
     return { y: row[0].y, size, text: text.trim(), places, syllables };
   }).sort((a, b) => a.y - b.y);
+}
+
+/** Dalsze zwrotki, wiersz po wierszu. Druk bywa dwukolumnowy, więc wiersze trafiają pod swój numer zwrotki. */
+function stanzas(glyphs: Glyph[]): string[] {
+  const cells: { x: number; y: number; text: string }[] = [];
+  for (const row of textRows(glyphs)) {
+    const mine = glyphs.filter((g) => g.text.trim() && near2(g.y, row.y, 2.5)).sort((a, b) => a.x - b.x);
+    let from = 0;
+    mine.forEach((g, i) => {
+      const next = mine[i + 1];
+      if (next && next.x - g.x - g.width < 14) return;
+      const part = mine.slice(from, i + 1);
+      // Kolumny bywają przesunięte o ułamek punktu i ten sam napis trafia do dwóch wierszy.
+      if (!cells.some((c) => near2(c.y, row.y, 3) && c.x === part[0].x)) cells.push({ x: part[0].x, y: row.y, text: textRows(part)[0]?.text ?? '' });
+      from = i + 1;
+    });
+  }
+  const groups: { x: number; y: number; no: number; lines: string[] }[] = [{ x: -Infinity, y: -Infinity, no: 0, lines: [] }];
+  for (const c of cells) {
+    const no = /^(\d+)\./.exec(c.text)?.[1];
+    if (no) groups.push({ x: c.x, y: c.y, no: Number(no), lines: [c.text] });
+    else {
+      const own = groups.filter((g) => c.x > g.x - 6 && c.y > g.y);
+      own.reduce((a, b) => (b.x > a.x + 60 || b.y > a.y) ? b : a).lines.push(c.text);
+    }
+  }
+  return groups.sort((a, b) => a.no - b.no).flatMap((g) => g.lines).filter(Boolean);
 }

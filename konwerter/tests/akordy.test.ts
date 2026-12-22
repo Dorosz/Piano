@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { toMusicXml } from '../../src/notation/musicxml';
 import { loadScore } from '../../src/score/loadScore';
 import { accompany, chordName, guessNaming, parseChord, parseSong } from '../src/chords';
-import { guitarShape } from '../src/diagrams';
+import { guitarShape } from '../../src/guitar/shapes';
 
 const names = (text: string, naming?: 'pl' | 'en') => {
   const song = parseSong(text, { naming, meter: 4, beatsPerChord: 4 });

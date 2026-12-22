@@ -28,6 +28,16 @@ export interface Settings {
   noteNames: boolean;
   /** Realistyczny wygląd instrumentów i światła. */
   realistic?: boolean;
+  /** Słowa podczas grania; brak oznacza włączone. */
+  lyrics?: boolean;
+  /** Co gra gitara: melodię na tabulaturze czy akordy. */
+  guitarPart?: 'melody' | 'chords';
+  /** Trudne takty w utworach, które ta osoba gra: klucz jak w `records`. */
+  trouble?: Record<string, Record<number, number>>;
+  /** Najdłuższa powtórzona melodia w memory: instrument i poziom. */
+  memory?: Record<string, number>;
+  /** Ulubione utwory tej osoby. */
+  favorites?: string[];
   /** Zabawa: punkty, serie i mocniejsze efekty. */
   game: boolean;
   /** Najlepsze wyniki: „tytuł|ręka” → punkty. */

@@ -1,17 +1,27 @@
-import { emulatorToggle } from '../emulator/dock';
+import { createDock, emulatorToggle } from '../emulator/dock';
+import { emulator } from '../emulator/emulator';
 import { playByTouch } from '../emulator/touch';
 import { Game } from '../practice/Game';
-import { hardestMeasures, measureAt, stepsInMeasures } from '../practice/sections';
+import { fitTo } from '../practice/fit';
+import { measureAt, stepsInMeasures } from '../practice/sections';
+import { addPlay, hardest, mastered, SPEEDS } from '../practice/trouble';
 import { WaitMode } from '../practice/WaitMode';
-import { buildSteps } from '../score/loadScore';
+import { listenTo } from '../mic/listen';
+import { chordLabel } from '../score/text';
+import { buildSteps } from '../score/steps';
 import type { Score } from '../score/types';
 import type { Settings, ViewKind } from '../settings';
 import type { Lesson, View } from '../views/View';
 import { button, el } from './dom';
 import { loopPanel } from './loopPanel';
+import { lyricsBar } from './lyrics';
 
-/** Tyle czystych powtórzeń z rzędu kończy ćwiczenie fragmentu. */
-const CLEAN_GOAL = 3;
+/** Tyle czekania na dźwięk znaczy, że ręka go szukała. Z mikrofonem dłużej, bo czasem trzeba powtórzyć. */
+const LONG_WAIT_MS = 1800, LONG_WAIT_MIC_MS = 3500;
+/** O tylu utworach pamiętamy trudne takty. */
+const REMEMBERED = 60;
+/** „takt 3” albo „takty 3–5”. */
+const bars = (word: string, from: number, to: number): string => from === to ? `${word} ${from + 1}` : `${word}y ${from + 1}–${to + 1}`;
 
 export interface Player {
   root: HTMLElement;
@@ -21,38 +31,69 @@ export interface Player {
   stop(): void;
 }
 
-async function createView(kind: ViewKind): Promise<View> {
-  return kind === 'falling'
-    ? new (await import('../views/FallingView')).FallingView()
-    : new (await import('../views/SheetView')).SheetView();
-}
-
 /** Ekran grania. `parent` musi być widoczny, bo widoki mierzą swój rozmiar. */
 export async function openPlayer(
-  parent: HTMLElement, score: Score, settings: Settings,
+  parent: HTMLElement, source: Score, settings: Settings,
   callbacks: { exit(): void; changed(): void },
 ): Promise<Player> {
-  const steps = buildSteps(score, settings.hand);
+  const { instrument } = settings;
+  const part = instrument === 'guitar' ? settings.guitarPart ?? 'melody' : 'melody';
+  const fitted = instrument === 'piano' ? undefined : fitTo(source, instrument, part);
+  if (instrument !== 'piano' && !fitted) {
+    throw new Error(part === 'chords' ? 'Ten utwór nie ma akordów. Wybierz melodię albo inny utwór.'
+      : `${instrument === 'kalimba' ? 'Kalimba' : 'Flet'} nie ma wszystkich dźwięków tego utworu. Wybierz inny.`);
+  }
+  const score = fitted?.score ?? source;
+  const hand = fitted ? 'both' : settings.hand;
+  const steps = buildSteps(score, hand);
   if (!steps.length) {
     throw new Error(`Ten utwór nie ma nut dla ${settings.hand === 'L' ? 'lewej' : 'prawej'} ręki.`);
   }
-  const lesson: Lesson = { score, steps, hand: settings.hand, noteNames: settings.noteNames };
+  const lyrics = settings.lyrics === false ? undefined : lyricsBar(score);
+  const lesson: Lesson = { score, steps, hand, noteNames: settings.noteNames, lyrics: !!lyrics };
+  const createView = async (kind: ViewKind): Promise<View> => {
+    if (instrument !== 'piano') {
+      const chords = score.chords?.map((c, i, all): [string, number, number] => [chordLabel({ root: c.root, minor: c.minor }), c.beat, (all[i + 1]?.beat ?? end) - c.beat]);
+      return new (await import('../views/LaneView')).LaneView(instrument, chords);
+    }
+    return kind === 'falling'
+      ? new (await import('../views/FallingView')).FallingView()
+      : new (await import('../views/SheetView')).SheetView();
+  };
   const end = Math.max(...score.notes.map((n) => n.startBeat + n.durationBeats));
   const game = settings.game ? new Game() : undefined;
-  /** Pomyłki na krok: z nich wybieramy trudne miejsce. */
+  const key = instrument === 'piano' ? `${score.title}|${settings.hand}` : `${score.title}|${instrument} ${part}`;
+  /** Pomyłki i długie czekania na krok, od początku tej gry. */
   const errors = new Map<number, number>();
+  let reached = 0;
+  const saveTrouble = (next: Record<number, number>): void => {
+    const { [key]: _, ...others } = settings.trouble ?? {};
+    settings.trouble = Object.fromEntries([...Object.entries(others).slice(-REMEMBERED + 1), ...(Object.keys(next).length ? [[key, next]] : [])]);
+    callbacks.changed();
+  };
+  /** Dopisuje grę do pamięci trudnych miejsc. */
+  const remember = (): void => {
+    if (reached) saveTrouble(addPlay(settings.trouble?.[key] ?? {}, errors, reached, steps, score.measureBeats));
+    errors.clear();
+    reached = 0;
+  };
   let looping = false;
-  let cleanPasses = 0;
+  let pace = 0;
   let view: View | undefined;
   const mode = new WaitMode(steps, end, (score.bpm * settings.tempo) / 100, {
     onHit: (note) => view?.onHit(note, game?.state.level),
     onWrong: (midi) => {
-      errors.set(mode.state.stepIndex, (errors.get(mode.state.stepIndex) ?? 0) + 1);
+      if (!looping) errors.set(mode.state.stepIndex, (errors.get(mode.state.stepIndex) ?? 0) + 1);
       game?.miss();
       refreshHud();
       view?.onWrong(midi);
     },
     onStep: (step, waitedMs) => {
+      const i = steps.indexOf(step);
+      if (!looping) {
+        reached = Math.max(reached, i + 1);
+        if (i && waitedMs > (instrument === 'piano' ? LONG_WAIT_MS : LONG_WAIT_MIC_MS)) errors.set(i, (errors.get(i) ?? 0) + 1);
+      }
       if (!game) return;
       const levelUp = game.step(step.notes.length, waitedMs);
       refreshHud();
@@ -61,11 +102,13 @@ export async function openPlayer(
       cheer(`${game.state.streak} pod rząd! Punkty ×${game.state.level}`);
     },
     onLoop: (clean) => {
-      cleanPasses = clean ? cleanPasses + 1 : 0;
-      loopButton.textContent = `Powtarzam: czysto ${cleanPasses} z ${CLEAN_GOAL}`;
-      if (cleanPasses < CLEAN_GOAL) return;
-      cleanPasses = 0;
-      showOverlay(mastered);
+      if (clean && pace === SPEEDS.length - 1) {
+        saveTrouble(mastered(settings.trouble?.[key] ?? {}, ...lastLoop!));
+        showOverlay(learned);
+        return;
+      }
+      setPace(clean ? pace + 1 : Math.max(0, pace - 1));
+      cheer(clean ? 'Czysto! Teraz trochę szybciej' : 'Jeszcze raz, spokojnie');
     },
   });
 
@@ -96,15 +139,15 @@ export async function openPlayer(
   const restart = (): void => {
     showOverlay();
     stopLoop();
+    remember();
     mode.restart();
     game?.restart();
-    errors.clear();
     finished = false;
     refreshHud();
   };
   const stopLoop = (): void => {
     looping = false;
-    cleanPasses = 0;
+    mode.speed = 1;
     mode.setLoop();
     loopButton.textContent = 'Powtarzaj';
     loopButton.setAttribute('aria-pressed', 'false');
@@ -118,10 +161,9 @@ export async function openPlayer(
     showOverlay();
     looping = true;
     finished = false;
-    cleanPasses = 0;
     lastLoop = [from, to];
     mode.setLoop(...range);
-    loopButton.textContent = `Powtarzam: czysto 0 z ${CLEAN_GOAL}`;
+    setPace(0);
     loopButton.setAttribute('aria-pressed', 'true');
   };
   let lastLoop: [number, number] | undefined;
@@ -133,9 +175,15 @@ export async function openPlayer(
     }));
   };
   const loopButton = button('Powtarzaj', openLoopPanel);
-  const mastered = el('div', 'overlay', el('p', 'done', `${CLEAN_GOAL} razy bez pomyłki. Umiesz to!`),
+  /** Fragment zaczyna się wolno i przyspiesza po każdym czystym przejściu. */
+  const setPace = (next: number): void => {
+    pace = next;
+    mode.speed = SPEEDS[pace];
+    loopButton.textContent = `${bars('Takt', ...lastLoop!)}, tempo ${Math.round(settings.tempo * mode.speed)}%`;
+  };
+  const learned = el('div', 'overlay', el('p', 'done', 'Czysto w pełnym tempie. Umiesz to!'),
     el('div', 'row', button('Graj dalej', () => { stopLoop(); showOverlay(); }, 'primary'),
-      button('Jeszcze raz', () => showOverlay()), button('Od początku', restart)));
+      button('Jeszcze raz', () => { showOverlay(); setPace(0); }), button('Od początku', restart)));
 
   let finished = false;
   const showEnd = (): void => {
@@ -143,7 +191,6 @@ export async function openPlayer(
     const box = el('div', 'overlay', el('p', 'done', 'Koniec utworu'));
     if (game) {
       const { stars, points, bestStreak } = game.result();
-      const key = `${score.title}|${settings.hand}`;
       const record = settings.records?.[key] ?? 0;
       if (points > record) {
         settings.records = { ...settings.records, [key]: points };
@@ -152,34 +199,66 @@ export async function openPlayer(
       box.append(el('p', 'stars', '★'.repeat(stars), el('span', '', '★'.repeat(3 - stars))),
         el('p', '', `${points} punktów, najdłuższa seria ${bestStreak}. ${points > record ? (record ? `Nowy rekord! Poprzedni: ${record}.` : 'To Twój pierwszy rekord!') : `Rekord: ${record}.`}`));
     }
-    const hard = hardestMeasures(errors, steps, score.measureBeats);
+    remember();
+    const hard = hardest(settings.trouble?.[key] ?? {});
     box.append(el('div', 'row', button('Od początku', restart, 'primary'),
-      ...(hard ? [button(`Poćwicz trudne miejsce (takty ${hard[0] + 1}–${hard[1] + 1})`, () => startLoop(...hard))] : []),
+      ...(hard ? [button(`Poćwicz trudne miejsce (${bars('takt', ...hard)})`, () => startLoop(...hard))] : []),
       button('Menu', () => callbacks.exit())));
     showOverlay(box);
   };
 
-  const toggle = emulatorToggle('piano');
-  const stopTouch = playByTouch(stage, 'piano', (x, y) => view?.spotAt?.(x, y));
+  // Trudne takty z poprzednich dni: propozycja przed grą.
+  const before = hardest(settings.trouble?.[key] ?? {});
+  const suggestion = before && stepsInMeasures(steps, score.measureBeats, ...before) ? el('div', 'overlay',
+    el('p', 'done', `Ostatnio trudne: ${bars('takt', ...before)}`),
+    el('p', '', 'Zaczniemy wolno i przyspieszymy, gdy będzie wychodzić.'),
+    el('div', 'row', button('Poćwicz je najpierw', () => startLoop(...before), 'primary'), button('Graj całość', () => showOverlay()))) : undefined;
+
+  const toggle = emulatorToggle(instrument);
+  const stopTouch = playByTouch(stage, instrument, (x, y) => view?.spotAt?.(x, y));
   const bar = el('div', 'player-bar',
     toggle.root,
     button('Od początku', restart),
     loopButton,
-    button('Zmień widok', () => {
+    ...(instrument === 'piano' ? [button('Zmień widok', () => {
       if (!loading.hidden) return;
       settings.view = settings.view === 'falling' ? 'sheet' : 'falling';
       callbacks.changed();
       void show(settings.view);
-    }),
+    })] : []),
     button('Menu', () => callbacks.exit()));
   const root = el('div', 'player', stage, hud, cheers, bar, loading);
+  if (lyrics) root.append(lyrics.root);
   parent.append(root);
+  if (suggestion) showOverlay(suggestion);
+
+  // Mikrofon musi ruszyć od dotknięcia „Graj”, bo inaczej iPhone go nie włączy.
+  const help = el('p', 'player-help');
+  const showHelp = (problem?: string): void => { help.textContent = problem || (emulator.on ? '' : 'Nie słyszę? Dotknij ekranu.'); };
+  const mic = instrument === 'piano' ? undefined : listenTo(instrument, {
+    wanted: () => view && !overlay && !mode.state.finished ? [...mode.state.expectedKeys][0] : undefined,
+    heard: (midi) => { if (view && !overlay) { mode.noteOn(midi); mode.noteOff(midi); } },
+    onState: showHelp,
+  });
+  // Gitara dostaje gryf pod tabulaturą; klawisze i języczki są już narysowane w widoku.
+  const dock = instrument === 'guitar' ? createDock('guitar', (shown) => root.classList.toggle('docked', shown)) : undefined;
+  if (mic) {
+    root.classList.add('listening');
+    root.insertBefore(help, loading);
+    stage.addEventListener('pointerdown', () => { if (!emulator.on && view && !overlay) mode.pass(); });
+    mic.start();
+  }
+  if (dock) root.insertBefore(dock.root, loading);
 
   let stopped = false;
   const show = async (kind: ViewKind): Promise<void> => {
     view?.unmount();
     view = undefined;
     loading.hidden = false;
+    // Na pięciolinii słowa stoją pod nutami.
+    const strip = !!lyrics && !(instrument === 'piano' && kind === 'sheet');
+    if (lyrics) lyrics.root.hidden = !strip;
+    root.classList.toggle('with-lyrics', strip);
     // Dwie klatki, żeby napis zdążył się pokazać przed długim rysowaniem.
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     const next = await createView(kind);
@@ -216,6 +295,7 @@ export async function openPlayer(
       // Pod otwartym oknem utwór stoi.
       if (!overlay) mode.tick(dt);
       view.render(mode.state, dt);
+      lyrics?.show(mode.state.playheadBeat);
       if (mode.ended && !finished) showEnd();
     }
     frame = requestAnimationFrame(loop);
@@ -230,9 +310,12 @@ export async function openPlayer(
     releaseAll: () => mode.state.pressedKeys.clear(),
     stop: () => {
       stopped = true;
+      remember();
       cancelAnimationFrame(frame);
       toggle.stop();
       stopTouch();
+      mic?.stop();
+      dock?.stop();
       view?.unmount();
       root.remove();
     },

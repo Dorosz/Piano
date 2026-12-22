@@ -7,9 +7,10 @@ import { real } from './views/real';
 import { Library } from './library/library';
 import type { Score } from './score/types';
 import { Profiles, type Instrument } from './settings';
+import { builtInSong, catalog, isBuiltIn } from './songs';
 import { DebugPanel } from './ui/debug';
 import { createHome, type Page, type Tile } from './ui/home';
-import { openPeoplePage, openSettingsPage, openSongPage } from './ui/pages';
+import { openPeoplePage, openPracticePage, openSettingsPage, openSongPage } from './ui/pages';
 import { pianoPanel, type PianoStatus } from './ui/piano';
 import type { Player } from './ui/player';
 import type { Screen } from './ui/screen';
@@ -59,7 +60,8 @@ async function useSong(id: string): Promise<void> {
   profiles.active.settings.songId = id;
   changed();
 }
-const loadSong = async (id: string): Promise<Score> => parse(await library.xml(id), library.find(id)?.title ?? 'Utwór');
+const loadSong = async (id: string): Promise<Score> =>
+  isBuiltIn(id) ? builtInSong(id) : parse(await library.xml(id), library.find(id)?.title ?? 'Utwór');
 
 /** Wybiera plik z telefonu i dodaje go do listy. */
 async function addFile(): Promise<Score | undefined> {
@@ -122,8 +124,9 @@ function showMenu(): void {
   screen?.stop();
   screen = undefined;
   app.replaceChildren(createHome(profiles.active, {
-    songTitle: () => score?.title ?? '',
+    song: () => ({ title: score?.title ?? '', words: !!score?.words?.length }),
     start,
+    openPreview: openSongPreview,
     openTile: (tile) => (tile === 'recordings' ? openRecordings() : openTile(tile)),
     openSongs,
     openPage,
@@ -137,7 +140,7 @@ function openPage(page: Page): void {
   const { settings } = profiles.active;
   screen = page === 'people' ? openPeoplePage(profiles, profileChanged, showMenu)
     : page === 'settings' ? openSettingsPage(settings, piano, changed, showMenu)
-      : openSongPage(settings, { title: score?.title ?? '', start, changed, exit: showMenu });
+      : openSongPage(settings, { title: score?.title ?? '', words: !!score?.words?.length, chords: !!score?.chords?.length, start, changed, exit: showMenu });
   app.replaceChildren(screen.root);
   piano.refresh();
 }
@@ -151,6 +154,12 @@ async function openSongs(): Promise<void> {
     name: profiles.active.name,
     current: () => profiles.active.settings.songId,
     choose: async (id) => { await (id ? useSong(id) : useSample()); showMenu(); },
+    favorites: () => profiles.active.settings.favorites ?? [],
+    favorite: (id, on) => {
+      const { settings } = profiles.active;
+      settings.favorites = [...(settings.favorites ?? []).filter((f) => f !== id), ...(on ? [id] : [])];
+      changed();
+    },
     addFile: async () => (await addFile())?.title,
     save: keepSong,
     exit: showMenu,
@@ -164,17 +173,32 @@ async function keepSong(title: string, xml: string, from: string): Promise<boole
   return (await library.add(title, xml, { from, shared: true })).isNew;
 }
 
+async function openSongPreview(): Promise<void> {
+  if (screen || !score) return;
+  const { openPreview } = await import('./ui/preview');
+  if (screen) return;
+  screen = openPreview(score, profiles.active.settings, { start, exit: showMenu });
+  app.replaceChildren(screen.root);
+}
+
 async function start(): Promise<void> {
   if (!score || player) return;
   const { openPlayer } = await import('./ui/player');
   const opened = await openPlayer(document.body, score, profiles.active.settings, { exit: showMenu, changed });
   player = opened;
+  screen?.stop();
+  screen = undefined;
   app.replaceChildren();
 }
 
 async function openTile(tile: Exclude<Tile, 'recordings'>): Promise<void> {
   if (screen) return;
   const { settings } = profiles.active, { instrument } = settings;
+  if (tile === 'practice') {
+    screen = openPracticePage(instrument, (next) => { screen = undefined; return openTile(next as typeof tile); }, showMenu);
+    app.replaceChildren(screen.root);
+    return;
+  }
   const create = await loadTile(instrument, tile);
   // Drugie dotknięcie mogło otworzyć ekran, gdy moduł się wczytywał.
   if (screen) return;
@@ -192,7 +216,16 @@ async function loadTile(instrument: Instrument, tile: Exclude<Tile, 'recordings'
     const { openDuet } = await import('./duet/screen');
     return () => openDuet({
       name: profiles.active.name, instrument, hasPiano: () => status.names.length > 0, exit: showMenu,
-      pickSong: addFile, songs: () => library.list, loadSong, keep: keepSong,
+      pickSong: addFile, songs: () => library.list, builtIn: catalog, keep: keepSong,
+      // Wbudowaną pieśń ma każdy telefon, więc nie wysyłamy jej pliku do zapisania.
+      loadSong: async (id) => ({ ...await loadSong(id), ...(isBuiltIn(id) ? { xml: '' } : {}) }),
+    });
+  }
+  if (tile === 'memory') {
+    const { openMemory } = await import('./memory/screen');
+    return () => openMemory({
+      instrument, best: settings.memory ?? {}, save: (best) => { settings.memory = best; changed(); },
+      hasPiano: () => status.names.length > 0, send: (bytes) => midi.send(bytes), exit: showMenu,
     });
   }
   if (instrument === 'guitar') {

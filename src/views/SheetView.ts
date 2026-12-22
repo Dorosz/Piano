@@ -1,3 +1,4 @@
+import { polishChords } from './chordNames';
 import { LyricsEntry, OpenSheetMusicDisplay, type GraphicalNote, type MusicSheet, type Note } from 'opensheetmusicdisplay';
 import type { PracticeState } from '../practice/WaitMode';
 import { isPressed, noteName, staffHands } from '../score/loadScore';
@@ -52,7 +53,9 @@ export class SheetView implements View {
       drawPartAbbreviations: false,
       cursorsOptions: [{ type: 0, color: theme.sheet.cursor, alpha: 0.45, follow: false }],
     });
-    await this.osmd.load(lesson.score.xml);
+    // Jedna zwrotka, żeby pięciolinia nie malała. Wszystkie są w podglądzie.
+    await this.osmd.load(lesson.score.xml.replace(lesson.lyrics ? /<lyric[^>]*number="(?!1")[^"]*"[^]*?<\/lyric>/g : /<lyric[\s>][^]*?<\/lyric>/g, ''));
+    polishChords();
     this.hands = staffHands(this.osmd.Sheet);
     // Obok partii pianina plik może mieć np. głos wokalny. Zajmowałby miejsce, więc go chowamy.
     for (const instrument of this.osmd.Sheet.Instruments) {
