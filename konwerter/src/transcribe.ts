@@ -1,13 +1,12 @@
 import { noteFramesToTime, outputToNotesPoly } from '@spotify/basic-pitch';
 import weightsUrl from '@spotify/basic-pitch/model/group1-shard1of1.bin?inline';
 import modelJson from '@spotify/basic-pitch/model/model.json';
+import type { Heard } from '../../src/notation/types';
 import * as tf from '@tensorflow/tfjs';
 import { setWasmPaths } from '@tensorflow/tfjs-backend-wasm';
 import plainUrl from '@tensorflow/tfjs-backend-wasm/dist/tfjs-backend-wasm.wasm?inline';
 import simdUrl from '@tensorflow/tfjs-backend-wasm/dist/tfjs-backend-wasm-simd.wasm?inline';
 
-/** Dźwięk usłyszany w nagraniu. Czas w sekundach od początku wybranego fragmentu. */
-export interface Heard { id: string; time: number; duration: number; midi: number; loudness: number }
 export interface Activity { frames: number[][]; onsets: number[][] }
 
 export const SAMPLE_RATE = 22050;

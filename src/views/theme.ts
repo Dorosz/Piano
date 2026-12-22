@@ -41,6 +41,13 @@ export const theme = {
     rise: 34,
   },
 
+  /** Zabawa w punkty: kolor iskier i ich mnożnik na poziomach 1–4. */
+  game: {
+    sparkColors: ['#BFF6EF', '#8EFBF7', '#FFE08A', '#FF9FE5'],
+    sparkBoost: [1, 1.5, 2, 2.6],
+    waveMs: 650,
+  },
+
   keyboard: {
     heightRatio: 0.26,
     whiteTop: '#434B49', whiteBottom: '#87918E', whiteGap: '#0B0D0C',
@@ -52,11 +59,14 @@ export const theme = {
     wrong: '#EF4444', wrongMs: 250,
   },
 
-  guitar: {
+  drawing: {
     wood: '#8A5A2B', woodEdge: '#4F3216', neck: '#2B1D14', hole: '#0B0D0C', nut: '#E9E2D0', fret: '#9AA3A0',
     string: '#C9CFCB', active: '#68C9C2', good: '#34D07F', warn: '#F2B84B', bad: '#EF4444',
-    text: '#E6EFEC', muted: '#6F7F7A', skin: '#D9A77F', cloth: '#2F6F6A', trousers: '#33414F',
+    text: '#E6EFEC', muted: '#6F7F7A', skin: '#D9A77F', cloth: '#2F6F6A', trousers: '#33414F', whiteKey: '#E3E8E5', blackKey: '#14191A',
   },
+
+  /** Tabulatura gitary i języczki kalimby we wspólnym graniu. */
+  lanes: { guitarBeats: 6, line: '#4A5552', guide: '#141716', label: '#04211E' },
 
   sheet: { background: '#F7F6F2', done: '#16A34A', cursor: '#2BB5AD' },
 };

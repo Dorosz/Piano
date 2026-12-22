@@ -1,12 +1,12 @@
 import './style.css';
 import { createMidiInput } from './midi/MidiInput';
 import type { Score } from './score/types';
-import { Profiles } from './settings';
+import { Profiles, type Instrument } from './settings';
 import { DebugPanel } from './ui/debug';
-import type { Screen } from './guitar/screen';
-import { createMenu, type GuitarTile } from './ui/menu';
+import { createMenu, type Tile } from './ui/menu';
 import { pianoPanel, type PianoStatus } from './ui/piano';
 import type { Player } from './ui/player';
+import type { Screen } from './ui/screen';
 
 const SAMPLE = 'songs/oda-do-radosci.musicxml';
 
@@ -18,7 +18,8 @@ const status: PianoStatus = { names: [], pressed: new Set() };
 const piano = pianoPanel(midi, status);
 let score: Score | undefined;
 let player: Player | undefined;
-let guitar: Screen | undefined;
+/** Każdy ekran poza menu i utworem. */
+let screen: Screen | undefined;
 
 const changed = (): void => {
   profiles.save();
@@ -70,8 +71,8 @@ async function profileChanged(): Promise<void> {
 function showMenu(): void {
   player?.stop();
   player = undefined;
-  guitar?.stop();
-  guitar = undefined;
+  screen?.stop();
+  screen = undefined;
   app.replaceChildren(createMenu(profiles, {
     profileChanged,
     songTitle: () => score?.title ?? '',
@@ -79,7 +80,8 @@ function showMenu(): void {
     useSample,
     pickFile: loadOwnFile,
     start,
-    openGuitar,
+    openTile,
+    openRecordings,
     instrumentChanged: () => { changed(); showMenu(); },
     changed,
   }, piano.root));
@@ -94,19 +96,75 @@ async function start(): Promise<void> {
   app.replaceChildren();
 }
 
-async function openGuitar(tile: GuitarTile): Promise<void> {
-  if (guitar) return;
-  const { openCards, openTuner, openMicTest } = await import('./guitar');
+async function openTile(tile: Tile): Promise<void> {
+  if (screen) return;
+  const { settings } = profiles.active, { instrument } = settings;
+  const create = await loadTile(instrument, tile);
   // Drugie dotknięcie mogło otworzyć ekran, gdy moduł się wczytywał.
-  if (guitar) return;
+  if (screen) return;
+  screen = create();
+  app.replaceChildren(screen.root);
+}
+
+/** Każdy instrument ładuje się dopiero przy pierwszym otwarciu. */
+async function loadTile(instrument: Instrument, tile: Tile): Promise<() => Screen> {
   const { settings } = profiles.active;
-  guitar = tile === 'tuner' ? openTuner(showMenu) : tile === 'mic' ? openMicTest(showMenu)
-    : openCards(settings.guitarCards ?? [], (done) => { settings.guitarCards = done; changed(); }, showMenu);
-  app.replaceChildren(guitar.root);
+  const saveTimes = (times: Record<string, number>): void => { settings.times = times; changed(); };
+  const saveCards = (key: 'pianoCards' | 'guitarCards' | 'kalimbaCards') => (done: number[]): void => { settings[key] = done; changed(); };
+  const times = settings.times ?? {};
+  if (tile === 'duet') {
+    const { openDuet } = await import('./duet/screen');
+    return () => openDuet({
+      name: profiles.active.name, instrument, hasPiano: () => status.names.length > 0, exit: showMenu,
+      async pickSong() {
+        const file = await (await import('./score/pickFile')).pickFile();
+        return file && parse(file.data, file.name);
+      },
+    });
+  }
+  if (instrument === 'guitar') {
+    const g = await import('./guitar');
+    if (tile === 'tuner') return () => g.openGuitarTuner(showMenu);
+    if (tile === 'mic') return () => g.openMicTest(showMenu);
+    if (tile === 'warmup') return () => g.openGuitarWarmup(times, saveTimes, showMenu);
+    return () => g.openCards(settings.guitarCards ?? [], saveCards('guitarCards'), showMenu);
+  }
+  if (instrument === 'kalimba') {
+    const k = await import('./kalimba');
+    if (tile === 'tuner') return () => k.openKalimbaTuner(showMenu);
+    if (tile === 'warmup' || tile === 'songs') return () => k.openKalimbaTraining(tile, times, saveTimes, showMenu);
+    return () => k.openKalimbaCards(settings.kalimbaCards ?? [], saveCards('kalimbaCards'), showMenu);
+  }
+  if (tile === 'warmup') {
+    const { openPianoWarmup } = await import('./piano/warmup');
+    return () => openPianoWarmup(times, saveTimes, showMenu);
+  }
+  const { openPianoCards } = await import('./piano/cards');
+  return () => openPianoCards(settings.pianoCards ?? [], saveCards('pianoCards'), showMenu);
+}
+
+async function openRecordings(): Promise<void> {
+  if (screen) return;
+  const { openRecorder } = await import('./recorder/screen');
+  if (screen) return;
+  screen = openRecorder({
+    profile: profiles.active,
+    midi,
+    hasPiano: () => status.names.length > 0,
+    practice: async (title, xml) => {
+      score = await parse(xml, title);
+      profiles.active.settings.song = { fileName: title, xml };
+      profiles.saveSong();
+      changed();
+      showMenu();
+    },
+    exit: showMenu,
+  });
+  app.replaceChildren(screen.root);
 }
 
 // Przycisk „wstecz” na Androidzie. Zwraca false, gdy nie ma dokąd wrócić.
-Object.assign(window, { goBack: (): boolean => { if (!player && !guitar) return false; showMenu(); return true; } });
+Object.assign(window, { goBack: (): boolean => { if (!player && !screen) return false; showMenu(); return true; } });
 
 document.body.append(debug.root);
 debug.setVisible(profiles.active.settings.debug);
@@ -115,17 +173,21 @@ midi.onNoteOn((n, velocity) => {
   status.pressed.add(n);
   debug.add(`on  ${n}  siła ${velocity}`);
   if (player) player.noteOn(n);
+  else if (screen) screen.noteOn?.(n, velocity);
   else piano.refresh();
 });
 midi.onNoteOff((n) => {
   status.pressed.delete(n);
   debug.add(`off ${n}`);
   if (player) player.noteOff(n);
+  else if (screen) screen.noteOff?.(n);
   else piano.refresh();
 });
+midi.onPedal((value) => screen?.pedal?.(value));
 const releaseAll = (): void => {
   status.pressed.clear();
   player?.releaseAll();
+  screen?.releaseAll?.();
   if (!player) piano.refresh();
 };
 midi.onDevicesChanged((names) => {

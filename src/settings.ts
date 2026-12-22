@@ -1,19 +1,28 @@
+import { Recordings } from './recorder/recording';
 import type { HandChoice } from './score/types';
 
 export type ViewKind = 'falling' | 'sheet';
 
-export type Instrument = 'piano' | 'guitar';
+export type Instrument = 'piano' | 'guitar' | 'kalimba';
 
 export interface Settings {
   instrument: Instrument;
-  /** Ukończone karty „Poznaj gitarę”. */
+  /** Ukończone karty „Poznaj…”. */
+  pianoCards?: number[];
   guitarCards?: number[];
+  kalimbaCards?: number[];
+  /** Najlepsze czasy rozgrzewek i melodii w sekundach. */
+  times?: Record<string, number>;
   view: ViewKind;
   hand: HandChoice;
   /** Procent tempa z pliku. */
   tempo: 50 | 75 | 100;
   /** Litery przy nutach. */
   noteNames: boolean;
+  /** Zabawa: punkty, serie i mocniejsze efekty. */
+  game: boolean;
+  /** Najlepsze wyniki: „tytuł|ręka” → punkty. */
+  records?: Record<string, number>;
   debug: boolean;
   /** Ostatnio wczytany własny plik jako MusicXML. */
   song?: { fileName: string; xml: string };
@@ -22,7 +31,7 @@ export interface Settings {
 export interface Profile { id: string; name: string; settings: Settings }
 
 const KEY = 'pianotrainer';
-const DEFAULTS: Settings = { instrument: 'piano', view: 'falling', hand: 'R', tempo: 75, noteNames: false, debug: false };
+const DEFAULTS: Settings = { instrument: 'piano', view: 'falling', hand: 'R', tempo: 75, noteNames: false, game: false, debug: false };
 
 const songKey = (id: string): string => `${KEY}.utwor.${id}`;
 
@@ -83,6 +92,7 @@ export class Profiles {
     const index = this.list.indexOf(this.active);
     this.list.splice(index, 1);
     write(songKey(this.active.id), undefined);
+    Recordings.removeAll(this.active.id);
     this.active = this.list[Math.max(0, index - 1)];
     this.save();
   }

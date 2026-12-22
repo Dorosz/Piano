@@ -3,11 +3,12 @@ import {
   IXmlElement, MusicPartManagerIterator, MusicSheetReader, TieTypes,
   type MusicSheet, type Note, type Tie,
 } from 'opensheetmusicdisplay';
-import type { Hand, HandChoice, NoteEvent, Score, Step } from './types';
+import { SAME_TIME } from './steps';
+import type { Hand, NoteEvent, Score } from './types';
+
+export { buildSteps } from './steps';
 
 const DEFAULT_BPM = 80;
-/** Nuty bliższe niż tyle ćwierćnut uznajemy za jednoczesne (błędy zaokrągleń trioli). */
-const SAME_TIME = 1e-3;
 
 /** Czyta .musicxml, .xml i .mxl. Rzuca Error z komunikatem dla użytkownika. */
 export function loadScore(data: Uint8Array | string, fileName = 'Utwór'): Score {
@@ -45,18 +46,6 @@ export function staffHands(sheet: MusicSheet): Map<number, Hand> {
   const piano = sheet.Instruments.find((i) => i.Staves.length >= 2);
   const staves = piano ? piano.Staves : sheet.Instruments.flatMap((i) => i.Staves);
   return new Map(staves.map((s, i) => [s.idInMusicSheet, i === 0 ? 'R' : 'L']));
-}
-
-/** Kroki wymagane dla wybranej ręki. */
-export function buildSteps(score: Score, hand: HandChoice): Step[] {
-  const steps: Step[] = [];
-  for (const note of score.notes) {
-    if (hand !== 'both' && note.hand !== hand) continue;
-    const last = steps[steps.length - 1];
-    if (last && note.startBeat - last.beat < SAME_TIME) last.notes.push(note);
-    else steps.push({ index: steps.length, beat: note.startBeat, notes: [note] });
-  }
-  return steps;
 }
 
 function readNotes(sheet: MusicSheet): { notes: NoteEvent[]; measureBeats: number[] } {

@@ -1,10 +1,10 @@
 import { PitchListener, WINDOW, type Pluck, type Reading } from './PitchListener';
-import { midiToFreq } from './strings';
-import { pluckedString } from './synth';
 
 export interface MicEvents {
   onReading?(reading: Reading, now: number): void;
   onPluck?(pluck: Pluck): void;
+  /** Surowe próbki dla ekranów, które rozpoznają dźwięki po swojemu. */
+  onSamples?(samples: Float32Array, sampleRate: number, now: number): void;
   /** Tekst dla użytkownika, gdy mikrofon nie działa; undefined, gdy już działa. */
   onState(problem?: string): void;
 }
@@ -20,8 +20,9 @@ export class Microphone {
   /** Rośnie przy każdym włączeniu i wyłączeniu: spóźniona zgoda nie włączy mikrofonu po wyjściu z ekranu. */
   private turn = 0;
   private mutedUntil = 0;
+  private playing?: AudioBufferSourceNode;
 
-  constructor(private readonly events: MicEvents) {}
+  constructor(private readonly events: MicEvents, private readonly maxFreq?: number) {}
 
   start(): void {
     this.wanted = true;
@@ -36,18 +37,26 @@ export class Microphone {
   }
 
   /** Gra wzorzec. Na ten czas nie słuchamy, żeby aplikacja nie słyszała samej siebie. */
-  playNote(midi: number): void {
+  play(render: (sampleRate: number) => Float32Array<ArrayBuffer>): void {
     const ctx = this.context;
     if (!ctx) return;
-    const seconds = 1.8;
-    const samples = pluckedString(midiToFreq(midi), ctx.sampleRate, seconds);
+    this.silence();
+    const samples = render(ctx.sampleRate);
     const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
     buffer.copyToChannel(samples, 0);
     const node = ctx.createBufferSource();
     node.buffer = buffer;
     node.connect(ctx.destination);
     node.start();
-    this.mutedUntil = performance.now() + seconds * 1000 + 250;
+    this.playing = node;
+    this.mutedUntil = performance.now() + (samples.length / ctx.sampleRate) * 1000 + 250;
+  }
+
+  /** Przerywa wzorzec i od razu znowu słucha. */
+  silence(): void {
+    this.playing?.stop();
+    this.playing = undefined;
+    this.mutedUntil = 0;
   }
 
   private readonly onVisibility = (): void => {
@@ -65,7 +74,7 @@ export class Microphone {
       this.context = context;
       void context.resume();
       const stream = await navigator.mediaDevices.getUserMedia({
-        // Te filtry są zrobione pod mowę i niszczą dźwięk gitary.
+        // Te filtry są zrobione pod mowę i niszczą dźwięk instrumentów.
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
       });
       if (turn !== this.turn) {
@@ -103,7 +112,7 @@ export class Microphone {
     context.createMediaStreamSource(stream).connect(analyser);
     // Safari liczy tylko węzły połączone z wyjściem.
     analyser.connect(mute).connect(context.destination);
-    const listener = new PitchListener(context.sampleRate);
+    const listener = new PitchListener(context.sampleRate, this.maxFreq);
     const samples = new Float32Array(WINDOW);
     let last = 0;
     const tick = (now: number): void => {
@@ -112,6 +121,7 @@ export class Microphone {
       last = now;
       if (now < this.mutedUntil) { listener.reset(); return; }
       analyser.getFloatTimeDomainData(samples);
+      this.events.onSamples?.(samples, context.sampleRate, now);
       const { reading, pluck } = listener.process(samples, now);
       this.events.onReading?.(reading, now);
       if (pluck) this.events.onPluck?.(pluck);
@@ -126,5 +136,6 @@ export class Microphone {
     void this.context?.close();
     this.stream = undefined;
     this.context = undefined;
+    this.playing = undefined;
   }
 }

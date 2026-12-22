@@ -1,20 +1,8 @@
+import { svg, text } from '../ui/drawing';
 import { theme } from '../views/theme';
 import { STRINGS } from './strings';
 
-const C = theme.guitar;
-const NS = 'http://www.w3.org/2000/svg';
-
-/** Rysunek SVG z tekstu. Treść pochodzi wyłącznie z tego pliku. */
-function svg(width: number, height: number, label: string, body: string): SVGSVGElement {
-  const node = document.createElementNS(NS, 'svg');
-  node.setAttribute('viewBox', `0 0 ${width} ${height}`);
-  node.setAttribute('role', 'img');
-  node.setAttribute('aria-label', label);
-  node.innerHTML = body;
-  return node;
-}
-const text = (x: number, y: number, s: string, size = 15, extra = ''): string =>
-  `<text x="${x}" y="${y}" fill="${C.text}" font-size="${size}" text-anchor="middle" ${extra}>${s}</text>`;
+const C = theme.drawing;
 /** Grubość struny: 6 najgrubsza. */
 const thick = (no: number): number => 1 + no * 0.45;
 
@@ -96,25 +84,6 @@ export function tabDrawing(notes: Dot[], done: number): SVGSVGElement {
       return `<circle cx="${x}" cy="${y(n.string)}" r="13" fill="${i < done ? C.good : i === done ? C.active : C.hole}" stroke="${C.muted}"/>
         <text x="${x}" y="${y(n.string) + 6}" fill="${i <= done ? C.hole : C.text}" font-size="17" font-weight="700" text-anchor="middle">${n.fret}</text>`;
     }).join('')}`);
-}
-
-/** Dłoń z podpisanymi palcami; `left` to odbicie z numerami 1–4. */
-export function handDrawing(left: boolean): SVGSVGElement {
-  // Prawa dłoń od grzbietu, palcami w górę: kciuk po lewej. Lewa jest jej odbiciem.
-  const fingers: [number, number, number, string][] = [[96, 34, 96, '1'], [126, 20, 110, '2'], [156, 32, 98, '3'], [186, 60, 70, '4']];
-  const right = ['i', 'm', 'a', ''];
-  const mx = (x: number): number => left ? 280 - x : x;
-  return svg(280, 220, left ? 'Lewa dłoń' : 'Prawa dłoń', `
-    <g fill="${C.skin}">
-      <rect x="${left ? 280 - 206 : 82}" y="112" width="124" height="92" rx="30"/>
-      ${fingers.map(([x, top, h]) => `<rect x="${mx(x) - 12}" y="${top}" width="24" height="${h + 30}" rx="12"/>`).join('')}
-      <rect x="${mx(62) - 13}" y="92" width="26" height="92" rx="13" transform="rotate(${left ? 38 : -38} ${mx(62)} 150)"/>
-    </g>
-    ${fingers.map(([x, top, , n], i) => {
-      const s = left ? n : right[i];
-      return s ? `<circle cx="${mx(x)}" cy="${top + 14}" r="11" fill="${C.active}"/><text x="${mx(x)}" y="${top + 19}" fill="${C.hole}" font-size="15" font-weight="700" text-anchor="middle">${s}</text>` : '';
-    }).join('')}
-    ${left ? '' : `<circle cx="34" cy="112" r="11" fill="${C.active}"/><text x="34" y="117" fill="${C.hole}" font-size="15" font-weight="700" text-anchor="middle">p</text>`}`);
 }
 
 /** Postawa: schematyczna postać z gitarą na lewym udzie i stopą na podnóżku. Patrzymy od przodu. */

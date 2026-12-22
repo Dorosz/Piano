@@ -1,8 +1,9 @@
 import { button, el } from '../ui/dom';
+import { screenFrame, type Screen } from '../ui/screen';
 import { fretboardDrawing } from './drawings';
-import { Microphone } from './Microphone';
-import { guitarScreen, type Screen } from './screen';
-import { centsFrom, matchNote, midiName, STRINGS } from './strings';
+import { Microphone } from '../mic/Microphone';
+import { centsFrom, matchNote, midiName } from '../mic/pitch';
+import { STRINGS } from './strings';
 
 const FRETS = 5;
 /** 30 dźwięków: progi 0–4 na każdej strunie. */
@@ -12,7 +13,7 @@ interface Result { ok: boolean; heard: string; delayMs: number }
 
 /** Etap G0 planu: czy ten telefon dobrze słyszy tę gitarę. */
 export function openMicTest(exit: () => void): Screen {
-  const frame = guitarScreen('Test mikrofonu', exit);
+  const frame = screenFrame('Test mikrofonu', exit);
   const results: Result[] = [];
   const drawing = el('div', 'drawing');
   const command = el('p', 'command', 'Włączam mikrofon…');

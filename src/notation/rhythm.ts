@@ -1,4 +1,4 @@
-import type { Heard } from './transcribe';
+import type { Heard } from './types';
 
 const FPS = 100;
 
@@ -20,14 +20,42 @@ function onsetCurve(notes: Heard[]): Float32Array {
   return curve.map((v) => v / spread);
 }
 
+/** Odstępy między kolejnymi uderzeniami; dźwięki jednego akordu liczą się razem. */
+function onsetGaps(notes: Heard[]): number[] {
+  const gaps: number[] = [];
+  let last = notes[0].time;
+  for (const n of notes) {
+    if (n.time - last < 0.06) continue;
+    if (n.time - last < 1.5) gaps.push(n.time - last);
+    last = n.time;
+  }
+  return gaps;
+}
+
+/**
+ * Na ile odstępy są wielokrotnością szesnastki, 0–1. Przy równych ósemkach odrzuca uderzenie co trzy nuty,
+ * które inaczej jest tak samo dobre jak co dwie albo cztery.
+ */
+function binaryFit(gaps: number[], period: number): number {
+  if (!gaps.length) return 1;
+  let sum = 0;
+  for (const gap of gaps) {
+    const slots = (gap / period) * 4;
+    sum += Math.exp(-(((slots - Math.max(1, Math.round(slots))) / 0.25) ** 2));
+  }
+  return 0.05 + sum / gaps.length;
+}
+
 /** Najlepszy odstęp między uderzeniami; najchętniej ok. 80 na minutę. */
-function findPeriod(curve: Float32Array): number {
+function findPeriod(curve: Float32Array, notes: Heard[]): number {
+  const gaps = onsetGaps(notes);
   let best = 0.75, bestScore = -Infinity;
   for (let lag = Math.round(0.36 * FPS); lag <= 1.3 * FPS; lag++) {
     let sum = 0;
     for (let i = lag; i < curve.length; i++) sum += curve[i] * curve[i - lag];
     const score = (sum / (curve.length - lag || 1)) * Math.exp(-0.5 * (Math.log2(lag / FPS / 0.75) / 0.6) ** 2);
-    if (score > bestScore) { bestScore = score; best = lag / FPS; }
+    const fitted = score * binaryFit(gaps, lag / FPS);
+    if (fitted > bestScore) { bestScore = fitted; best = lag / FPS; }
   }
   return best;
 }
@@ -35,7 +63,7 @@ function findPeriod(curve: Float32Array): number {
 /** @param speed 1 = tempo wykryte, 2 = dwa razy więcej uderzeń, 0.5 = dwa razy mniej */
 export function findBeats(notes: Heard[], speed = 1): Beats {
   const curve = onsetCurve(notes);
-  const period = findPeriod(curve) / speed;
+  const period = findPeriod(curve, notes) / speed;
   // Programowanie dynamiczne: uderzenia mają trafiać w nuty i trzymać równy odstęp.
   const step = period * FPS;
   const score = new Float32Array(curve.length);

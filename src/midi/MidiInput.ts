@@ -4,6 +4,8 @@ export interface MidiInput {
   start(): Promise<void>;
   onNoteOn(cb: (midi: number, velocity: number) => void): void;
   onNoteOff(cb: (midi: number) => void): void;
+  /** Prawy pedał: 0 puszczony, 127 wciśnięty; FP-30X przysyła też wartości pośrednie. */
+  onPedal(cb: (value: number) => void): void;
   onDevicesChanged(cb: (names: string[]) => void): void;
   send(bytes: number[]): Promise<void>;
   /** Tylko w telefonie. */
@@ -14,6 +16,7 @@ export interface MidiInput {
 export abstract class BaseMidiInput implements MidiInput {
   private noteOn: ((midi: number, velocity: number) => void)[] = [];
   private noteOff: ((midi: number) => void)[] = [];
+  private pedal: ((value: number) => void)[] = [];
   private devices: ((names: string[]) => void)[] = [];
 
   abstract start(): Promise<void>;
@@ -21,6 +24,7 @@ export abstract class BaseMidiInput implements MidiInput {
 
   onNoteOn(cb: (midi: number, velocity: number) => void): void { this.noteOn.push(cb); }
   onNoteOff(cb: (midi: number) => void): void { this.noteOff.push(cb); }
+  onPedal(cb: (value: number) => void): void { this.pedal.push(cb); }
   onDevicesChanged(cb: (names: string[]) => void): void { this.devices.push(cb); }
 
   protected emitDevices(names: string[]): void {
@@ -34,6 +38,8 @@ export abstract class BaseMidiInput implements MidiInput {
     } else if (kind === 0x80 || kind === 0x90) {
       // Note on z siłą 0 oznacza note off.
       for (const cb of this.noteOff) cb(data1);
+    } else if (kind === 0xb0 && data1 === 64) {
+      for (const cb of this.pedal) cb(data2);
     }
   }
 }

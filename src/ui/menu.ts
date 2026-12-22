@@ -1,7 +1,7 @@
 import type { Profiles, Settings } from '../settings';
 import { button, el } from './dom';
 
-export type GuitarTile = 'cards' | 'tuner' | 'mic';
+export type Tile = 'cards' | 'warmup' | 'tuner' | 'mic' | 'songs' | 'duet';
 
 export interface MenuActions {
   profileChanged(): Promise<void>;
@@ -10,7 +10,9 @@ export interface MenuActions {
   useSample(): Promise<void>;
   pickFile(): Promise<void>;
   start(): Promise<void>;
-  openGuitar(tile: GuitarTile): Promise<void>;
+  /** Ekran wybranego instrumentu. */
+  openTile(tile: Tile): Promise<void>;
+  openRecordings(): Promise<void>;
   instrumentChanged(): void;
   changed(): void;
 }
@@ -24,6 +26,12 @@ function choice<T>(label: string, options: [T, string][], get: () => T, set: (va
   row.append(...buttons);
   refresh();
   return el('div', 'field', el('h2', '', label), row);
+}
+
+function toggle(label: string, get: () => boolean, set: (value: boolean) => void): HTMLElement {
+  const b = button(label, () => { set(!get()); b.setAttribute('aria-pressed', String(get())); });
+  b.setAttribute('aria-pressed', String(get()));
+  return b;
 }
 
 /** Wybór osoby. Imiona przewijają się w bok, więc może ich być dowolnie dużo. */
@@ -49,7 +57,7 @@ function profileBar(profiles: Profiles, changed: () => Promise<void>): HTMLEleme
     if (profile === active) requestAnimationFrame(() => b.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
   }
   const bar = el('div', 'profile-bar', names,
-    button('+ Dodaj osobę', () => {
+    button('+ Osoba', () => {
       const name = askName('Imię nowej osoby');
       if (name) apply(() => profiles.add(name));
     }),
@@ -59,19 +67,19 @@ function profileBar(profiles: Profiles, changed: () => Promise<void>): HTMLEleme
     }, 'quiet'));
   if (list.length > 1) {
     bar.append(button('Usuń', () => {
-      if (confirm(`Usunąć profil „${active.name}” razem z ustawieniami?`)) apply(() => profiles.removeActive());
+      if (confirm(`Usunąć profil „${active.name}” razem z ustawieniami i nagraniami?`)) apply(() => profiles.removeActive());
     }, 'quiet'));
   }
   return bar;
 }
 
-/** Nagłówek wspólny dla obu instrumentów: nazwa, wybór instrumentu i osoby. */
+/** Nagłówek wspólny dla wszystkich instrumentów: nazwa, wybór instrumentu i osoby. */
 function menuHeader(profiles: Profiles, actions: MenuActions): HTMLElement {
   const { settings } = profiles.active;
   const pick = el('div', 'segmented instrument');
   pick.setAttribute('role', 'group');
   pick.setAttribute('aria-label', 'Instrument');
-  for (const [value, label] of [['piano', 'Pianino'], ['guitar', 'Gitara']] as const) {
+  for (const [value, label] of [['piano', 'Pianino'], ['guitar', 'Gitara'], ['kalimba', 'Kalimba']] as const) {
     const b = button(label, () => {
       if (settings.instrument === value) return;
       settings.instrument = value;
@@ -84,26 +92,37 @@ function menuHeader(profiles: Profiles, actions: MenuActions): HTMLElement {
 }
 
 export function createMenu(profiles: Profiles, actions: MenuActions, piano: HTMLElement): HTMLElement {
-  return profiles.active.settings.instrument === 'guitar' ? guitarMenu(profiles, actions) : pianoMenu(profiles, actions, piano);
+  return profiles.active.settings.instrument === 'piano' ? pianoMenu(profiles, actions, piano) : micMenu(profiles, actions);
 }
 
-function guitarMenu(profiles: Profiles, actions: MenuActions): HTMLElement {
+/** Menu instrumentów, których słucha mikrofon. */
+function micMenu(profiles: Profiles, actions: MenuActions): HTMLElement {
+  const { settings } = profiles.active;
   const message = el('p', 'hint');
-  const cards = profiles.active.settings.guitarCards?.length ?? 0;
-  const tile = (name: GuitarTile, title: string, text: string): HTMLElement => {
+  const tile = (name: Tile, title: string, text: string): HTMLElement => {
     const b = button('', () => {
       message.textContent = '';
-      actions.openGuitar(name).catch((e: unknown) => { message.textContent = e instanceof Error ? e.message : String(e); });
+      actions.openTile(name).catch((e: unknown) => { message.textContent = e instanceof Error ? e.message : String(e); });
     }, 'tile');
     b.append(el('strong', '', title), el('span', '', text));
     return b;
   };
-  return el('div', 'menu', el('div', 'menu-grid', menuHeader(profiles, actions),
-    el('div', 'tiles',
-      tile('cards', 'Poznaj gitarę', `Budowa, struny, trzymanie i pierwsze dźwięki. ${cards ? `Ukończone karty: ${cards} z 8` : 'Ok. 5 minut'}`),
-      tile('tuner', 'Nastrój', 'Stroik pokaże, którym kluczem kręcić i w którą stronę.'),
-      tile('mic', 'Test mikrofonu', '30 dźwięków: sprawdź, jak dobrze ten telefon słyszy gitarę.')),
-    el('p', 'muted wide', 'Lekcje i utwory na gitarę powstaną po teście mikrofonu. Dźwięk jest analizowany w telefonie: niczego nie nagrywamy ani nie wysyłamy.'),
+  const progress = (done: number[] | undefined, all: number): string => done?.length ? `Ukończone karty: ${done.length} z ${all}` : 'Ok. 5 minut';
+  const guitar = settings.instrument === 'guitar';
+  const tiles = guitar ? [
+    tile('cards', 'Poznaj gitarę', `Budowa, struny, trzymanie i pierwsze dźwięki. ${progress(settings.guitarCards, 8)}`),
+    tile('warmup', 'Rozgrzewka', 'Pięć krótkich ćwiczeń na obie ręce.'),
+    tile('tuner', 'Nastrój', 'Stroik pokaże, którym kluczem kręcić i w którą stronę.'),
+    tile('mic', 'Test mikrofonu', '30 dźwięków: jak dobrze ten telefon słyszy gitarę.'),
+  ] : [
+    tile('cards', 'Poznaj kalimbę', `Co to za instrument, jak trzymać i grać. ${progress(settings.kalimbaCards, 10)}`),
+    tile('warmup', 'Rozgrzewka', 'Krótkie ćwiczenia na oba kciuki.'),
+    tile('songs', 'Melodie', 'Znane melodie, dźwięk po dźwięku, z cyframi.'),
+    tile('tuner', 'Nastrój', 'Stroik na 17 języczków, od C do E.'),
+  ];
+  tiles.push(tile('duet', 'Wspólne granie', 'Dwa telefony, dwa instrumenty, jeden utwór.'));
+  return el('div', 'menu', el('div', 'menu-grid', menuHeader(profiles, actions), el('div', 'tiles', ...tiles),
+    el('p', 'muted wide', `${guitar ? 'Lekcje i utwory na gitarę powstaną po teście mikrofonu. ' : ''}Dźwięk jest analizowany w telefonie: niczego nie nagrywamy ani nie wysyłamy.`),
     message));
 }
 
@@ -113,6 +132,7 @@ function pianoMenu(profiles: Profiles, actions: MenuActions, piano: HTMLElement)
   const title = el('p', 'song-title');
   const sample = button('Przykładowy', () => run(actions.useSample));
   const own = button('Wczytaj plik…', () => run(actions.pickFile));
+  const recordings = button('Moje nagrania', () => run(actions.openRecordings));
   const refreshSong = (): void => {
     title.textContent = actions.songTitle();
     sample.setAttribute('aria-pressed', String(!actions.isOwnSong()));
@@ -142,9 +162,12 @@ function pianoMenu(profiles: Profiles, actions: MenuActions, piano: HTMLElement)
   debug.setAttribute('aria-pressed', String(settings.debug));
 
   const right = el('div', 'panel', piano,
-    choice('Litery przy nutach', [[false, 'Wyłączone'], [true, 'Włączone']], () => settings.noteNames, set('noteNames')),
+    el('div', 'segmented learn', button('Poznaj pianino', () => run(() => actions.openTile('cards'))), button('Rozgrzewka', () => run(() => actions.openTile('warmup'))), recordings),
+    el('div', 'segmented',
+      toggle('Litery przy nutach', () => settings.noteNames, set('noteNames')),
+      toggle('Punkty i serie', () => settings.game, set('game'))),
     message,
-    el('div', 'row end', debug, button('Graj', () => run(actions.start), 'primary')));
+    el('div', 'row end', debug, button('Wspólne granie', () => run(() => actions.openTile('duet'))), button('Graj', () => run(actions.start), 'primary')));
   return el('div', 'menu', el('div', 'menu-grid',
     menuHeader(profiles, actions), left, right));
 }

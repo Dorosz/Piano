@@ -2,7 +2,7 @@ name: iOS
 on:
   workflow_dispatch:
   pull_request:
-    paths: &paths ['src/**', 'tests/**', 'public/**', 'ios/**', 'package*.json', 'index.html', '*.config.ts', '.github/workflows/ios.yml']
+    paths: &paths ['src/**', 'tests/**', 'public/**', 'ios/**', 'package*.json', 'index.html', '*.config.ts', '.github/scripts/**', '.github/workflows/ios.yml']
   push:
     branches: [main]
     paths: *paths
@@ -51,15 +51,17 @@ jobs:
           UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" build-sim/Build/Products/Debug-iphonesimulator/App.app
+          export SIMCTL_CHILD_TEST_JS="$(node .github/scripts/wspolne-granie.mjs script)"
           xcrun simctl launch --console-pty "$UDID" pl.dorosz.pianotrainer > app.log 2>&1 &
           for i in $(seq 1 60); do
             grep -q "PianoTrainer: MIDI" app.log && break
             sleep 2
           done
-          sleep 3
+          node .github/scripts/wspolne-granie.mjs && duet=ok || duet=blad
           xcrun simctl io "$UDID" screenshot ekran.png || true
           tail -n 60 app.log
           grep -q "PianoTrainer: MIDI gotowe" app.log
+          [ "$duet" = ok ]
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: symulator, path: "ekran.png\napp.log" }

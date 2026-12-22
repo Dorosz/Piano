@@ -1,4 +1,4 @@
-import type { Arrangement, Placed } from './arrange';
+import type { Arrangement, Placed } from '../../src/notation/arrange';
 
 const SLOT = 13;
 const ROW = 9;

@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest';
 import { loadScore } from '../../src/score/loadScore';
-import { arrange } from '../src/arrange';
-import { toMusicXml } from '../src/musicxml';
-import { findBeats } from '../src/rhythm';
-import type { Heard } from '../src/transcribe';
+import { arrange } from '../../src/notation/arrange';
+import { toMusicXml } from '../../src/notation/musicxml';
+import { findBeats } from '../../src/notation/rhythm';
+import type { Heard } from '../../src/notation/types';
 
 /** Zagrane „na żywo”: melodia ósemkami i bas co pół taktu, 90 uderzeń na minutę, lekko nierówno. */
 function played(): Heard[] {

@@ -2,7 +2,7 @@ name: Konwerter
 on:
   workflow_dispatch:
   pull_request:
-    paths: &paths ['konwerter/**', 'src/score/**', '.github/workflows/konwerter.yml']
+    paths: &paths ['konwerter/**', 'src/score/**', 'src/notation/**', '.github/workflows/konwerter.yml']
   push:
     branches: [main]
     paths: *paths

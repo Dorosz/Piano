@@ -1,16 +1,24 @@
 import './style.css';
-import { arrange, type Arrangement, type Level } from './arrange';
-import { toMusicXml } from './musicxml';
-import { findBeats, position, timeAt, type Beats } from './rhythm';
+import { arrange, type Arrangement, type Level } from '../../src/notation/arrange';
+import { toMusicXml } from '../../src/notation/musicxml';
+import { findBeats, position, timeAt, type Beats } from '../../src/notation/rhythm';
 import { Roll } from './roll';
+import { chordsView } from './chordsView';
+import { dropFiles, saveFile } from './file';
 import { decode, playRecording, playTones, stop } from './sound';
-import { listen, toNotes, type Activity, type Heard } from './transcribe';
+import { listen, toNotes, type Activity } from './transcribe';
+import type { Heard } from '../../src/notation/types';
 
 document.querySelector('#app')!.innerHTML = `
   <header>
     <h1>Nuty z nagrania</h1>
-    <p>Zamienia nagranie pianina na plik do ćwiczeń w aplikacji Doroszowe Melodie. Wszystko dzieje się na tym komputerze: nagranie nigdzie nie jest wysyłane.</p>
+    <p>Przygotowuje pliki do ćwiczeń w aplikacji Doroszowe Melodie. Wszystko dzieje się na tym komputerze: nagrania i teksty nigdzie nie są wysyłane.</p>
   </header>
+  <div class="tabs" role="tablist">
+    <button id="tabNotes" type="button" role="tab" aria-selected="true">Nuty z nagrania pianina</button>
+    <button id="tabChords" type="button" role="tab" aria-selected="false">Akordy i śpiewnik</button>
+  </div>
+  <section id="notesTab" role="tabpanel">
   <label id="drop" class="drop">
     <input id="file" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" />
     <strong>Wybierz nagranie albo upuść je tutaj</strong>
@@ -60,7 +68,9 @@ document.querySelector('#app')!.innerHTML = `
     <p class="hint"><i class="dot right"></i> prawa ręka <i class="dot left"></i> lewa ręka. Kliknij nutę, aby ją usunąć. Odtwarzanie zaczyna się od widocznego miejsca.</p>
     <div id="roll" class="roll" tabindex="0" aria-label="Podgląd nut"></div>
     <div class="row bar"><button id="save" type="button" class="main">Zapisz plik do ćwiczeń</button><span id="saved" role="status"></span></div>
-  </section>`;
+  </section>
+  </section>
+  <section id="chordsTab" role="tabpanel" hidden></section>`;
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const input = (id: string): HTMLInputElement => $<HTMLInputElement>(id);
@@ -193,12 +203,7 @@ function labels(): void {
 function save(): void {
   if (!result || !beats) return;
   const title = input('title').value.trim() || 'Utwór';
-  const name = `${title.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Utwor'}.musicxml`;
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([toMusicXml(result, title, beats.bpm)], { type: 'application/vnd.recordare.musicxml+xml' }));
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  const name = saveFile(title, toMusicXml(result, title, beats.bpm));
   $('saved').textContent = `Zapisano „${name}” w folderze Pobrane.`;
 }
 
@@ -223,11 +228,17 @@ $('undo').addEventListener('click', () => { removed.pop(); update(); });
 $('playNotes').addEventListener('click', () => play('playNotes'));
 $('playAudio').addEventListener('click', () => play('playAudio'));
 $('save').addEventListener('click', save);
-window.addEventListener('dragover', (e) => { e.preventDefault(); $('drop').classList.add('over'); });
-window.addEventListener('dragleave', () => $('drop').classList.remove('over'));
-window.addEventListener('drop', (e) => {
-  e.preventDefault();
-  $('drop').classList.remove('over');
-  const f = e.dataTransfer?.files[0];
-  if (f) void open(f);
-});
+dropFiles($('notesTab'), $('drop'), (f) => void open(f));
+
+const chords = chordsView($('chordsTab'));
+const tabs = [['tabNotes', 'notesTab'], ['tabChords', 'chordsTab']] as const;
+for (const [tab] of tabs) {
+  $(tab).addEventListener('click', () => {
+    stop();
+    chords.stop();
+    for (const [id, panel] of tabs) {
+      $(id).setAttribute('aria-selected', String(id === tab));
+      $(panel).hidden = id !== tab;
+    }
+  });
+}

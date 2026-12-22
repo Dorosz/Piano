@@ -5,6 +5,8 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   plugins: [viteSingleFile()],
   assetsInclude: ['**/*.bin', '**/*.wasm'],
+  // Zapis nut jest wspólny z aplikacją i leży poza tym folderem.
+  server: { fs: { allow: ['..'] } },
   build: { chunkSizeWarningLimit: 10000, assetsInlineLimit: () => true },
   test: { environment: 'jsdom', include: ['tests/**/*.test.ts'] },
 });
