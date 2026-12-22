@@ -1,6 +1,6 @@
 # Doroszowe Melodie – plan modułu gitary
 
-Status: **etapy G0–G2 mają gotowy kod** na iPhone'a i Androida; etapy G3–G5 czekają na wynik „Testu mikrofonu” z prawdziwą gitarą. Moduł uczy podstaw gry na zwykłej gitarze klasycznej: budowa instrumentu, strojenie, pierwsze dźwięki, melodie i akordy. Gitary nie da się podłączyć przez MIDI, więc aplikacja słucha jej mikrofonem telefonu.
+Status: **etapy G0–G5 mają gotowy kod** na iPhone'a i Androida. Rozpoznawanie sprawdzono tylko na sztucznych strunach, więc odbiór na prawdziwej gitarze czeka na użytkownika. Moduł uczy podstaw gry na zwykłej gitarze klasycznej: budowa instrumentu, strojenie, pierwsze dźwięki, melodie i akordy. Gitary nie da się podłączyć przez MIDI, więc aplikacja słucha jej mikrofonem telefonu.
 
 Dla kogo: dorosły i dzieci, którzy zaczynają od zera i nie zawsze czytają nuty.
 
@@ -164,8 +164,8 @@ Największe ryzyko, więc najpierw i bez ładnego interfejsu.
 
 ### Etap G3: struny świetlne i poziomy 1–4
 
-- [ ] `GuitarInput`, widok strun z efektami, podstrunnica, lekcje z pojedynczymi dźwiękami, gwiazdki, postęp w profilu osoby.
-- [ ] Poprawna oktawa w `loadScore`, z testem.
+- [x] `GuitarInput`, widok strun z efektami, podstrunnica, lekcje z pojedynczymi dźwiękami, gwiazdki, postęp w profilu osoby.
+- [x] Poprawna oktawa w `loadScore`, z testem.
 
 **Użytkownik sprawdza:** gra „Odę do radości” w całości; powtórzone nuty zaliczają się po jednym uderzeniu.
 
@@ -173,13 +173,21 @@ Największe ryzyko, więc najpierw i bez ładnego interfejsu.
 
 To pełnoprawna część modułu, nie dodatek. Od wyniku testu zależy tylko, czy oceniamy całe uderzenia, czy akordy struna po strunie.
 
-- [ ] Poziomy 5–7, diagramy akordów, sprawdzanie struna po strunie, potem całe uderzenie.
+- [x] Poziomy 5–7, diagramy akordów, sprawdzanie struna po strunie, potem całe uderzenie.
 
 **Użytkownik sprawdza:** po 10 uderzeń każdego z sześciu akordów i po 5 celowo błędnych. Całe uderzenia zostają, gdy trafnych ocen jest co najmniej 80%.
 
 ### Etap G5: nuty z tabulaturą i odbiór
 
-- [ ] Drugi widok, własne pliki, README.
+- [x] Drugi widok, własne pliki, README.
+
+Odstępstwa od planu:
+
+- Osobnego `GuitarInput` nie ma: dźwięki słucha `src/mic/listen.ts`, wspólny z kalimbą i fletem.
+- Lekcje są w **Ćwiczenia → Lekcje**, a nie w osobnym kafelku. Kolejność jest dowolna.
+- Podstrunnica z palcami jest w lekcjach. W utworze numery progów są na strunach.
+- Sam klucz z ósemką nie zmienia wysokości, bo MusicXML zapisuje wtedy już właściwy dźwięk. Przesuwa tylko `<transpose>`.
+- Przypomnienia o przerwie po 10 minutach nie ma.
 
 ## Kiedy moduł jest gotowy
 

@@ -31,7 +31,11 @@ export interface Settings {
   /** Słowa podczas grania; brak oznacza włączone. */
   lyrics?: boolean;
   /** Co gra gitara: melodię na tabulaturze czy akordy. */
-  guitarPart?: 'melody' | 'chords';
+  guitarPart?: 'melody' | 'chords' | 'strum';
+  /** Struny czy nuty z tabulaturą. */
+  guitarView?: ViewKind;
+  /** Gwiazdki za lekcje gitary. */
+  guitarStars?: Record<string, number>;
   /** Trudne takty w utworach, które ta osoba gra: klucz jak w `records`. */
   trouble?: Record<string, Record<number, number>>;
   /** Najdłuższa powtórzona melodia w memory: instrument i poziom. */

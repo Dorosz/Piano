@@ -60,18 +60,26 @@ export function headDrawing(active?: number, tuned: ReadonlySet<number> = new Se
 export interface Dot { string: number; fret: number; finger?: number }
 
 /** Początek gryfu. Struna 1 u góry; `dot` to miejsce docisku, próg 0 to struna pusta. */
-export function fretboardDrawing(options: { dot?: Dot; frets?: number; names?: boolean; lit?: ReadonlySet<number> } = {}): SVGSVGElement {
-  const { dot, frets = 4, names = true, lit = new Set() } = options;
+export function fretboardDrawing(options: {
+  dot?: Dot; frets?: number; names?: boolean; lit?: ReadonlySet<number>;
+  /** Cały chwyt; `muted` to struny, których się nie gra, a `now` ta, którą gra się teraz. */
+  dots?: Dot[]; muted?: number[]; now?: number;
+} = {}): SVGSVGElement {
+  const { dot, frets = 4, names = true, lit = new Set(), dots = dot ? [dot] : [], muted = [], now = dot?.string } = options;
   const left = 62, step = 82, width = left + frets * step + 12;
   const y = (no: number): number => 6 + no * 24;
-  const color = (no: number): string => lit.has(no) ? C.good : no === dot?.string ? C.active : C.string;
-  return svg(width, 186, dot ? `Struna ${dot.string}, próg ${dot.fret}` : 'Gryf', `
+  const color = (no: number): string => lit.has(no) ? C.good : no === now ? C.active : C.string;
+  return svg(width, 186, dots.length ? dots.map((d) => `Struna ${d.string}, próg ${d.fret}`).join('; ') : 'Gryf', `
     <rect x="${left}" y="18" width="${frets * step}" height="144" fill="${C.neck}"/><rect x="${left - 5}" y="16" width="7" height="148" fill="${C.nut}"/>
     ${Array.from({ length: frets }, (_, i) => `<line x1="${left + (i + 1) * step}" y1="18" x2="${left + (i + 1) * step}" y2="162" stroke="${C.fret}" stroke-width="3"/>${text(left + (i + 0.5) * step, 181, String(i + 1), 14)}`).join('')}
     ${STRINGS.map((s) => `<line x1="${left}" y1="${y(s.no)}" x2="${width - 12}" y2="${y(s.no)}" stroke="${color(s.no)}" stroke-width="${thick(s.no)}"/>
       ${names ? text(18, y(s.no) + 5, `${s.no} ${s.name}`, 14) : ''}`).join('')}
-    ${dot ? `<circle cx="${dot.fret ? left + (dot.fret - 0.35) * step : left - 20}" cy="${y(dot.string)}" r="11" fill="${dot.fret ? C.active : 'none'}" stroke="${C.active}" stroke-width="3"/>
-      ${dot.finger ? `<text x="${left + (dot.fret - 0.35) * step}" y="${y(dot.string) + 5}" fill="${C.hole}" font-size="15" font-weight="700" text-anchor="middle">${dot.finger}</text>` : ''}` : ''}`);
+    ${dots.map((d) => {
+      const x = d.fret ? left + (d.fret - 0.35) * step : left - 20;
+      return `<circle cx="${x}" cy="${y(d.string)}" r="11" fill="${d.fret ? C.active : 'none'}" stroke="${C.active}" stroke-width="3"/>
+      ${d.finger ? `<text x="${x}" y="${y(d.string) + 5}" fill="${C.hole}" font-size="15" font-weight="700" text-anchor="middle">${d.finger}</text>` : ''}`;
+    }).join('')}
+    ${muted.map((no) => text(left - 20, y(no) + 6, '×', 20)).join('')}`);
 }
 
 /** Tabulatura: linia to struna (najcieńsza u góry), cyfra to próg. */

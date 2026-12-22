@@ -36,7 +36,7 @@ export class SheetView implements View {
     this.paper.className = 'sheet-paper';
     this.canvas.className = 'sheet-keys';
     this.scroller.append(this.paper);
-    this.root.append(this.scroller, this.canvas);
+    this.root.append(this.scroller, ...(lesson.tab ? [] : [this.canvas]));
     // OSMD musi rysować w widocznym kontenerze o znanej szerokości.
     el.append(this.root);
 
@@ -70,11 +70,13 @@ export class SheetView implements View {
     this.osmd.cursor.show();
     this.resetCursor();
 
+    if (lesson.tab) return;
     this.layoutKeyboard();
     this.resize.observe(this.canvas);
   }
 
   spotAt(x: number, y: number): Spot | undefined {
+    if (this.lesson.tab) return undefined;
     const box = this.canvas.getBoundingClientRect();
     return this.keyboard.at(x - box.left, y - box.top);
   }
@@ -95,6 +97,7 @@ export class SheetView implements View {
     this.scrollX += (target - this.scrollX) * (1 - Math.exp(-dtMs / 160));
     this.scroller.scrollLeft = this.scrollX;
 
+    if (this.lesson.tab) return;
     this.lights.update(state, dtMs);
     this.keyboard.draw(this.lights);
   }

@@ -198,6 +198,10 @@ button.quiet:not([aria-pressed='true']) { color: var(--muted); background: none;
 
 .melody { display: flex; gap: 4px; overflow-x: auto; max-width: 100%; padding: 6px 0; scrollbar-width: none; font-size: 19px; font-weight: 650; }
 .melody[hidden] { display: none; }
+.steps > * { flex: none; }
+.docked .steps > .card-title, .docked .steps > .hint-line, .docked .steps > .level { display: none; }
+.steps .cents { white-space: normal; }
+@media (max-height: 340px) { .steps { gap: 5px; } .steps .card-title { display: none; } .steps .hint-line { font-size: 13px; line-height: 1.25; } .steps .row { gap: 6px; } .steps .row button { min-width: 0; padding-inline: 4px; font-size: 13px; white-space: nowrap; } }
 .melody span { flex: none; min-width: 26px; padding: 4px; text-align: center; border-radius: 6px; color: var(--muted); }
 .melody .now { background: var(--accent); color: #04211e; }
 .melody .hit { color: #34d07f; }
@@ -339,6 +343,7 @@ button.quiet:not([aria-pressed='true']) { color: var(--muted); background: none;
 .player-help { position: absolute; left: calc(14px + env(safe-area-inset-left)); top: calc(14px + env(safe-area-inset-top)); max-width: 26vw; font-size: 13px; line-height: 1.2; color: var(--muted); pointer-events: none; }
 .hud:not([hidden]) ~ .player-help { top: auto; bottom: calc(6px + env(safe-area-inset-bottom)); }
 .docked .player-help { display: none; }
+.with-sheet .player-help { top: auto; bottom: calc(6px + env(safe-area-inset-bottom)); max-width: none; color: #55605d; }
 
 .memory-menu { max-width: 560px; gap: 12px; }
 .dots-line { flex: none; }
@@ -362,6 +367,8 @@ h1.cut { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 
 /* Ekrany ustawień: dwie kolumny, najważniejszy przycisk na dole. */
 .page { max-width: 1100px; margin: 0 auto; }
+.page > .tiles { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
+@media (max-width: 620px) { .page > .tiles strong { font-size: 16px; } }
 .columns { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 14px 28px; }
 .columns > .column { gap: 12px; max-height: none; overflow: visible; }
 .columns .segmented button { padding-inline: 4px; white-space: nowrap; }

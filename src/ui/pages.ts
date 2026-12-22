@@ -56,10 +56,11 @@ export function openSongPage(settings: Settings, actions: SongActions): Screen {
       el('div', 'columns',
         el('div', 'column',
           ...(piano ? [choice('Którą ręką', [['R', 'Prawa'], ['L', 'Lewa'], ['both', 'Obie']] as const, () => settings.hand, set('hand'))] : []),
-          ...(guitar ? [choice('Co gra gitara', [['melody', 'Melodię'], ['chords', 'Akordy']] as const, () => settings.guitarPart ?? 'melody', set('guitarPart'))] : []),
+          ...(guitar ? [choice('Co gra gitara', [['melody', 'Melodię'], ['strum', 'Uderzenia akordów'], ['chords', 'Akordy palcami']] as const, () => settings.guitarPart ?? 'melody', set('guitarPart'))] : []),
           choice('Tempo', [[50, '50%'], [75, '75%'], [100, '100%']] as const, () => settings.tempo, set('tempo'))),
         el('div', 'column',
           ...(piano ? [choice('Widok', [['falling', 'Spadające nuty'], ['sheet', 'Pięciolinia']] as const, () => settings.view, set('view'))] : []),
+          ...(guitar ? [choice('Widok', [['falling', 'Struny'], ['sheet', 'Nuty z tabulaturą']] as const, () => settings.guitarView ?? 'falling', set('guitarView'))] : []),
           group('Dodatki', el('div', 'segmented',
             ...(piano ? [toggle('Litery przy nutach', () => settings.noteNames, set('noteNames'))] : []),
             ...(actions.words ? [toggle('Słowa', () => settings.lyrics !== false, set('lyrics'))] : []),
@@ -74,6 +75,7 @@ export function openSongPage(settings: Settings, actions: SongActions): Screen {
 export function openPracticePage(instrument: Instrument, open: (tile: Tile) => Promise<void>, exit: () => void): Screen {
   const message = el('p', 'hint');
   const items: [Tile, IconName, string, string][] = [
+    ...(instrument === 'guitar' ? [['lessons', 'learn', 'Lekcje', 'Od pustych strun do piosenki z akordami'] as [Tile, IconName, string, string]] : []),
     ['warmup', 'warmup', 'Rozgrzewka', instrument === 'piano' ? 'Gamy i ćwiczenia na palce' : instrument === 'guitar' ? 'Pięć ćwiczeń na obie ręce' : instrument === 'kalimba' ? 'Ćwiczenia na oba kciuki' : 'Ćwiczenia na palce i język'],
     ['memory', 'memory', 'Dźwiękowe memory', 'Powtórz melodię ze słuchu'],
     ...(instrument === 'piano' ? [] : [(instrument === 'guitar' ? ['mic', 'mic', 'Test mikrofonu', 'Czy telefon słyszy gitarę'] : ['songs', 'songs', 'Pierwsze melodie', 'Dźwięk po dźwięku, z podpowiedzią']) as [Tile, IconName, string, string]]),

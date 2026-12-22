@@ -24,6 +24,7 @@ Nazwa widoczna dla użytkownika to „Doroszowe Melodie”. „PianoTrainer” z
 - Brzmienia pianina są w `src/piano/sounds.ts`: próbki w `public/sounds/` (z licencjami) i numery brzmień FP-30X z „FP-30X MIDI Implementation”. FP-30X gra nimi tylko na kanale MIDI 4.
 - Ekran startowy jest w `src/ui/home.ts`: każdy instrument ma jedną główną kartę i cztery kafelki w tych samych miejscach. Ustawienia utworu, aplikacji i wybór osoby to osobne ekrany w `src/ui/pages.ts`; nie dokładaj ich na start.
 - Karty nauki korzystają z `src/ui/cards.ts`, rozgrzewki z `src/ui/trainer.ts`, stroiki z `src/mic/tuner.ts`; treść jest w `src/piano/`, `src/guitar/`, `src/kalimba/` i `src/flute/`.
+- Lekcje gitary są w `src/guitar/lessons.ts`, całe uderzenie akordu ocenia `src/mic/ChordListener.ts`, a tabulaturę zapisuje `src/guitar/tab.ts`.
 - Chwyty fletu są w `src/flute/fingering.ts`, sprawdzone z tabelami woodwind.org i dolmetsch.com. Dźwięk fletu trwa, więc ma własny `FluteListener`.
 - Wspólne granie jest w `src/duet/` ([docs/PLAN-WSPOLNE-GRANIE.md](docs/PLAN-WSPOLNE-GRANIE.md)). Od 2 do 4 telefonów; goście łączą się z zapraszającym, a on przekazuje wiadomości. W Chrome działa między kartami. `.github/scripts/wspolne-granie.mjs` udaje w CI drugi i trzeci telefon; po zmianie wiadomości w `room.ts` zmień też ten skrypt i `VERSION`.
 - Wbudowane pieśni są w `src/songs/data.ts` w zwięzłym zapisie (`codec.ts`). Każda ma `origin` z autorem lub najstarszym źródłem; bez udokumentowanej domeny publicznej tekstu i melodii pieśni nie dodajemy.
@@ -61,4 +62,4 @@ Nazwa widoczna dla użytkownika to „Doroszowe Melodie”. „PianoTrainer” z
 - [x] Realistyczny wygląd instrumentów i rysunki postawy (sprawdzone w Chromium; wygląd i płynność na telefonach czekają na użytkownika)
 - [x] Kolędy i pieśni, słowa, podgląd, ulubione, granie utworów na wszystkich instrumentach, trudne miejsca i dźwiękowe memory (sprawdzone w Chromium; telefony i prawdziwe instrumenty czekają na użytkownika)
 - [x] Nuty z PDF w konwerterze (sprawdzone w Chromium)
-- [ ] Gitara G3–G5: dopiero po wyniku „Testu mikrofonu” na prawdziwej gitarze
+- [x] Gitara G3–G5: lekcje z gwiazdkami, całe uderzenia akordów, nuty z tabulaturą (sprawdzone w Chromium i na sztucznych strunach; prawdziwa gitara czeka na użytkownika)
