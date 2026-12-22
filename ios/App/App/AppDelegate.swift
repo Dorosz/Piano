@@ -33,10 +33,21 @@ class MainViewController: CAPBridgeViewController {
         #if DEBUG
         // Tylko test w symulatorze (ios.yml): wykonuje podany skrypt, bo symulatora nie da się tam dotknąć.
         if let script = ProcessInfo.processInfo.environment["TEST_JS"] {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 15) { self.webView?.evaluateJavaScript(script) }
+            runTest(script)
         }
         #endif
     }
+
+    #if DEBUG
+    /// Czeka, aż aplikacja pokaże menu: na wolnej maszynie trwa to dłużej, a skrypt wysłany wcześniej przepada.
+    private func runTest(_ script: String) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+            self?.webView?.evaluateJavaScript("document.querySelectorAll('button').length") { count, _ in
+                if let count = count as? Int, count > 0 { self?.webView?.evaluateJavaScript(script) } else { self?.runTest(script) }
+            }
+        }
+    }
+    #endif
 
     override var prefersStatusBarHidden: Bool { true }
 }
