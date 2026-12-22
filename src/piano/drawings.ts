@@ -1,4 +1,4 @@
-import { midiName } from '../guitar/strings';
+import { midiName } from '../mic/pitch';
 import { svg, text } from '../ui/drawing';
 import { theme } from '../views/theme';
 import { BASS, TREBLE } from './clefs';
@@ -34,7 +34,7 @@ export function pianoDrawing(labels: boolean, onPick?: (part: Part) => void): SV
   return node;
 }
 
-export interface Mark { midi: number; label?: string; color?: 'active' | 'good' }
+export interface Mark { midi: number; label?: string; color?: 'active' | 'good' | 'warn' }
 
 /** Kawałek klawiatury z zaznaczonymi klawiszami. Wciśnięte klawisze podświetla CSS po `data-midi`. */
 export function keysDrawing(low: number, high: number, marks: Mark[] = [], names = false): SVGSVGElement {

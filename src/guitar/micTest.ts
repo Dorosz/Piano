@@ -1,8 +1,9 @@
 import { button, el } from '../ui/dom';
 import { screenFrame, type Screen } from '../ui/screen';
 import { fretboardDrawing } from './drawings';
-import { Microphone } from './Microphone';
-import { centsFrom, matchNote, midiName, STRINGS } from './strings';
+import { Microphone } from '../mic/Microphone';
+import { centsFrom, matchNote, midiName } from '../mic/pitch';
+import { STRINGS } from './strings';
 
 const FRETS = 5;
 /** 30 dźwięków: progi 0–4 na każdej strunie. */

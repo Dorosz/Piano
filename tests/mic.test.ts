@@ -1,0 +1,119 @@
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { PitchListener, WINDOW, type Pluck } from '../src/mic/PitchListener';
+import { centsFrom, matchNote, midiToFreq } from '../src/mic/pitch';
+import { kalimbaTone, pluckedString } from '../src/mic/synth';
+import { TineListener } from '../src/kalimba/TineListener';
+import { SCALE } from '../src/kalimba/tines';
+
+const RATE = 48000;
+
+// Ten sam „przypadek” przy każdym uruchomieniu, żeby wynik testów się nie zmieniał.
+beforeEach(() => {
+  let seed = 7;
+  vi.spyOn(Math, 'random').mockImplementation(() => (seed = (seed * 16807) % 2147483647) / 2147483647);
+});
+
+/** Przepuszcza dźwięk przez rozpoznawanie tak jak mikrofon: ok. 30 razy na sekundę. */
+function listen(sound: Float32Array, noise = 0.0008): { plucks: Pluck[]; freqs: number[] } {
+  const all = new Float32Array(WINDOW + sound.length);
+  all.set(sound, WINDOW);
+  for (let i = 0; i < all.length; i++) all[i] += (Math.random() - 0.5) * 2 * noise;
+  const listener = new PitchListener(RATE);
+  const plucks: Pluck[] = [], freqs: number[] = [];
+  for (let end = WINDOW; end <= all.length; end += 1600) {
+    const { pluck, reading } = listener.process(all.subarray(end - WINDOW, end), (end / RATE) * 1000);
+    if (pluck) plucks.push(pluck);
+    if (reading.freq) freqs.push(reading.freq);
+  }
+  return { plucks, freqs };
+}
+
+function join(...parts: Float32Array[]): Float32Array {
+  const out = new Float32Array(parts.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of parts) { out.set(p, at); at += p.length; }
+  return out;
+}
+const silence = (seconds: number): Float32Array => new Float32Array(RATE * seconds);
+/** Mikrofon telefonu tłumi basy: filtr górnoprzepustowy ok. 200 Hz. */
+function phoneMic(sound: Float32Array): Float32Array {
+  const out = new Float32Array(sound.length), a = Math.exp((-2 * Math.PI * 200) / RATE);
+  for (let i = 1; i < sound.length; i++) out[i] = a * (out[i - 1] + sound[i] - sound[i - 1]);
+  return out;
+}
+
+describe('rozpoznawanie gitary', () => {
+  test('każdy dźwięk 40–76: jedno uderzenie, właściwa wysokość, szybko', () => {
+    for (let midi = 40; midi <= 76; midi++) {
+      const { plucks } = listen(join(silence(0.3), phoneMic(pluckedString(midiToFreq(midi), RATE, 1.2))));
+      expect(plucks.map((p) => matchNote(p.freq, midi)), `dźwięk ${midi}`).toEqual(['hit']);
+      expect(plucks[0].delayMs).toBeLessThan(200);
+    }
+  });
+
+  test('powtórzona nuta liczy się za każdym razem', () => {
+    const note = pluckedString(midiToFreq(64), RATE, 0.5);
+    expect(listen(join(silence(0.3), note, note, note, note)).plucks).toHaveLength(4);
+  });
+
+  test('szybkie dźwięki jednej struny, równie głośne i bez przerwy', () => {
+    const tune = [64, 65, 67, 68, 67, 65, 66, 68, 64, 67, 65, 68];
+    for (const gap of [0.25, 0.35]) {
+      const { plucks } = listen(join(silence(0.3), ...tune.map((m) => pluckedString(midiToFreq(m), RATE, 1.5).subarray(0, RATE * gap))));
+      expect(plucks.map((p) => Math.round(69 + 12 * Math.log2(p.freq / 440))), `co ${gap} s`).toEqual(tune);
+    }
+  });
+
+  test('dawna struna, która brzmi dłużej, nie udaje nowego dźwięku', () => {
+    const low = pluckedString(midiToFreq(50), RATE, 3), high = pluckedString(midiToFreq(64), RATE, 3);
+    const sum = low.map((v, i) => 0.12 * v + (i > RATE * 0.6 ? high[i - RATE * 0.6] * Math.exp(-(i / RATE - 0.6) * 4) : 0));
+    expect(listen(join(silence(0.3), sum)).plucks.map((p) => Math.round(69 + 12 * Math.log2(p.freq / 440)))).toEqual([50, 64]);
+  });
+
+  test('stroik widzi rozstrojenie z dokładnością do 2 centów', () => {
+    for (const [midi, off] of [[40, -30], [45, 12], [50, 5], [55, -5], [59, 40], [64, -80]]) {
+      const { freqs } = listen(join(silence(0.2), pluckedString(midiToFreq(midi + off / 100), RATE, 2)));
+      const sorted = freqs.map((f) => centsFrom(f, midi)).sort((a, b) => a - b);
+      expect(Math.abs(sorted[sorted.length >> 1] - off), `struna ${midi}`).toBeLessThan(2);
+    }
+  });
+
+  test('stuknięcie i szum to nie dźwięk', () => {
+    const knock = new Float32Array(RATE).map((_, i) => (Math.random() * 2 - 1) * 0.6 * Math.exp(-i / 700));
+    expect(listen(join(silence(0.3), knock)).plucks).toEqual([]);
+    expect(listen(silence(2), 0.05).plucks).toEqual([]);
+  });
+});
+
+describe('rozpoznawanie kalimby', () => {
+  const hear = (events: [at: number, midi: number][], seconds: number, detune = 0, noise = 0.001): number[][] => {
+    const all = new Float32Array(WINDOW + RATE * seconds);
+    for (const [at, midi] of events) {
+      const tone = kalimbaTone(midiToFreq(midi + detune / 100), RATE, 2.5), from = WINDOW + Math.round(at * RATE);
+      for (let i = 0; i < tone.length && from + i < all.length; i++) all[from + i] += tone[i] * 0.4;
+    }
+    for (let i = 0; i < all.length; i++) all[i] += (Math.random() - 0.5) * 2 * noise;
+    const listener = new TineListener(RATE);
+    const heard: number[][] = [];
+    for (let end = WINDOW; end <= all.length; end += 1600) {
+      const found = listener.process(all.subarray(end - WINDOW, end), (end / RATE) * 1000);
+      if (found.length) heard.push(found);
+    }
+    return heard;
+  };
+
+  test('każdy z 17 języczków, także rozstrojony i gdy poprzednie jeszcze brzmią', () => {
+    for (const detune of [-25, 0, 25]) {
+      expect(hear(SCALE.map((midi, i) => [0.3 + i * 0.35, midi]), 7, detune), `rozstrojenie ${detune}`).toEqual(SCALE.map((m) => [m]));
+    }
+    const down = [...SCALE].reverse();
+    expect(hear(down.map((midi, i) => [0.3 + i * 0.35, midi]), 7)).toEqual(down.map((m) => [m]));
+  });
+
+  test('powtórzony dźwięk, akord i cisza', () => {
+    expect(hear([[0.3, 60], [0.8, 60], [1.3, 60]], 2)).toEqual([[60], [60], [60]]);
+    expect(hear([[0.3, 60], [0.31, 64], [0.32, 67]], 1.5).flat().sort()).toEqual([60, 64, 67]);
+    expect(hear([], 3)).toEqual([]);
+    expect(hear([], 3, 0, 0.05)).toEqual([]);
+  });
+});

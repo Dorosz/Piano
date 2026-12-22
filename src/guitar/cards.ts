@@ -3,8 +3,9 @@ import { el } from '../ui/dom';
 import { handDrawing } from '../ui/drawing';
 import type { Screen } from '../ui/screen';
 import { fretboardDrawing, guitarDrawing, headDrawing, postureDrawing, tabDrawing, type Dot, type Part } from './drawings';
-import { Microphone } from './Microphone';
-import { matchNote, midiName, stringByNo, STRINGS } from './strings';
+import { Microphone } from '../mic/Microphone';
+import { matchNote, midiName } from '../mic/pitch';
+import { stringByNo, STRINGS } from './strings';
 
 /** Zadanie do zagrania: kolejne dźwięki i rysunek, który się przy nich zmienia. */
 interface PlayTask { notes: Dot[]; labels: string[]; draw(done: number): Element; tip?: string }

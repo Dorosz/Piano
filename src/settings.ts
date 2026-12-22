@@ -3,13 +3,16 @@ import type { HandChoice } from './score/types';
 
 export type ViewKind = 'falling' | 'sheet';
 
-export type Instrument = 'piano' | 'guitar';
+export type Instrument = 'piano' | 'guitar' | 'kalimba';
 
 export interface Settings {
   instrument: Instrument;
-  /** Ukończone karty „Poznaj gitarę”. */
+  /** Ukończone karty „Poznaj…”. */
   pianoCards?: number[];
   guitarCards?: number[];
+  kalimbaCards?: number[];
+  /** Najlepsze czasy rozgrzewek i melodii w sekundach. */
+  times?: Record<string, number>;
   view: ViewKind;
   hand: HandChoice;
   /** Procent tempa z pliku. */

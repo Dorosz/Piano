@@ -94,7 +94,7 @@ Nagrania są tylko w telefonie i znikają razem z aplikacją. Ważne udostępnij
 
 ## Osoby
 
-U góry menu dodasz dowolną liczbę osób przyciskiem **+ Dodaj osobę**. Każda ma własny utwór, widok, rękę, tempo i ustawienie liter. Dane są tylko w telefonie.
+U góry menu dodasz dowolną liczbę osób przyciskiem **+ Osoba**. Każda ma własny utwór, widok, rękę, tempo i ustawienie liter. Dane są tylko w telefonie.
 
 ## Litery przy nutach
 

@@ -1,4 +1,4 @@
-import { midiName } from '../guitar/strings';
+import { midiName } from '../mic/pitch';
 import { checkTask, findTask, openDeck, type Card, type CardContext, type Task } from '../ui/cards';
 import { el } from '../ui/dom';
 import { handDrawing } from '../ui/drawing';

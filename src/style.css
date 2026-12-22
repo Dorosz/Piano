@@ -123,8 +123,8 @@ button.quiet:not([aria-pressed='true']) { color: var(--muted); background: none;
 .wide, .menu-grid > .hint { grid-column: 1 / -1; }
 .instrument { flex: none; }
 .instrument button { min-height: 34px; padding: 4px 11px; }
-.tiles { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 10px; }
-.tile { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 18px; min-height: 120px; }
+.tiles { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 10px; }
+.tile { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 16px 14px; min-height: 120px; }
 .tile strong { font-size: 19px; color: var(--accent); }
 .tile span { color: var(--muted); font-size: 14px; }
 
@@ -218,3 +218,14 @@ button.quiet:not([aria-pressed='true']) { color: var(--muted); background: none;
 .player-bar button[aria-pressed='true'] { background: rgb(22 65 61 / 0.85); }
 
 [data-midi].down { fill: #8efbf7; }
+
+.melody { display: flex; gap: 4px; overflow-x: auto; max-width: 100%; padding: 6px 0; scrollbar-width: none; font-size: 19px; font-weight: 650; }
+.melody[hidden] { display: none; }
+.melody span { flex: none; min-width: 26px; padding: 4px; text-align: center; border-radius: 6px; color: var(--muted); }
+.melody .now { background: var(--accent); color: #04211e; }
+.melody .hit { color: #34d07f; }
+.picks-row { flex: none; }
+.picks-row button { flex: none; min-height: 34px; padding: 4px 11px; font-size: 14px; white-space: nowrap; }
+.learn button { padding-inline: 4px; font-size: 14px; white-space: nowrap; }
+.picks { flex-wrap: wrap; }
+.picks button { min-width: 34px; }
