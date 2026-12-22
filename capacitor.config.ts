@@ -6,6 +6,7 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   backgroundColor: '#000000',
   ios: { contentInset: 'never', scrollEnabled: false },
+  plugins: { SystemBars: { hidden: true } },
 };
 
 export default config;

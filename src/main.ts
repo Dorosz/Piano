@@ -88,6 +88,9 @@ async function start(): Promise<void> {
   app.replaceChildren();
 }
 
+// Przycisk „wstecz” na Androidzie. Zwraca false, gdy nie ma dokąd wrócić.
+Object.assign(window, { goBack: (): boolean => { if (!player) return false; showMenu(); return true; } });
+
 document.body.append(debug.root);
 debug.setVisible(profiles.active.settings.debug);
 
