@@ -42,7 +42,8 @@ public class MidiPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate {
         CAPPluginMethod(name: "listDevices", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "send", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "showBluetoothPairing", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "pickFile", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "pickFile", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "shareFile", returnType: CAPPluginReturnPromise)
     ]
 
     private struct Message {
@@ -179,6 +180,35 @@ public class MidiPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate {
     public func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
         filePickCall?.resolve()
         filePickCall = nil
+    }
+
+    // MARK: Udostępnianie pliku
+
+    @objc func shareFile(_ call: CAPPluginCall) {
+        guard let name = call.getString("name"), let base64 = call.getString("base64"),
+              let data = Data(base64Encoded: base64) else {
+            call.reject("Nieprawidłowy plik.")
+            return
+        }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent((name as NSString).lastPathComponent)
+        do {
+            try data.write(to: url)
+        } catch {
+            call.reject("Nie udało się zapisać pliku.")
+            return
+        }
+        DispatchQueue.main.async {
+            guard let screen = self.bridge?.viewController else {
+                call.reject("Nie udało się otworzyć okna udostępniania.")
+                return
+            }
+            let share = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+            // iPad wymaga miejsca zaczepienia okna.
+            share.popoverPresentationController?.sourceView = screen.view
+            share.popoverPresentationController?.sourceRect = CGRect(x: screen.view.bounds.midX, y: screen.view.bounds.midY, width: 1, height: 1)
+            screen.present(share, animated: true)
+            call.resolve()
+        }
     }
 
     // MARK: Odbiór

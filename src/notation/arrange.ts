@@ -1,5 +1,5 @@
 import { findDownbeat, position, type Beats } from './rhythm';
-import type { Heard } from './transcribe';
+import type { Heard } from './types';
 
 export type Level = 'easy' | 'medium' | 'full';
 export type Hand = 'R' | 'L';

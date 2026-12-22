@@ -12,6 +12,7 @@ import android.bluetooth.le.ScanCallback;
 import android.bluetooth.le.ScanRecord;
 import android.bluetooth.le.ScanResult;
 import android.bluetooth.le.ScanSettings;
+import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -35,6 +36,7 @@ import android.provider.OpenableColumns;
 import android.util.Base64;
 import android.widget.ArrayAdapter;
 import androidx.activity.result.ActivityResult;
+import androidx.core.content.FileProvider;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
@@ -46,6 +48,8 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -223,6 +227,33 @@ public class MidiPlugin extends Plugin {
                 call.reject("Nie udało się odczytać pliku.");
             }
         }).start();
+    }
+
+    @PluginMethod
+    public void shareFile(PluginCall call) {
+        String name = call.getString("name");
+        String mime = call.getString("mime", "application/octet-stream");
+        String base64 = call.getString("base64");
+        if (name == null || base64 == null) {
+            call.reject("Nieprawidłowy plik.");
+            return;
+        }
+        try {
+            File folder = new File(getContext().getCacheDir(), "udostepnione");
+            if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException("folder");
+            File file = new File(folder, new File(name).getName());
+            try (FileOutputStream out = new FileOutputStream(file)) {
+                out.write(Base64.decode(base64, Base64.DEFAULT));
+            }
+            Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", file);
+            Intent send = new Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, uri);
+            send.setClipData(ClipData.newRawUri(name, uri));
+            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            getActivity().startActivity(Intent.createChooser(send, name));
+            call.resolve();
+        } catch (IOException | IllegalArgumentException e) {
+            call.reject("Nie udało się udostępnić pliku.");
+        }
     }
 
     private byte[] read(Uri uri) throws IOException {

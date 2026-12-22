@@ -1,20 +1,28 @@
-import { button, el } from '../ui/dom';
+import { button, el } from './dom';
 import { Particles } from '../views/particles';
 import { fitCanvas } from '../views/keyboard';
 
-export interface Screen { root: HTMLElement; stop(): void }
+export interface Screen {
+  root: HTMLElement;
+  stop(): void;
+  /** Tylko ekrany, które słuchają pianina. */
+  noteOn?(midi: number, velocity: number): void;
+  noteOff?(midi: number): void;
+  pedal?(value: number): void;
+  releaseAll?(): void;
+}
 
-/** Rama ekranu gitary: tytuł, znak włączonego mikrofonu, powrót i iskry. */
-export function guitarScreen(title: string, exit: () => void): {
+/** Rama ekranu: tytuł, znak włączonego mikrofonu, powrót i iskry. */
+export function screenFrame(title: string, exit: () => void): {
   root: HTMLElement; body: HTMLElement; actions: HTMLElement;
   setMic(on: boolean): void; burst(at: Element): void; stop(): void;
 } {
   const mic = el('span', 'mic', '● mikrofon włączony');
   mic.hidden = true;
   const actions = el('div', 'row');
-  const body = el('div', 'guitar-body');
+  const body = el('div', 'screen-body');
   const canvas = el('canvas', 'sparks');
-  const root = el('div', 'guitar-screen',
+  const root = el('div', 'screen',
     el('header', '', el('h1', '', title), mic, actions, button('Menu', exit)), body, canvas);
 
   let particles: Particles | undefined;

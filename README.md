@@ -69,6 +69,19 @@ Na górze menu wybierz **Gitara**. Na razie są trzy części:
 
 Dźwięk jest analizowany w telefonie. Aplikacja go nie nagrywa i nie wysyła.
 
+## Moje nagrania
+
+W menu pianina wybierz **Moje nagrania → Nagraj** i graj, co chcesz. Aplikacja zapamiętuje przez MIDI każdy klawisz, jego siłę, długość i pedał. Nagranie rusza od pierwszego klawisza i zapisuje się samo, także gdy wyjdziesz z ekranu.
+
+- **Odtwórz:** pianino samo zagra Twój utwór. Bez pianina zagra telefon, prostszym brzmieniem.
+- **Ćwicz ten utwór:** ustawia nagranie jako utwór do nauki.
+- **Nuty do druku (PDF):** strona A4 z tytułem i imieniem, do druku lub wysłania nauczycielowi.
+- **MusicXML:** nuty do poprawienia w MuseScore. **MIDI:** wierna kopia gry z siłą i pedałem.
+
+Zapis nutowy to przybliżenie, bo przy swobodnej grze program musi zgadnąć tempo i takty. Najlepiej wychodzi przy równej grze. Gdy się nie zgadza, zmień tempo, metrum albo przesuń takt pod przyciskami.
+
+Nagrania są tylko w telefonie i znikają razem z aplikacją. Ważne udostępnij sobie jako plik.
+
 ## Osoby
 
 U góry menu dodasz dowolną liczbę osób przyciskiem **+ Dodaj osobę**. Każda ma własny utwór, widok, rękę, tempo i ustawienie liter. Dane są tylko w telefonie.
@@ -124,6 +137,7 @@ Kod jest w `konwerter/` (`npm ci`, `npm run dev`, `npm test`, `npm run build`). 
 - [ ] „Test MIDI” gra akord C-dur, także w słuchawkach wpiętych do pianina.
 - [ ] Ekran nie gaśnie podczas grania.
 - [ ] „Diagnostyka” pokazuje około 60 FPS przy spadających nutach.
+- [ ] „Moje nagrania”: pianino odtwarza nagranie z tą samą siłą i pedałem, a PDF da się wysłać.
 - [ ] Gitara: „Test mikrofonu” rozpoznaje co najmniej 28 z 30 dźwięków.
 - [ ] Gitara: stroik zgadza się z innym stroikiem lub pianinem.
 

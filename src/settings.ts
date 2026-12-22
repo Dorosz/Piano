@@ -1,3 +1,4 @@
+import { Recordings } from './recorder/recording';
 import type { HandChoice } from './score/types';
 
 export type ViewKind = 'falling' | 'sheet';
@@ -83,6 +84,7 @@ export class Profiles {
     const index = this.list.indexOf(this.active);
     this.list.splice(index, 1);
     write(songKey(this.active.id), undefined);
+    Recordings.removeAll(this.active.id);
     this.active = this.list[Math.max(0, index - 1)];
     this.save();
   }

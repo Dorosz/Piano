@@ -1,7 +1,7 @@
 import { button, el } from '../ui/dom';
+import { screenFrame, type Screen } from '../ui/screen';
 import { fretboardDrawing, guitarDrawing, handDrawing, headDrawing, postureDrawing, tabDrawing, type Dot, type Part } from './drawings';
 import { Microphone } from './Microphone';
-import { guitarScreen, type Screen } from './screen';
 import { matchNote, midiName, stringByNo, STRINGS } from './strings';
 
 /** Zadanie do zagrania: kolejne dźwięki i rysunek, który się przy nich zmienia. */
@@ -79,7 +79,7 @@ function task(notes: Dot[]): PlayTask {
 
 /** @param done numery ukończonych kart tej osoby */
 export function openCards(done: number[], save: (done: number[]) => void, exit: () => void): Screen {
-  const frame = guitarScreen('Poznaj gitarę', exit);
+  const frame = screenFrame('Poznaj gitarę', exit);
   let index = CARDS.findIndex((_, i) => !done.includes(i));
   if (index < 0) index = 0;
   let mic: Microphone | undefined;

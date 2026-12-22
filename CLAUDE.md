@@ -8,9 +8,10 @@ Nazwa widoczna dla użytkownika to „Doroszowe Melodie”. „PianoTrainer” z
 
 - `npm run dev` – aplikacja w Chrome; `?mock=1` zamienia klawiaturę komputera w pianino (Z–M = C3–H3, Q–P = C4–E5)
 - `npm run build` – typy i build do `dist/`
-- `npm test` – testy WaitMode, odczytu MusicXML i rozpoznawania gitary
+- `npm test` – testy WaitMode, odczytu MusicXML, rozpoznawania gitary i nagrań
 - `npx cap sync` – kopiuje `dist/` do projektów iOS i Android (robi to też Actions)
 - `konwerter/` – osobne narzędzie na komputer (nagranie → MusicXML, jeden plik HTML) z własnym `package.json` i tymi samymi komendami
+- `src/notation/` – zamiana swobodnej gry na nuty; używają jej „Moje nagrania” i konwerter, więc po zmianie uruchom testy w obu miejscach
 
 ## Zasady
 
@@ -19,7 +20,7 @@ Nazwa widoczna dla użytkownika to „Doroszowe Melodie”. „PianoTrainer” z
 - Funkcje na iPhonie i Androidzie mają być identyczne, więc piszemy je raz w TypeScript. Natywne są tylko MIDI i wybór pliku; wtyczki `AppDelegate.swift` i `MidiPlugin.java` mają te same metody i zdarzenia, zmieniaj je razem.
 - Pianino nigdy nie używa mikrofonu. Mikrofon włączają tylko ekrany gitary, `src/guitar/` ([docs/PLAN-GITARA.md](docs/PLAN-GITARA.md)).
 - Nie dodawaj nowych plików Swift: wtyczka i kontroler są w `ios/App/App/AppDelegate.swift`.
-- Testy automatyczne tylko dla WaitMode, odczytu MusicXML, rozpoznawania gitary i zapisu w konwerterze.
+- Testy automatyczne tylko dla WaitMode, odczytu MusicXML, rozpoznawania gitary, nagrań i zapisu w konwerterze.
 - Nie pisz, że MIDI, Bluetooth, mikrofon, iPhone lub Android działa, dopóki użytkownik tego nie potwierdzi.
 - Ważniejsze kamienie milowe: osobny PR, po zielonym CI scalany samodzielnie.
 - Z użytkownikiem rozmawiaj po polsku. Kolory i parametry efektów są tylko w `src/views/theme.ts`.
@@ -34,4 +35,5 @@ Nazwa widoczna dla użytkownika to „Doroszowe Melodie”. „PianoTrainer” z
 - [x] Konwerter nagrań (sprawdzony w Chromium na nagraniu pianina)
 - [x] Android: `.apk` i start w emulatorze (niepotwierdzony na telefonie)
 - [x] Gitara G0–G2: rozpoznawanie, stroik, karty, test mikrofonu (sprawdzone na syntetycznych strunach)
+- [x] Moje nagrania: zapis gry, odtwarzanie, PDF, MusicXML, MIDI (sprawdzone w Chromium z `?mock=1`)
 - [ ] Gitara G3–G5: dopiero po wyniku „Testu mikrofonu” na prawdziwej gitarze

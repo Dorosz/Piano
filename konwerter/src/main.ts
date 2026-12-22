@@ -1,10 +1,11 @@
 import './style.css';
-import { arrange, type Arrangement, type Level } from './arrange';
-import { toMusicXml } from './musicxml';
-import { findBeats, position, timeAt, type Beats } from './rhythm';
+import { arrange, type Arrangement, type Level } from '../../src/notation/arrange';
+import { toMusicXml } from '../../src/notation/musicxml';
+import { findBeats, position, timeAt, type Beats } from '../../src/notation/rhythm';
 import { Roll } from './roll';
 import { decode, playRecording, playTones, stop } from './sound';
-import { listen, toNotes, type Activity, type Heard } from './transcribe';
+import { listen, toNotes, type Activity } from './transcribe';
+import type { Heard } from '../../src/notation/types';
 
 document.querySelector('#app')!.innerHTML = `
   <header>

@@ -7,6 +7,7 @@ interface MidiPlugin {
   send(options: { bytes: number[] }): Promise<void>;
   showBluetoothPairing(): Promise<void>;
   pickFile(): Promise<{ name?: string; base64?: string }>;
+  shareFile(options: { name: string; mime: string; base64: string }): Promise<void>;
   addListener(event: 'midi', cb: (e: { status: number; data1: number; data2: number }) => void): Promise<PluginListenerHandle>;
   addListener(event: 'devicesChanged', cb: (e: { names: string[] }) => void): Promise<PluginListenerHandle>;
 }
@@ -30,4 +31,12 @@ export async function pickNativeFile(): Promise<{ name: string; data: Uint8Array
   const { name, base64 } = await Midi.pickFile();
   if (name === undefined || base64 === undefined) return undefined;
   return { name, data: Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)) };
+}
+
+/** Systemowe okno udostępniania: zapis w plikach, wysłanie, a na iPhonie także druk. */
+export async function shareNativeFile(name: string, mime: string, data: Uint8Array): Promise<void> {
+  let binary = '';
+  // Porcjami, bo zbyt wiele argumentów naraz przepełnia stos.
+  for (let i = 0; i < data.length; i += 8192) binary += String.fromCharCode(...data.subarray(i, i + 8192));
+  await Midi.shareFile({ name, mime, base64: btoa(binary) });
 }

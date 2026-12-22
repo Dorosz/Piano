@@ -3,10 +3,10 @@ import { createMidiInput } from './midi/MidiInput';
 import type { Score } from './score/types';
 import { Profiles } from './settings';
 import { DebugPanel } from './ui/debug';
-import type { Screen } from './guitar/screen';
 import { createMenu, type GuitarTile } from './ui/menu';
 import { pianoPanel, type PianoStatus } from './ui/piano';
 import type { Player } from './ui/player';
+import type { Screen } from './ui/screen';
 
 const SAMPLE = 'songs/oda-do-radosci.musicxml';
 
@@ -18,7 +18,8 @@ const status: PianoStatus = { names: [], pressed: new Set() };
 const piano = pianoPanel(midi, status);
 let score: Score | undefined;
 let player: Player | undefined;
-let guitar: Screen | undefined;
+/** Ekran gitary albo nagrań. */
+let screen: Screen | undefined;
 
 const changed = (): void => {
   profiles.save();
@@ -70,8 +71,8 @@ async function profileChanged(): Promise<void> {
 function showMenu(): void {
   player?.stop();
   player = undefined;
-  guitar?.stop();
-  guitar = undefined;
+  screen?.stop();
+  screen = undefined;
   app.replaceChildren(createMenu(profiles, {
     profileChanged,
     songTitle: () => score?.title ?? '',
@@ -80,6 +81,7 @@ function showMenu(): void {
     pickFile: loadOwnFile,
     start,
     openGuitar,
+    openRecordings,
     instrumentChanged: () => { changed(); showMenu(); },
     changed,
   }, piano.root));
@@ -95,18 +97,38 @@ async function start(): Promise<void> {
 }
 
 async function openGuitar(tile: GuitarTile): Promise<void> {
-  if (guitar) return;
+  if (screen) return;
   const { openCards, openTuner, openMicTest } = await import('./guitar');
   // Drugie dotknięcie mogło otworzyć ekran, gdy moduł się wczytywał.
-  if (guitar) return;
+  if (screen) return;
   const { settings } = profiles.active;
-  guitar = tile === 'tuner' ? openTuner(showMenu) : tile === 'mic' ? openMicTest(showMenu)
+  screen = tile === 'tuner' ? openTuner(showMenu) : tile === 'mic' ? openMicTest(showMenu)
     : openCards(settings.guitarCards ?? [], (done) => { settings.guitarCards = done; changed(); }, showMenu);
-  app.replaceChildren(guitar.root);
+  app.replaceChildren(screen.root);
+}
+
+async function openRecordings(): Promise<void> {
+  if (screen) return;
+  const { openRecorder } = await import('./recorder/screen');
+  if (screen) return;
+  screen = openRecorder({
+    profile: profiles.active,
+    midi,
+    hasPiano: () => status.names.length > 0,
+    practice: async (title, xml) => {
+      score = await parse(xml, title);
+      profiles.active.settings.song = { fileName: title, xml };
+      profiles.saveSong();
+      changed();
+      showMenu();
+    },
+    exit: showMenu,
+  });
+  app.replaceChildren(screen.root);
 }
 
 // Przycisk „wstecz” na Androidzie. Zwraca false, gdy nie ma dokąd wrócić.
-Object.assign(window, { goBack: (): boolean => { if (!player && !guitar) return false; showMenu(); return true; } });
+Object.assign(window, { goBack: (): boolean => { if (!player && !screen) return false; showMenu(); return true; } });
 
 document.body.append(debug.root);
 debug.setVisible(profiles.active.settings.debug);
@@ -115,17 +137,21 @@ midi.onNoteOn((n, velocity) => {
   status.pressed.add(n);
   debug.add(`on  ${n}  siła ${velocity}`);
   if (player) player.noteOn(n);
+  else if (screen) screen.noteOn?.(n, velocity);
   else piano.refresh();
 });
 midi.onNoteOff((n) => {
   status.pressed.delete(n);
   debug.add(`off ${n}`);
   if (player) player.noteOff(n);
+  else if (screen) screen.noteOff?.(n);
   else piano.refresh();
 });
+midi.onPedal((value) => screen?.pedal?.(value));
 const releaseAll = (): void => {
   status.pressed.clear();
   player?.releaseAll();
+  screen?.releaseAll?.();
   if (!player) piano.refresh();
 };
 midi.onDevicesChanged((names) => {

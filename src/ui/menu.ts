@@ -11,6 +11,7 @@ export interface MenuActions {
   pickFile(): Promise<void>;
   start(): Promise<void>;
   openGuitar(tile: GuitarTile): Promise<void>;
+  openRecordings(): Promise<void>;
   instrumentChanged(): void;
   changed(): void;
 }
@@ -59,7 +60,7 @@ function profileBar(profiles: Profiles, changed: () => Promise<void>): HTMLEleme
     }, 'quiet'));
   if (list.length > 1) {
     bar.append(button('Usuń', () => {
-      if (confirm(`Usunąć profil „${active.name}” razem z ustawieniami?`)) apply(() => profiles.removeActive());
+      if (confirm(`Usunąć profil „${active.name}” razem z ustawieniami i nagraniami?`)) apply(() => profiles.removeActive());
     }, 'quiet'));
   }
   return bar;
@@ -113,6 +114,7 @@ function pianoMenu(profiles: Profiles, actions: MenuActions, piano: HTMLElement)
   const title = el('p', 'song-title');
   const sample = button('Przykładowy', () => run(actions.useSample));
   const own = button('Wczytaj plik…', () => run(actions.pickFile));
+  const recordings = button('Moje nagrania', () => run(actions.openRecordings));
   const refreshSong = (): void => {
     title.textContent = actions.songTitle();
     sample.setAttribute('aria-pressed', String(!actions.isOwnSong()));
@@ -130,7 +132,7 @@ function pianoMenu(profiles: Profiles, actions: MenuActions, piano: HTMLElement)
   };
   refreshSong();
 
-  const songField = el('div', 'field', el('h2', '', 'Utwór'), el('div', 'segmented', sample, own), title);
+  const songField = el('div', 'field', el('h2', '', 'Utwór'), el('div', 'segmented', sample, own, recordings), title);
   const left = el('section', 'panel', songField,
     choice('Widok', [['falling', 'Spadające nuty'], ['sheet', 'Pięciolinia']], () => settings.view, set('view')),
     choice('Ręka', [['R', 'Prawa'], ['L', 'Lewa'], ['both', 'Obie']], () => settings.hand, set('hand')),

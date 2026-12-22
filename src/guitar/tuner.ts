@@ -1,7 +1,7 @@
 import { button, el } from '../ui/dom';
+import { screenFrame, type Screen } from '../ui/screen';
 import { headDrawing } from './drawings';
 import { Microphone } from './Microphone';
-import { guitarScreen, type Screen } from './screen';
 import { nearestString, stringByNo, STRINGS, tuningCents, type GuitarString } from './strings';
 
 const GOOD = 5;
@@ -10,7 +10,7 @@ const HOLD_MS = 1000;
 const DANGER = 200;
 
 export function openTuner(exit: () => void): Screen {
-  const frame = guitarScreen('Nastrój gitarę', exit);
+  const frame = screenFrame('Nastrój gitarę', exit);
   let auto = false;
   let current: GuitarString = STRINGS[0];
   let round = 1;

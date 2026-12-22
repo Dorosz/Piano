@@ -10,7 +10,7 @@ const FLAT = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 interface Piece { slot: number; length: number; midis: number[]; tieIn: boolean; tieOut: boolean }
 
 /** Zapisuje układ jako MusicXML: fortepian, dwie pięciolinie, jeden głos na rękę. */
-export function toMusicXml(a: Arrangement, title: string, bpm: number): string {
+export function toMusicXml(a: Arrangement, title: string, bpm: number, author = ''): string {
   const bar = a.meter * 4;
   const end = Math.max(...a.notes.map((n) => n.slot + n.length));
   const bars = Math.ceil(end / bar);
@@ -20,7 +20,7 @@ export function toMusicXml(a: Arrangement, title: string, bpm: number): string {
 <!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">
 <score-partwise version="4.0">
 <work><work-title>${escape(title)}</work-title></work>
-<identification><encoding><software>Nuty z nagrania</software></encoding></identification>
+<identification>${author ? `<creator type="composer">${escape(author)}</creator>` : ''}<encoding><software>Doroszowe Melodie</software></encoding></identification>
 <part-list><score-part id="P1"><part-name>Fortepian</part-name></score-part></part-list>
 <part id="P1">
 `;
