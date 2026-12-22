@@ -1,4 +1,5 @@
 import './style.css';
+import { emulator } from './emulator/emulator';
 import { createMidiInput } from './midi/MidiInput';
 import type { Score } from './score/types';
 import { Profiles, type Instrument } from './settings';
@@ -64,6 +65,7 @@ async function restoreSong(): Promise<void> {
 /** Po zmianie osoby wczytujemy jej utwór i ustawienia. */
 async function profileChanged(): Promise<void> {
   await restoreSong();
+  emulator.set(!!profiles.active.settings.emulator);
   debug.setVisible(profiles.active.settings.debug);
   showMenu();
 }
@@ -169,21 +171,27 @@ Object.assign(window, { goBack: (): boolean => { if (!player && !screen) return 
 document.body.append(debug.root);
 debug.setVisible(profiles.active.settings.debug);
 
-midi.onNoteOn((n, velocity) => {
+const noteOn = (n: number, velocity: number): void => {
   status.pressed.add(n);
   debug.add(`on  ${n}  siła ${velocity}`);
   if (player) player.noteOn(n);
   else if (screen) screen.noteOn?.(n, velocity);
   else piano.refresh();
-});
-midi.onNoteOff((n) => {
+};
+const noteOff = (n: number): void => {
   status.pressed.delete(n);
   debug.add(`off ${n}`);
   if (player) player.noteOff(n);
   else if (screen) screen.noteOff?.(n);
   else piano.refresh();
-});
-midi.onPedal((value) => screen?.pedal?.(value));
+};
+const pedal = (value: number): void => screen?.pedal?.(value);
+midi.onNoteOn(noteOn);
+midi.onNoteOff(noteOff);
+midi.onPedal(pedal);
+emulator.connectPiano({ noteOn, noteOff, pedal });
+emulator.set(!!profiles.active.settings.emulator);
+emulator.subscribe((on) => { profiles.active.settings.emulator = on; changed(); });
 const releaseAll = (): void => {
   status.pressed.clear();
   player?.releaseAll();

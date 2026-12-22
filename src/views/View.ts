@@ -1,5 +1,6 @@
 import type { PracticeState } from '../practice/WaitMode';
 import type { HandChoice, NoteEvent, Score, Step } from '../score/types';
+import type { Spot } from '../emulator/touch';
 import type { KeyStyle } from './keyboard';
 import { theme } from './theme';
 
@@ -14,6 +15,8 @@ export interface View {
   /** Fala świateł na nowy poziom serii. */
   celebrate?(level: number): void;
   onWrong(midi: number): void;
+  /** Klawisz lub języczek pod palcem (współrzędne ekranu), gdy gra się na ekranie. */
+  spotAt?(x: number, y: number): Spot | undefined;
   unmount(): void;
 }
 

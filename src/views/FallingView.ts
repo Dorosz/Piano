@@ -1,5 +1,6 @@
 import type { PracticeState } from '../practice/WaitMode';
 import type { Hand, NoteEvent } from '../score/types';
+import type { Spot } from '../emulator/touch';
 import { Keyboard, fitCanvas, keyRange, type Key } from './keyboard';
 import { Particles } from './particles';
 import { theme } from './theme';
@@ -35,6 +36,11 @@ export class FallingView implements View {
     el.append(this.canvas);
     this.layout();
     this.resize.observe(this.canvas);
+  }
+
+  spotAt(x: number, y: number): Spot | undefined {
+    const box = this.canvas.getBoundingClientRect();
+    return this.keyboard.at(x - box.left, y - box.top);
   }
 
   unmount(): void {

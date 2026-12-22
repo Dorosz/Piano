@@ -13,9 +13,9 @@ export function pianoOutput(send: (bytes: number[]) => Promise<void>, onError: (
   };
 }
 
-/** Proste brzmienie z telefonu, gdy pianino nie jest podłączone. */
-export function phoneOutput(): Output {
-  const ctx = new AudioContext();
+/** Proste brzmienie z telefonu, gdy pianino nie jest podłączone. @param shared kontekst, którego nie wolno zamykać */
+export function phoneOutput(shared?: AudioContext): Output {
+  const ctx = shared ?? new AudioContext();
   void ctx.resume();
   const main = ctx.createDynamicsCompressor();
   main.connect(ctx.destination);
@@ -48,7 +48,7 @@ export function phoneOutput(): Output {
       down = value >= 64;
       if (!down) { waiting.forEach(release); waiting.clear(); }
     },
-    close: () => void ctx.close(),
+    close: () => { if (!shared) void ctx.close(); },
   };
 }
 

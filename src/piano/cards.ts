@@ -356,5 +356,5 @@ const CARDS: Card[] = [
 
 /** @param done numery ukończonych kart tej osoby */
 export function openPianoCards(done: number[], save: (done: number[]) => void, exit: () => void): Screen {
-  return openDeck('Poznaj pianino', CARDS, done, save, exit);
+  return openDeck('Poznaj pianino', 'piano', CARDS, done, save, exit);
 }

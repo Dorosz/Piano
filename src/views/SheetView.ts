@@ -2,6 +2,7 @@ import { LyricsEntry, OpenSheetMusicDisplay, type GraphicalNote, type MusicSheet
 import type { PracticeState } from '../practice/WaitMode';
 import { isPressed, noteName, staffHands } from '../score/loadScore';
 import type { Hand, NoteEvent } from '../score/types';
+import type { Spot } from '../emulator/touch';
 import { Keyboard, fitCanvas, keyRange } from './keyboard';
 import { theme } from './theme';
 import { KeyLights, type Lesson, type View } from './View';
@@ -68,6 +69,11 @@ export class SheetView implements View {
 
     this.layoutKeyboard();
     this.resize.observe(this.canvas);
+  }
+
+  spotAt(x: number, y: number): Spot | undefined {
+    const box = this.canvas.getBoundingClientRect();
+    return this.keyboard.at(x - box.left, y - box.top);
   }
 
   unmount(): void {

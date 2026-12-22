@@ -27,6 +27,7 @@ Dwie osoby w jednym pokoju, każda ze swoim telefonem i instrumentem, grają ten
 
 - Mikrofon gitary i kalimby słyszy też pianino. W tym trybie sprawdzamy więc tylko, czy pojawił się oczekiwany dźwięk, i nie pokazujemy pomyłek. Gdy obie osoby grają ten sam dźwięk, aplikacja może zaliczyć go za wcześnie.
 - Jeśli mikrofon nie usłyszy nuty, dotknięcie ekranu puszcza utwór dalej.
+- Przy włączonym instrumencie na ekranie mikrofon jest wyłączony, a rozpoznawanie słucha dźwięku z aplikacji. Dotknięcie ekranu nie puszcza wtedy utworu dalej.
 - Dwa telefony. Więcej osób wymagałoby zmiany ekranu ustaleń, ale nie sposobu synchronizacji.
 
 ## Kod

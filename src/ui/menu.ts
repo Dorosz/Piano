@@ -1,4 +1,5 @@
 import type { Profiles, Settings } from '../settings';
+import { emulatorToggle } from '../emulator/dock';
 import { button, el } from './dom';
 
 export type Tile = 'cards' | 'warmup' | 'tuner' | 'mic' | 'songs' | 'duet';
@@ -122,6 +123,7 @@ function micMenu(profiles: Profiles, actions: MenuActions): HTMLElement {
   ];
   tiles.push(tile('duet', 'Wspólne granie', 'Dwa telefony, dwa instrumenty, jeden utwór.'));
   return el('div', 'menu', el('div', 'menu-grid', menuHeader(profiles, actions), el('div', 'tiles', ...tiles),
+    el('div', 'row between wide', el('p', 'muted', 'Nie masz instrumentu pod ręką? Zagraj na narysowanym.'), emulatorToggle(settings.instrument).root),
     el('p', 'muted wide', `${guitar ? 'Lekcje i utwory na gitarę powstaną po teście mikrofonu. ' : ''}Dźwięk jest analizowany w telefonie: niczego nie nagrywamy ani nie wysyłamy.`),
     message));
 }

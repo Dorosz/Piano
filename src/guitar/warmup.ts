@@ -30,7 +30,7 @@ const EXERCISES: Exercise[] = [
 
 export function openGuitarWarmup(times: Record<string, number>, save: (times: Record<string, number>) => void, exit: () => void): Screen {
   return openTrainer({
-    title: 'Rozgrzewka: gitara', exercises: EXERCISES, times, save, exit,
+    title: 'Rozgrzewka: gitara', instrument: 'guitar', exercises: EXERCISES, times, save, exit,
     input: ({ wanted, hit, miss, problem, setMic }) => {
       const mic = new Microphone({
         onState: (text) => { setMic(!text); problem(text); },

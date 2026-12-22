@@ -1,3 +1,6 @@
+import { createDock, emulatorToggle } from '../emulator/dock';
+import { emulator } from '../emulator/emulator';
+import type { Instrument } from '../settings';
 import { button, el } from './dom';
 import { Particles } from '../views/particles';
 import { fitCanvas } from '../views/keyboard';
@@ -12,18 +15,29 @@ export interface Screen {
   releaseAll?(): void;
 }
 
-/** Rama ekranu: tytuł, znak włączonego mikrofonu, powrót i iskry. */
-export function screenFrame(title: string, exit: () => void): {
+/**
+ * Rama ekranu: tytuł, znak włączonego mikrofonu, powrót, iskry i instrument na ekranie.
+ * @param instrument czym się tu gra; brak, gdy ekran sam umieszcza instrument
+ */
+export function screenFrame(title: string, exit: () => void, instrument?: Instrument): {
   root: HTMLElement; body: HTMLElement; actions: HTMLElement;
+  /** Czy ten widok czeka na granie; bez tego instrument na ekranie tylko zabiera miejsce. */
+  play(wanted: boolean): void;
   setMic(on: boolean): void; burst(at: Element): void; stop(): void;
 } {
   const mic = el('span', 'mic', '● mikrofon włączony');
   mic.hidden = true;
+  let micOn = false;
+  const showMic = (): void => { mic.hidden = !micOn || emulator.on; };
+  const unsubscribe = emulator.subscribe(showMic);
+  const toggle = emulatorToggle(instrument);
   const actions = el('div', 'row');
   const body = el('div', 'screen-body');
   const canvas = el('canvas', 'sparks');
   const root = el('div', 'screen',
-    el('header', '', el('h1', '', title), mic, actions, button('Menu', exit)), body, canvas);
+    el('header', '', el('h1', '', title), mic, toggle.root, actions, button('Menu', exit)), body, canvas);
+  const dock = instrument && createDock(instrument, (shown) => root.classList.toggle('docked', shown));
+  if (dock) root.insertBefore(dock.root, canvas);
 
   let particles: Particles | undefined;
   let frame = 0, last = 0, until = 0;
@@ -38,7 +52,8 @@ export function screenFrame(title: string, exit: () => void): {
   };
   return {
     root, body, actions,
-    setMic: (on) => { mic.hidden = !on; },
+    play: (wanted) => dock?.want(wanted),
+    setMic: (on) => { micOn = on; showMic(); },
     burst(at) {
       particles ??= new Particles();
       const box = at.getBoundingClientRect();
@@ -47,6 +62,6 @@ export function screenFrame(title: string, exit: () => void): {
       until = last + 2600;
       if (!frame) frame = requestAnimationFrame(draw);
     },
-    stop: () => cancelAnimationFrame(frame),
+    stop: () => { cancelAnimationFrame(frame); unsubscribe(); toggle.stop(); dock?.stop(); },
   };
 }

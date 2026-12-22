@@ -1,3 +1,4 @@
+import { emulator, setAudioSession } from '../emulator/emulator';
 import { PitchListener, WINDOW, type Pluck, type Reading } from './PitchListener';
 
 export interface MicEvents {
@@ -11,9 +12,14 @@ export interface MicEvents {
 
 const EVERY_MS = 30;
 
-/** Mikrofon działa tylko między `start` a `stop` i tylko gdy aplikacja jest na wierzchu. Niczego nie zapisuje. */
+/**
+ * Mikrofon działa tylko między `start` a `stop` i tylko gdy aplikacja jest na wierzchu. Niczego nie zapisuje.
+ * Gdy włączony jest instrument na ekranie, słucha jego zamiast mikrofonu i nie prosi o zgodę.
+ */
 export class Microphone {
   private context?: AudioContext;
+  /** Kontekst mikrofonu, zanim przejmie go `run`. */
+  private opening?: AudioContext;
   private stream?: MediaStream;
   private frame = 0;
   private wanted = false;
@@ -21,17 +27,22 @@ export class Microphone {
   private turn = 0;
   private mutedUntil = 0;
   private playing?: AudioBufferSourceNode;
+  private unplug: () => void = () => {};
+  private unsubscribe: () => void = () => {};
 
   constructor(private readonly events: MicEvents, private readonly maxFreq?: number) {}
 
   start(): void {
     this.wanted = true;
     document.addEventListener('visibilitychange', this.onVisibility);
+    this.unsubscribe();
+    this.unsubscribe = emulator.subscribe(() => { if (!document.hidden) void this.open(); });
     void this.open();
   }
 
   stop(): void {
     this.wanted = false;
+    this.unsubscribe();
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.close();
   }
@@ -67,11 +78,22 @@ export class Microphone {
   private async open(): Promise<void> {
     this.close();
     const turn = this.turn;
+    if (emulator.on) {
+      const { context, node } = emulator.source();
+      this.context = context;
+      // Ekrany spodziewają się odpowiedzi dopiero po powrocie ze `start`.
+      await Promise.resolve();
+      if (turn !== this.turn) return;
+      this.run(context, node, false);
+      this.events.onState();
+      return;
+    }
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw new DOMException('', 'NotSupportedError');
+      setAudioSession('auto');
       // Kontekst powstaje od razu, póki trwa dotknięcie: inaczej iOS zostawiłby go wstrzymanego.
       const context = new AudioContext();
-      this.context = context;
+      this.context = this.opening = context;
       void context.resume();
       const stream = await navigator.mediaDevices.getUserMedia({
         // Te filtry są zrobione pod mowę i niszczą dźwięk instrumentów.
@@ -89,7 +111,8 @@ export class Microphone {
         this.close();
         this.events.onState('Mikrofon się wyłączył. Wróć do menu i wejdź tu ponownie.');
       });
-      this.run(context, stream);
+      this.opening = undefined;
+      this.run(context, context.createMediaStreamSource(stream), true);
       console.log('PianoTrainer: mikrofon gotowy', context.sampleRate);
       this.events.onState();
     } catch (e) {
@@ -104,14 +127,19 @@ export class Microphone {
     }
   }
 
-  private run(context: AudioContext, stream: MediaStream): void {
+  private run(context: AudioContext, source: AudioNode, ownContext: boolean): void {
     const analyser = context.createAnalyser();
     analyser.fftSize = WINDOW;
     const mute = context.createGain();
     mute.gain.value = 0;
-    context.createMediaStreamSource(stream).connect(analyser);
+    source.connect(analyser);
     // Safari liczy tylko węzły połączone z wyjściem.
     analyser.connect(mute).connect(context.destination);
+    this.unplug = () => {
+      source.disconnect(analyser);
+      mute.disconnect();
+      if (ownContext) void context.close();
+    };
     const listener = new PitchListener(context.sampleRate, this.maxFreq);
     const samples = new Float32Array(WINDOW);
     let last = 0;
@@ -133,7 +161,11 @@ export class Microphone {
     this.turn++;
     cancelAnimationFrame(this.frame);
     for (const track of this.stream?.getTracks() ?? []) track.stop();
-    void this.context?.close();
+    this.playing?.stop();
+    this.unplug();
+    this.unplug = () => {};
+    void this.opening?.close();
+    this.opening = undefined;
     this.stream = undefined;
     this.context = undefined;
     this.playing = undefined;

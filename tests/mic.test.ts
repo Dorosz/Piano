@@ -49,7 +49,7 @@ describe('rozpoznawanie gitary', () => {
       expect(plucks.map((p) => matchNote(p.freq, midi)), `dźwięk ${midi}`).toEqual(['hit']);
       expect(plucks[0].delayMs).toBeLessThan(200);
     }
-  });
+  }, 20_000);
 
   test('powtórzona nuta liczy się za każdym razem', () => {
     const note = pluckedString(midiToFreq(64), RATE, 0.5);

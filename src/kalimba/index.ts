@@ -49,7 +49,7 @@ const SONGS: Exercise[] = MELODIES.map(({ name, hint, notes }) => ({
 export function openKalimbaTraining(kind: 'warmup' | 'songs', times: Record<string, number>, save: (times: Record<string, number>) => void, exit: () => void): Screen {
   let mic: Microphone;
   return openTrainer({
-    title: kind === 'warmup' ? 'Rozgrzewka: kalimba' : 'Melodie na kalimbę', exercises: kind === 'warmup' ? WARMUP : SONGS, times, save, exit,
+    instrument: 'kalimba', title: kind === 'warmup' ? 'Rozgrzewka: kalimba' : 'Melodie na kalimbę', exercises: kind === 'warmup' ? WARMUP : SONGS, times, save, exit,
     input({ wanted, hit, miss, problem, setMic }: TrainerContext) {
       mic = tineMicrophone((midis) => {
         const now = wanted();
@@ -82,7 +82,7 @@ function melody(notes: [number, number][], bpm: number, rate: number): Float32Ar
 const NOTES = SCALE.map((midi) => ({ midi, name: midiName(midi), label: digit(midi) }));
 
 export const openKalimbaTuner = (exit: () => void): Screen => openTuner({
-  title: 'Nastrój kalimbę', notes: NOTES, good: 10, rounds: 1, maxFreq: 1500, autoLabel: 'Sam wykryj języczek',
+  title: 'Nastrój kalimbę', instrument: 'kalimba', notes: NOTES, good: 10, rounds: 1, maxFreq: 1500, autoLabel: 'Sam wykryj języczek',
   draw: (note, tuned) => kalimbaDrawing({ now: new Set([note.midi]), done: new Set([...tuned].map((n) => n.midi)) }),
   ask: (note) => note ? `Zagraj ${tineName(note.midi)} (${digit(note.midi)})` : 'Zagraj dowolny języczek',
   hint: () => 'Szarp jeden języczek i poczekaj, aż ucichnie. Młoteczek zwykle jest w zestawie.',
