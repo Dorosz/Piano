@@ -11,6 +11,7 @@ export interface HomeActions {
   start(): Promise<void>;
   /** Ekran wybranego instrumentu. */
   openTile(tile: Tile): Promise<void>;
+  openSongs(): Promise<void>;
   openPage(page: Page): void;
   pickInstrument(instrument: Instrument): void;
 }
@@ -82,9 +83,10 @@ export function createHome(profile: Profile, actions: HomeActions, pianoLine: HT
   } else {
     const start = button('', () => run(actions.start), 'primary with-icon');
     start.append(icon('play'), 'Graj');
+    const how = button('', () => actions.openPage('song'), 'how');
+    how.append(el('span', '', `${HANDS[settings.hand]} · ${settings.tempo}% · ${settings.view === 'falling' ? 'spadające nuty' : 'pięciolinia'}`), el('b', '', 'Zmień'));
     hero.append(el('p', 'muted', 'Twój utwór'), el('h2', '', actions.songTitle()),
-      el('p', 'muted', `${HANDS[settings.hand]} · tempo ${settings.tempo}% · ${settings.view === 'falling' ? 'spadające nuty' : 'pięciolinia'}`),
-      el('div', 'row', start, button('Zmień', () => actions.openPage('song'))));
+      el('div', 'row', start, button('Utwory', () => run(actions.openSongs))), how);
   }
 
   const grid = el('div', 'tiles', ...tiles.map(([tile, picture, title, text]) => {

@@ -391,9 +391,11 @@ public class PeerPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    /// `keep`: telefon dalej jest widoczny dla innych (synchronizacja utworów).
     @objc func browse(_ call: CAPPluginCall) {
+        let keep = call.getBool("keep") ?? false
         DispatchQueue.main.async {
-            self.stopAll()
+            if !keep { self.stopAll() }
             let browser = NWBrowser(for: .bonjour(type: Self.service, domain: nil), using: self.parameters())
             browser.stateUpdateHandler = { [weak self, weak browser] state in
                 guard let self, let browser, browser === self.browser else { return }

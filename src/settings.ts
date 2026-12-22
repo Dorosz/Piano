@@ -33,7 +33,9 @@ export interface Settings {
   debug: boolean;
   /** Gra na instrumencie narysowanym na ekranie. */
   emulator?: boolean;
-  /** Ostatnio wczytany własny plik jako MusicXML. */
+  /** Wybrany utwór z listy na telefonie; brak oznacza przykładowy. */
+  songId?: string;
+  /** Plik sprzed listy utworów. `main.ts` przenosi go na listę. */
   song?: { fileName: string; xml: string };
 }
 
@@ -62,10 +64,7 @@ function write(key: string, value: unknown): void {
   }
 }
 
-/**
- * Osoby korzystające z aplikacji, bez limitu liczby. Każda ma własne ustawienia i utwór.
- * Utwory są pod osobnymi kluczami: duży plik jednej osoby nie blokuje zapisu ustawień pozostałych.
- */
+/** Osoby korzystające z aplikacji, bez limitu liczby. Każda ma własne ustawienia i wybrany utwór. */
 export class Profiles {
   readonly list: Profile[];
   active: Profile;
@@ -111,8 +110,13 @@ export class Profiles {
     write(KEY, { activeId: this.active.id, list });
   }
 
-  /** Osobno od `save`, bo plik z nutami bywa duży. */
-  saveSong(): void { write(songKey(this.active.id), this.active.settings.song); }
+  /** Plik jest już na liście utworów, więc stara kopia jest zbędna. */
+  songMoved(profile: Profile, songId: string): void {
+    profile.settings.songId = songId;
+    profile.settings.song = undefined;
+    this.save();
+    write(songKey(profile.id), undefined);
+  }
 
   private create(name: string): Profile {
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);

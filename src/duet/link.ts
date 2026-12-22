@@ -9,12 +9,18 @@ export interface LinkEvents {
   /** Bez `peer`: nie udało się połączyć albo szukać. */
   onClose(reason?: string, peer?: number): void;
 }
+/** Początek nazwy telefonu, który synchronizuje utwory, a nie zaprasza do grania. */
+export const SHARE_MARK = '♪ ';
+
 /** Połączenie telefonów: przesyła krótkie teksty między gośćmi a tym, kto zaprosił. */
 export interface Link {
   /** @returns adres do wpisania na innych telefonach, gdyby sam się nie znalazł */
   host(name: string): Promise<string | undefined>;
-  browse(): Promise<void>;
+  /** @param keep telefon dalej jest widoczny dla innych */
+  browse(keep?: boolean): Promise<void>;
   connect(address: string): Promise<void>;
+  /** Własny adres, znany po `host`. */
+  readonly address?: string;
   /** Do jednego telefonu albo do wszystkich połączonych. */
   send(text: string, peer?: number): void;
   close(): void;
@@ -22,7 +28,7 @@ export interface Link {
 
 interface PeerPlugin {
   host(o: { name: string }): Promise<{ address?: string }>;
-  browse(): Promise<void>;
+  browse(o: { keep: boolean }): Promise<void>;
   connect(o: { address: string }): Promise<void>;
   send(o: { text: string; peer?: number }): Promise<void>;
   close(): Promise<void>;
@@ -70,8 +76,12 @@ class NativeLink implements Link {
     ];
   }
 
-  async host(name: string): Promise<string | undefined> { return (await NativeLink.peer.host({ name: shortName(name) })).address; }
-  browse(): Promise<void> { return NativeLink.peer.browse(); }
+  address?: string;
+  async host(name: string): Promise<string | undefined> {
+    this.address = (await NativeLink.peer.host({ name: shortName(name) })).address;
+    return this.address;
+  }
+  browse(keep = false): Promise<void> { return NativeLink.peer.browse({ keep }); }
   connect(address: string): Promise<void> { return NativeLink.peer.connect({ address }); }
   send(text: string, peer?: number): void { NativeLink.peer.send({ text, peer }).catch(() => { /* zerwanie zgłasza „closed” */ }); }
   close(): void {
@@ -83,22 +93,25 @@ class NativeLink implements Link {
 /** W przeglądarce: karty tej samej strony zamiast telefonów. */
 class TabLink implements Link {
   private readonly channel = new BroadcastChannel('doroszowe-melodie');
-  private readonly id = Math.random().toString(36).slice(2);
+  readonly address = Math.random().toString(36).slice(2);
+  /** Karta, z którą się łączymy. */
+  private asked = '';
   /** Połączone karty; numer połączenia to miejsce na liście + 1. */
   private readonly others: (string | undefined)[] = [];
   private name?: string;
+  private closed = false;
 
   constructor(events: LinkEvents) {
     const found = new Map<string, string>();
     this.channel.onmessage = ({ data }: MessageEvent<{ to?: string; from: string; kind: string; body?: string }>) => {
-      if (data.to && data.to !== this.id) return;
+      if (data.to && data.to !== this.address) return;
       const peer = this.others.indexOf(data.from) + 1;
       if (data.kind === 'who' && this.name) this.post('here', this.name, data.from);
       else if (data.kind === 'here' && !this.others.length) {
         found.set(data.from, data.body!);
         events.onFound([...found].map(([address, name]) => ({ name, address })));
       } else if (data.kind === 'join' && this.name && !peer) { this.post('joined', undefined, data.from); events.onOpen(this.others.push(data.from)); }
-      else if (data.kind === 'joined' && !this.name) events.onOpen(this.others.push(data.from));
+      else if (data.kind === 'joined' && data.from === this.asked) events.onOpen(this.others.push(data.from));
       else if (data.kind === 'text' && peer) events.onText(data.body!, peer);
       else if (data.kind === 'bye' && peer) { this.others[peer - 1] = undefined; events.onClose(undefined, peer); }
     };
@@ -106,12 +119,12 @@ class TabLink implements Link {
 
   async host(name: string): Promise<undefined> { this.name = name; this.post('here', name); }
   async browse(): Promise<void> { this.post('who'); }
-  async connect(address: string): Promise<void> { this.post('join', undefined, address); }
+  async connect(address: string): Promise<void> { this.asked = address; this.post('join', undefined, address); }
   send(text: string, peer?: number): void {
     this.others.forEach((to, i) => { if (to && (peer === undefined || peer === i + 1)) this.post('text', text, to); });
   }
-  close(): void { this.others.forEach((to) => { if (to) this.post('bye', undefined, to); }); this.channel.close(); }
-  private post(kind: string, body?: string, to?: string): void { this.channel.postMessage({ kind, body, to, from: this.id }); }
+  close(): void { this.others.forEach((to) => { if (to) this.post('bye', undefined, to); }); this.closed = true; this.channel.close(); }
+  private post(kind: string, body?: string, to?: string): void { if (!this.closed) this.channel.postMessage({ kind, body, to, from: this.address }); }
 }
 
 export const createLink = (events: LinkEvents): Link => Capacitor.isNativePlatform() ? new NativeLink(events) : new TabLink(events);

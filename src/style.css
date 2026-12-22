@@ -64,7 +64,6 @@ button[aria-pressed='true'] { background: #16413d; border-color: var(--accent); 
 button.primary { background: var(--accent); border-color: var(--accent); color: #04211e; font-weight: 650; min-width: 120px; }
 button.primary:active { background: #8efbf7; }
 button.quiet:not([aria-pressed='true']) { color: var(--muted); background: none; }
-.song-title { font-size: 17px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .player { position: fixed; inset: 0; background: #000; }
 .stage {
@@ -292,6 +291,22 @@ button.quiet:not([aria-pressed='true']) { color: var(--muted); background: none;
 .status-line::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
 .status-line:has(.ok)::before { background: #34d07f; }
 
+.hero .how { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 4px 10px; font-size: 13px; line-height: 1.25; text-align: left; color: #a9bfb9; background: none; border-color: #2c4a45; }
+.how b { color: var(--accent); font-weight: 600; }
+
+/* Lista utworów. */
+.songs { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.library-bar { flex-wrap: nowrap; align-items: center; }
+.library-bar button { flex: none; }
+.library-bar .muted { margin-left: 6px; }
+.column[hidden] { display: none; }
+.song-row { flex: none; display: flex; gap: 6px; }
+.song { flex: 1; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 12px; text-align: left; padding: 6px 12px; border-radius: 12px; }
+.song .icon { grid-row: 1 / 3; color: var(--accent); }
+.song strong, .song span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.song span { color: var(--muted); font-size: 13px; }
+.good { color: #34d07f; }
+
 /* Ekrany ustawień: dwie kolumny, najważniejszy przycisk na dole. */
 .page { max-width: 1100px; margin: 0 auto; }
 .columns { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 14px 28px; }
@@ -319,6 +334,7 @@ button.quiet:not([aria-pressed='true']) { color: var(--muted); background: none;
   .home .tile span { font-size: 12px; }
   .hero { padding: 10px 12px; }
   .hero h2 { font-size: 19px; }
+  .hero .row > button { padding-inline: 8px; }
 }
 /* Telefon trzymany pionowo (tylko w przeglądarce). */
 @media (orientation: portrait) and (max-width: 620px) {

@@ -12,6 +12,8 @@ export interface DuetSong {
   chords?: [name: string, beat: number, beats: number][];
   /** Lewa ręka z własnego pliku. */
   left?: Tone[];
+  /** Własny plik jako MusicXML: każdy telefon zapisuje go na liście utworów. */
+  xml?: string;
 }
 
 const NOTE: Record<string, number> = { C: 60, D: 62, E: 64, F: 65, G: 67, A: 69, H: 71, c: 72, d: 74, e: 76, f: 77 };
@@ -59,5 +61,6 @@ export function fromScore(score: Score): DuetSong {
   return {
     title: score.title, bpm: score.bpm, bars: score.measureBeats, end: Math.max(...score.notes.map((n) => n.startBeat + n.durationBeats)),
     melody: right.length ? right : left, left: right.length ? left : [],
+    ...(score.xml ? { xml: score.xml } : {}),
   };
 }

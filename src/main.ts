@@ -3,6 +3,7 @@ import { emulator } from './emulator/emulator';
 import { flute } from './flute/fingering';
 import { createMidiInput } from './midi/MidiInput';
 import { pianoSound, rolandTone } from './piano/sounds';
+import { Library } from './library/library';
 import type { Score } from './score/types';
 import { Profiles, type Instrument } from './settings';
 import { DebugPanel } from './ui/debug';
@@ -17,6 +18,7 @@ const SAMPLE = 'songs/oda-do-radosci.musicxml';
 const app = document.getElementById('app')!;
 const profiles = new Profiles();
 const midi = await createMidiInput();
+const library = new Library();
 const debug = new DebugPanel();
 const status: PianoStatus = { names: [], pressed: new Set() };
 /** Przełącza brzmienie w podłączonym pianinie, jeśli ta osoba jakieś wybrała. */
@@ -47,32 +49,52 @@ const parse = async (data: Uint8Array | string, name: string): Promise<Score> =>
 async function useSample(): Promise<void> {
   const response = await fetch(SAMPLE);
   score = await parse(new Uint8Array(await response.arrayBuffer()), 'Oda do radości');
-  profiles.active.settings.song = undefined;
-  profiles.saveSong();
+  profiles.active.settings.songId = undefined;
   changed();
 }
 
-async function loadOwnFile(): Promise<void> {
+async function useSong(id: string): Promise<void> {
+  score = await loadSong(id);
+  profiles.active.settings.songId = id;
+  changed();
+}
+const loadSong = async (id: string): Promise<Score> => parse(await library.xml(id), library.find(id)?.title ?? 'Utwór');
+
+/** Wybiera plik z telefonu i dodaje go do listy. */
+async function addFile(): Promise<Score | undefined> {
   const { pickFile } = await import('./score/pickFile');
   const file = await pickFile();
-  if (!file) return;
-  score = await parse(file.data, file.name);
-  profiles.active.settings.song = { fileName: file.name, xml: score.xml };
-  profiles.saveSong();
-  changed();
+  if (!file) return undefined;
+  const added = await parse(file.data, file.name);
+  await library.add(added.title, added.xml, { shared: true });
+  return added;
 }
 
 async function restoreSong(): Promise<void> {
-  const { song } = profiles.active.settings;
-  if (song) {
-    try {
-      score = await parse(song.xml, song.fileName);
-      return;
-    } catch (e) {
-      console.error(e);
-    }
+  const { song, songId } = profiles.active.settings;
+  try {
+    if (songId) { await useSong(songId); return; }
+    // Tylko gdy lista utworów nie działa na tym telefonie.
+    if (song) { score = await parse(song.xml, song.fileName); return; }
+  } catch (e) {
+    console.error(e);
   }
   await useSample();
+}
+
+/** Lista utworów. Pliki sprzed jej powstania przenosi z ustawień osób. */
+async function openLibraryFile(): Promise<void> {
+  try {
+    await library.open();
+    for (const p of profiles.list) {
+      const { song } = p.settings;
+      if (!song) continue;
+      const { title } = await parse(song.xml, song.fileName).catch(() => ({ title: song.fileName }));
+      profiles.songMoved(p, (await library.add(title, song.xml, { shared: true })).song.id);
+    }
+  } catch (e) {
+    console.error('PianoTrainer: lista utworów', e);
+  }
 }
 
 /** Ustawienia, z których korzystają też rysunki. */
@@ -101,6 +123,7 @@ function showMenu(): void {
     songTitle: () => score?.title ?? '',
     start,
     openTile: (tile) => (tile === 'recordings' ? openRecordings() : openTile(tile)),
+    openSongs,
     openPage,
     pickInstrument: (instrument) => { profiles.active.settings.instrument = instrument; changed(); showMenu(); },
   }, piano.line));
@@ -112,11 +135,31 @@ function openPage(page: Page): void {
   const { settings } = profiles.active;
   screen = page === 'people' ? openPeoplePage(profiles, profileChanged, showMenu)
     : page === 'settings' ? openSettingsPage(settings, piano, changed, showMenu)
-      : openSongPage(settings, {
-        title: () => score?.title ?? '', isOwn: () => settings.song !== undefined, useSample, pickFile: loadOwnFile, start, changed, exit: showMenu,
-      });
+      : openSongPage(settings, { title: score?.title ?? '', start, changed, exit: showMenu });
   app.replaceChildren(screen.root);
   piano.refresh();
+}
+
+async function openSongs(): Promise<void> {
+  if (screen) return;
+  const { openLibrary } = await import('./library/screen');
+  if (screen) return;
+  screen = openLibrary({
+    library,
+    name: profiles.active.name,
+    current: () => profiles.active.settings.songId,
+    choose: async (id) => { await (id ? useSong(id) : useSample()); showMenu(); },
+    addFile: async () => (await addFile())?.title,
+    save: keepSong,
+    exit: showMenu,
+  });
+  app.replaceChildren(screen.root);
+}
+
+/** Utwór z innego telefonu: najpierw sprawdzamy, czy to na pewno nuty. */
+async function keepSong(title: string, xml: string, from: string): Promise<boolean> {
+  await parse(xml, title);
+  return (await library.add(title, xml, { from, shared: true })).isNew;
 }
 
 async function start(): Promise<void> {
@@ -147,10 +190,7 @@ async function loadTile(instrument: Instrument, tile: Exclude<Tile, 'recordings'
     const { openDuet } = await import('./duet/screen');
     return () => openDuet({
       name: profiles.active.name, instrument, hasPiano: () => status.names.length > 0, exit: showMenu,
-      async pickSong() {
-        const file = await (await import('./score/pickFile')).pickFile();
-        return file && parse(file.data, file.name);
-      },
+      pickSong: addFile, songs: () => library.list, loadSong, keep: keepSong,
     });
   }
   if (instrument === 'guitar') {
@@ -189,10 +229,7 @@ async function openRecordings(): Promise<void> {
     midi,
     hasPiano: () => status.names.length > 0,
     practice: async (title, xml) => {
-      score = await parse(xml, title);
-      profiles.active.settings.song = { fileName: title, xml };
-      profiles.saveSong();
-      changed();
+      await useSong((await library.add(title, xml, { recorded: true })).song.id);
       showMenu();
     },
     exit: showMenu,
@@ -252,6 +289,7 @@ const midiStart = midi.start().then(
     console.error('PianoTrainer: MIDI błąd', status.error);
   },
 );
+await openLibraryFile();
 await restoreSong();
 console.log('PianoTrainer: utwór', score?.title, score?.notes.length);
 showMenu();

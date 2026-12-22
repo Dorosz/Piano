@@ -26,6 +26,7 @@ Nazwa widoczna dla użytkownika to „Doroszowe Melodie”. „PianoTrainer” z
 - Karty nauki korzystają z `src/ui/cards.ts`, rozgrzewki z `src/ui/trainer.ts`, stroiki z `src/mic/tuner.ts`; treść jest w `src/piano/`, `src/guitar/`, `src/kalimba/` i `src/flute/`.
 - Chwyty fletu są w `src/flute/fingering.ts`, sprawdzone z tabelami woodwind.org i dolmetsch.com. Dźwięk fletu trwa, więc ma własny `FluteListener`.
 - Wspólne granie jest w `src/duet/` ([docs/PLAN-WSPOLNE-GRANIE.md](docs/PLAN-WSPOLNE-GRANIE.md)). Od 2 do 4 telefonów; goście łączą się z zapraszającym, a on przekazuje wiadomości. W Chrome działa między kartami. `.github/scripts/wspolne-granie.mjs` udaje w CI drugi i trzeci telefon; po zmianie wiadomości w `room.ts` zmień też ten skrypt i `VERSION`.
+- Lista utworów jest w `src/library/`: IndexedDB, wspólna dla osób na telefonie, a osoba pamięta tylko `songId`. Przekazywanie między telefonami (`share.ts`) używa tego samego `Link` co wspólne granie; oba telefony naraz są widoczne i szukają (`browse(keep)`), mają nazwę od `SHARE_MARK` i wymieniają utwory z `shared`. Własny utwór we wspólnym graniu niesie `xml` i zapisuje się u wszystkich.
 - Nie dodawaj nowych plików Swift: wtyczki i kontroler są w `ios/App/App/AppDelegate.swift`.
 - Testy automatyczne tylko dla WaitMode, odczytu MusicXML, rozpoznawania dźwięków, nagrań, wspólnego grania i zapisu w konwerterze.
 - Nie pisz, że MIDI, Bluetooth, mikrofon, iPhone lub Android działa, dopóki użytkownik tego nie potwierdzi.
@@ -49,4 +50,5 @@ Nazwa widoczna dla użytkownika to „Doroszowe Melodie”. „PianoTrainer” z
 - [x] Instrument na ekranie w każdym module (sprawdzony w Chromium; dotyk na telefonach czeka na użytkownika)
 - [x] Flet i wspólne granie do 4 osób (sprawdzone w Chromium na sztucznych dźwiękach; prawdziwy flet i telefony czekają na użytkownika)
 - [x] Brzmienia pianina (sprawdzone w Chromium; FP-30X i głośniki telefonów czekają na użytkownika)
+- [x] Lista utworów i przekazywanie ich między telefonami (sprawdzone między kartami Chromium; prawdziwe telefony czekają na użytkownika)
 - [ ] Gitara G3–G5: dopiero po wyniku „Testu mikrofonu” na prawdziwej gitarze

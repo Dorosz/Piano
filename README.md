@@ -134,7 +134,7 @@ Autorzy i licencje dźwięków: [public/sounds/LICENCJE.txt](public/sounds/LICEN
 
 ## Punkty i powtarzanie
 
-- **Punkty i serie** (**Zmień** przy utworze, na początku wyłączone): im więcej klawiszy pod rząd bez pomyłki, tym więcej punktów i mocniejsze iskry. Pomyłka przerywa serię, ale nie zabiera punktów. Na końcu są gwiazdki i Twój rekord.
+- **Punkty i serie** (**Zmień** pod utworem, na początku wyłączone): im więcej klawiszy pod rząd bez pomyłki, tym więcej punktów i mocniejsze iskry. Pomyłka przerywa serię, ale nie zabiera punktów. Na końcu są gwiazdki i Twój rekord.
 - **Powtarzaj** (podczas gry): wybierz takty, a fragment będzie wracał, aż zagrasz go 3 razy pod rząd czysto.
 - **Poćwicz trudne miejsce** (po utworze): aplikacja sama wybiera takty, w których było najwięcej pomyłek.
 
@@ -157,7 +157,7 @@ Dotknij imienia u góry ekranu startowego. Zobaczysz listę osób i dodasz kolej
 
 ## Litery przy nutach
 
-Przy utworze dotknij **Zmień** i włącz **Litery przy nutach**. Na pięciolinii nazwy są pod nutami, a w widoku spadających nut na paskach. Nazwy są polskie: H to biały klawisz przed C, a B to czarny klawisz na lewo od H. W akordzie litery są ułożone jak nuty, od najwyższej do najniższej.
+Pod utworem dotknij **Zmień** i włącz **Litery przy nutach**. Na pięciolinii nazwy są pod nutami, a w widoku spadających nut na paskach. Nazwy są polskie: H to biały klawisz przed C, a B to czarny klawisz na lewo od H. W akordzie litery są ułożone jak nuty, od najwyższej do najniższej.
 
 ## Skąd wziąć nuty do ćwiczeń
 
@@ -180,7 +180,7 @@ Aplikacja czyta MusicXML: `.musicxml`, `.xml` i `.mxl`. Najwygodniej przygotowa�
 ### Wgraj plik na iPhone'a
 
 1. Wyślij plik na telefon, np. przez iCloud Drive albo e-mail, i zapisz go w aplikacji **Pliki**.
-2. W Doroszowych Melodiach wybierz **Pianino → Zmień → Wczytaj plik…** i wskaż plik.
+2. W Doroszowych Melodiach wybierz **Pianino → Utwory → Dodaj plik** i wskaż plik.
 
 ### Wgraj plik na Androida
 
@@ -188,10 +188,23 @@ Aplikacja czyta MusicXML: `.musicxml`, `.xml` i `.mxl`. Najwygodniej przygotowa�
    - **Kabel USB:** podłącz telefon do komputera, na telefonie w powiadomieniu o USB wybierz **Przesyłanie plików**, a w Eksploratorze Windows skopiuj plik do folderu **Download** (Pobrane).
    - **Dysk Google:** wrzuć plik na [drive.google.com](https://drive.google.com). Nie musisz go potem pobierać na telefon.
    - **E-mail lub komunikator:** wyślij plik do siebie i na telefonie wybierz **Pobierz**.
-2. W Doroszowych Melodiach wybierz **Pianino → Zmień → Wczytaj plik…**. Otworzy się systemowe okno wyboru.
+2. W Doroszowych Melodiach wybierz **Pianino → Utwory → Dodaj plik**. Otworzy się systemowe okno wyboru.
 3. Wskaż plik. Jeśli go nie widać, otwórz menu **☰** i wybierz **Pobrane** albo **Dysk**.
 
-Na obu telefonach aplikacja zapamięta ostatni plik. Każda osoba ma własny.
+Plik zostaje na liście **Utwory** na stałe, dla wszystkich osób na tym telefonie. Każda osoba może grać co innego.
+
+### Wspólna biblioteka na kilku telefonach
+
+Wystarczy, że plik doda jedna osoba. Telefony muszą być w tej samej sieci Wi‑Fi.
+
+1. Przy utworach, które mają trafić do innych, zostaw włączone **Wspólny**. Dodane pliki mają to włączone od razu, a utwory z nagrań włączasz samodzielnie.
+2. Na obu telefonach wybierz **Pianino → Utwory → Synchronizuj**. Telefony znajdą się same i wymienią brakujące wspólne utwory w obie strony. Kolejny telefon może dołączyć w tym samym czasie.
+
+Po dodaniu nowych plików zrób to jeszcze raz: przejdą tylko nowe. Usunięcie utworu działa tylko na tym telefonie, na którym go usuniesz, i synchronizacja go tam nie przywróci. Możesz wtedy dodać go ponownie z pliku.
+
+Drugi sposób to **Wspólne granie**: gdy ktoś wybierze własny utwór, zostanie on na liście u wszystkich, którzy dołączyli.
+
+Utwory są tylko w telefonach. Usunięcie aplikacji usuwa też listę, więc zachowaj pliki na komputerze.
 
 Do tego publicznego repozytorium nie dodawaj utworów chronionych prawem autorskim.
 
@@ -204,7 +217,7 @@ Do tego publicznego repozytorium nie dodawaj utworów chronionych prawem autorsk
 3. Wpisz fragment (np. od 0:45 do 1:15) i wybierz poziom: łatwy, średni albo pełny.
 4. Porównaj **Posłuchaj nut** z **Posłuchaj nagrania**. Zbędną nutę usuniesz kliknięciem.
 5. Jeśli takty zaczynają się w złym miejscu, otwórz **Rytm się nie zgadza?**.
-6. **Zapisz plik do ćwiczeń**, wgraj go na telefon tak jak wyżej i wybierz **Wczytaj plik…**.
+6. **Zapisz plik do ćwiczeń**, wgraj go na telefon tak jak wyżej i wybierz **Utwory → Dodaj plik**.
 
 Wynik to przybliżenie. Śpiew, perkusja i inne instrumenty bardzo go psują. Dokładniejsze poprawki zrobisz w MuseScore.
 
@@ -235,6 +248,7 @@ Kod jest w `konwerter/` (`npm ci`, `npm run dev`, `npm test`). `npm run build` o
 - [ ] Flet: rozgrzewka słyszy każdy dźwięk i powtórzenia „tu, tu”, a chwyty zgadzają się z Twoim fletem.
 - [ ] Wspólne granie: telefony znajdują się same, a odliczanie na wszystkich jest równe, także przy trzech osobach.
 - [ ] Brzmienie pianina: telefon i FP-30X zmieniają dźwięk po wyborze z listy.
+- [ ] Utwory: plik dodany na jednym telefonie dociera na drugi przez **Synchronizuj**, także między iPhone'em i Androidem.
 - [ ] Instrument na ekranie: pianino, gitara, kalimba i flet grają z głośnika i reagują bez wyraźnego opóźnienia, także kilkoma palcami.
 - [ ] Wspólne granie: mikrofon słyszy gitarę, gdy obok gra pianino.
 

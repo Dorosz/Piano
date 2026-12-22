@@ -30,39 +30,26 @@ const page = (title: string, exit: () => void, ...content: HTMLElement[]): HTMLE
   el('div', 'screen page', el('header', '', el('h1', '', title), button('Menu', exit)), ...content);
 
 export interface SongActions {
-  title(): string;
-  isOwn(): boolean;
-  useSample(): Promise<void>;
-  pickFile(): Promise<void>;
+  title: string;
   start(): Promise<void>;
   changed(): void;
   exit(): void;
 }
 
-/** Wybór utworu i sposobu grania. */
+/** Sposób grania utworu. */
 export function openSongPage(settings: Settings, actions: SongActions): Screen {
   const message = el('p', 'hint');
-  const title = el('p', 'song-title');
   const run = (action: () => Promise<void>): void => {
     message.textContent = '';
-    action().catch((e: unknown) => { message.textContent = errorText(e); }).finally(refresh);
+    action().catch((e: unknown) => { message.textContent = errorText(e); });
   };
-  const sample = button('Przykładowy', () => run(actions.useSample));
-  const own = button('Wczytaj plik…', () => run(actions.pickFile));
-  const refresh = (): void => {
-    title.textContent = actions.title();
-    sample.setAttribute('aria-pressed', String(!actions.isOwn()));
-    own.setAttribute('aria-pressed', String(actions.isOwn()));
-  };
-  refresh();
   const set = <K extends keyof Settings>(key: K) => (value: Settings[K]): void => { settings[key] = value; actions.changed(); };
   const start = button('', () => run(actions.start), 'primary with-icon');
   start.append(icon('play'), 'Graj');
   return {
-    root: page('Utwór', actions.exit,
+    root: page(`Jak gramy: ${actions.title}`, actions.exit,
       el('div', 'columns',
         el('div', 'column',
-          group('Co gramy', title, el('div', 'segmented', sample, own)),
           choice('Którą ręką', [['R', 'Prawa'], ['L', 'Lewa'], ['both', 'Obie']] as const, () => settings.hand, set('hand')),
           choice('Tempo', [[50, '50%'], [75, '75%'], [100, '100%']] as const, () => settings.tempo, set('tempo'))),
         el('div', 'column',
