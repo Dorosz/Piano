@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { songId } from '../src/library/library';
 import { Receiver, Sender, Sync } from '../src/library/share';
 
@@ -63,16 +63,22 @@ function phones(...stores: string[][]) {
   };
   return { all, join };
 }
-const settle = () => new Promise((ok) => { setTimeout(ok, 150); });
+/** Czeka, aż telefony skończą wymianę; komputery w CI bywają wolne. */
+const settle = (all: { sync: Sync; titles(): string[] }[], songs: number) => vi.waitFor(() => {
+  for (const p of all) {
+    expect(p.titles()).toHaveLength(songs);
+    for (const other of p.sync.partners.values()) expect(other.state).toBe('done');
+  }
+}, { timeout: 30_000 });
 
 test('synchronizacja działa w obie strony, a utwory trzeciego telefonu docierają do wszystkich', async () => {
   const { all, join } = phones(['Walc', 'Marsz'], ['Marsz', 'Polka'], ['Gama']);
   join(0, 1);
-  await settle();
+  await settle(all.slice(0, 2), 3);
   expect(all.slice(0, 2).map((p) => p.titles())).toEqual([['Marsz', 'Polka', 'Walc'], ['Marsz', 'Polka', 'Walc']]);
   expect(all[0].sync.partners.get(1)).toMatchObject({ name: 'T1', state: 'done', sent: 1, got: ['Polka'] });
   join(2, 0);
-  await settle();
+  await settle(all, 4);
   for (const p of all) expect(p.titles()).toEqual(['Gama', 'Marsz', 'Polka', 'Walc']);
   expect([...all[0].sync.partners.values()].map((p) => p.state)).toEqual(['done', 'done']);
   all[0].sync.left(1);
