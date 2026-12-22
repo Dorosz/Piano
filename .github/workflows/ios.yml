@@ -12,10 +12,11 @@ concurrency:
   group: ios-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  # Dwa osobne zadania: krótsze i awaria maszyny w jednym nie psuje drugiego.
   build:
     # Maców arm64 często brakuje i zadanie przepada po 15 minutach, a Intel ma osobną pulę.
     runs-on: macos-26-intel
-    timeout-minutes: 60
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -37,10 +38,28 @@ jobs:
           zip -qry PianoTrainer.ipa Payload
           ls -lh PianoTrainer.ipa
       - uses: actions/upload-artifact@v7
-        with: { name: PianoTrainer, path: PianoTrainer.ipa }
+        id: wysylka
+        continue-on-error: true
+        with: { name: PianoTrainer, path: PianoTrainer.ipa, if-no-files-found: error }
+      # Maszyna czasem na chwilę traci sieć, a gotowego pliku szkoda.
+      - if: steps.wysylka.outcome == 'failure'
+        run: sleep 90
+      - uses: actions/upload-artifact@v7
+        if: steps.wysylka.outcome == 'failure'
+        with: { name: PianoTrainer, path: PianoTrainer.ipa, if-no-files-found: error, overwrite: true }
 
-      # Dalej: start aplikacji w symulatorze i sprawdzenie, że wtyczka Swift odpowiada JavaScriptowi.
-      # Nie zastępuje testu z pianinem. Plik .ipa jest już wtedy gotowy do pobrania.
+  # Start aplikacji w symulatorze i sprawdzenie, że wtyczka Swift odpowiada JavaScriptowi.
+  # Nie zastępuje testu z pianinem.
+  symulator:
+    runs-on: macos-26-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync ios
       - name: Build dla symulatora
         run: >
           xcodebuild build -quiet -project ios/App/App.xcodeproj -scheme App
