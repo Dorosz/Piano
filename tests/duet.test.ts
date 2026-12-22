@@ -252,4 +252,4 @@ test('flet słyszany przy innych instrumentach', () => {
   }
   expect(hear([flute(0.4, 79, 0.36), flute(0.8, 79, 0.36), flute(1.2, 79, 0.36)], 79)).toHaveLength(3);
   expect(hear([tine(0.5, 67), flute(1, 79)], 79)).toHaveLength(1);
-}, 20000);
+});

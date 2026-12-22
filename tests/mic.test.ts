@@ -51,7 +51,7 @@ describe('rozpoznawanie gitary', () => {
       expect(plucks.map((p) => matchNote(p.freq, midi)), `dźwięk ${midi}`).toEqual(['hit']);
       expect(plucks[0].delayMs).toBeLessThan(200);
     }
-  }, 20_000);
+  });
 
   test('powtórzona nuta liczy się za każdym razem', () => {
     const note = pluckedString(midiToFreq(64), RATE, 0.5);
@@ -148,7 +148,7 @@ describe('flet', () => {
   test.each([{}, { cents: 35 }, { cents: -35 }, { echo: 0.4 }, { volume: 0.06 }])('każdy dźwięk w górę i w dół: %j', (options) => {
     const scale = [...FLUTE_NOTES, ...[...FLUTE_NOTES].reverse().slice(1)];
     for (const length of [0.25, 0.33, 0.36]) expect(hear(line(scale, 0.35, length), scale.length * 0.35 + 1, options), `długość ${length}`).toEqual(scale);
-  }, 20000);
+  });
 
   test('„tu, tu, tu” to osobne dźwięki, a długi dźwięk to jeden', () => {
     for (const midi of [72, 79, 86]) {
