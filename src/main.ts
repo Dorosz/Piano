@@ -6,7 +6,8 @@ import { pianoSound, rolandTone } from './piano/sounds';
 import type { Score } from './score/types';
 import { Profiles, type Instrument } from './settings';
 import { DebugPanel } from './ui/debug';
-import { createMenu, type Tile } from './ui/menu';
+import { createHome, type Page, type Tile } from './ui/home';
+import { openPeoplePage, openSettingsPage, openSongPage } from './ui/pages';
 import { pianoPanel, type PianoStatus } from './ui/piano';
 import type { Player } from './ui/player';
 import type { Screen } from './ui/screen';
@@ -96,18 +97,25 @@ function showMenu(): void {
   player = undefined;
   screen?.stop();
   screen = undefined;
-  app.replaceChildren(createMenu(profiles, {
-    profileChanged,
+  app.replaceChildren(createHome(profiles.active, {
     songTitle: () => score?.title ?? '',
-    isOwnSong: () => profiles.active.settings.song !== undefined,
-    useSample,
-    pickFile: loadOwnFile,
     start,
-    openTile,
-    openRecordings,
-    instrumentChanged: () => { changed(); showMenu(); },
-    changed,
-  }, piano.root));
+    openTile: (tile) => (tile === 'recordings' ? openRecordings() : openTile(tile)),
+    openPage,
+    pickInstrument: (instrument) => { profiles.active.settings.instrument = instrument; changed(); showMenu(); },
+  }, piano.line));
+  piano.refresh();
+}
+
+function openPage(page: Page): void {
+  if (screen) return;
+  const { settings } = profiles.active;
+  screen = page === 'people' ? openPeoplePage(profiles, profileChanged, showMenu)
+    : page === 'settings' ? openSettingsPage(settings, piano, changed, showMenu)
+      : openSongPage(settings, {
+        title: () => score?.title ?? '', isOwn: () => settings.song !== undefined, useSample, pickFile: loadOwnFile, start, changed, exit: showMenu,
+      });
+  app.replaceChildren(screen.root);
   piano.refresh();
 }
 
@@ -119,7 +127,7 @@ async function start(): Promise<void> {
   app.replaceChildren();
 }
 
-async function openTile(tile: Tile): Promise<void> {
+async function openTile(tile: Exclude<Tile, 'recordings'>): Promise<void> {
   if (screen) return;
   const { settings } = profiles.active, { instrument } = settings;
   const create = await loadTile(instrument, tile);
@@ -130,7 +138,7 @@ async function openTile(tile: Tile): Promise<void> {
 }
 
 /** Każdy instrument ładuje się dopiero przy pierwszym otwarciu. */
-async function loadTile(instrument: Instrument, tile: Tile): Promise<() => Screen> {
+async function loadTile(instrument: Instrument, tile: Exclude<Tile, 'recordings'>): Promise<() => Screen> {
   const { settings } = profiles.active;
   const saveTimes = (times: Record<string, number>): void => { settings.times = times; changed(); };
   const saveCards = (key: 'pianoCards' | 'guitarCards' | 'kalimbaCards' | 'fluteCards') => (done: number[]): void => { settings[key] = done; changed(); };

@@ -169,7 +169,7 @@ export function openDuet(o: DuetOptions): Screen {
   function lobby(): void {
     const { setup, song, me } = room!;
     if (!setup) return;
-    const picks = el('div', 'people picks-row');
+    const picks = el('div', 'picks-row');
     const songs = [...DUET_SONGS, ...own];
     if (!songs.some((s) => s.title === song.title)) songs.push(song);
     for (const s of songs) {
