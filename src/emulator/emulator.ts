@@ -1,5 +1,6 @@
 import { midiToFreq } from '../mic/pitch';
 import { kalimbaTone, pluckedString } from '../mic/synth';
+import { pianoSound } from '../piano/sounds';
 import { phoneOutput } from '../recorder/playback';
 
 /** Odbiorca klawiszy: ta sama droga, którą idą klawisze z MIDI. */
@@ -47,6 +48,7 @@ export const emulator = {
   set(on: boolean): void {
     if (this.on === on) return;
     this.on = on;
+    if (on) void pianoSound.ready();
     this.releasePiano();
     this.hush();
     for (const cb of [...listeners]) cb(on);
@@ -73,6 +75,13 @@ export const emulator = {
     const value = down ? 127 : 0;
     open().piano.pedal(value);
     keys?.pedal(value);
+  },
+  /** Akord C-dur na próbę wybranego brzmienia. */
+  async preview(): Promise<void> {
+    const { piano } = open();
+    await pianoSound.ready();
+    for (const midi of [60, 64, 67]) piano.noteOn(midi, 80);
+    setTimeout(() => { for (const midi of [60, 64, 67]) if (!held.has(midi)) piano.noteOff(midi); }, 1200);
   },
   releasePiano(): void { for (const midi of [...held]) this.keyUp(midi); },
 

@@ -10,6 +10,7 @@ import { button, el } from '../ui/dom';
 import { screenFrame, type Screen } from '../ui/screen';
 import { Keyboard, fitCanvas } from '../views/keyboard';
 import { toMidiFile } from './midiFile';
+import { pianoSound } from '../piano/sounds';
 import { phoneOutput, pianoOutput, playRecording } from './playback';
 import { clock, Recorder, Recordings, toHeard, type Recording } from './recording';
 
@@ -117,11 +118,17 @@ export function openRecorder(options: RecorderOptions): Screen {
         void redraw();
       }, 'title');
       const canvas = el('canvas', 'record-keys');
-      const play = button('▶ Odtwórz', () => run(() => {
+      let starting = false;
+      const play = button('▶ Odtwórz', () => run(async () => {
         if (stopPlaying) { stopPlaying(); return; }
+        if (starting) return;
         const output = options.hasPiano()
           ? pianoOutput((bytes) => midi.send(bytes), (e) => { message.textContent = errorText(e); stopPlaying?.(); })
           : phoneOutput();
+        starting = true;
+        if (!options.hasPiano()) await pianoSound.ready();
+        starting = false;
+        if (!play.isConnected) { output.close(); return; }
         play.textContent = '■ Zatrzymaj';
         canvas.hidden = false;
         stopPlaying = playRecording(r, output, (_, keys) => drawKeys(canvas, keys), () => {

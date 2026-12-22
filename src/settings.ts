@@ -1,4 +1,5 @@
 import { Recordings } from './recorder/recording';
+import type { SoundId } from './piano/sounds';
 import type { FluteSystem } from './flute/fingering';
 import type { HandChoice } from './score/types';
 
@@ -15,6 +16,8 @@ export interface Settings {
   fluteCards?: number[];
   /** System chwytów szkolnego fletu tej osoby. */
   fluteSystem?: FluteSystem;
+  /** Brzmienie pianina w telefonie i w FP-30X; bez wyboru pianino gra tak, jak je ustawiono. */
+  pianoSound?: SoundId;
   /** Najlepsze czasy rozgrzewek i melodii w sekundach. */
   times?: Record<string, number>;
   view: ViewKind;
