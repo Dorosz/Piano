@@ -1,3 +1,5 @@
+import { emulatorToggle } from '../emulator/dock';
+import { playByTouch } from '../emulator/touch';
 import { Game } from '../practice/Game';
 import { hardestMeasures, measureAt, stepsInMeasures } from '../practice/sections';
 import { WaitMode } from '../practice/WaitMode';
@@ -157,7 +159,10 @@ export async function openPlayer(
     showOverlay(box);
   };
 
+  const toggle = emulatorToggle('piano');
+  const stopTouch = playByTouch(stage, 'piano', (x, y) => view?.spotAt?.(x, y));
   const bar = el('div', 'player-bar',
+    toggle.root,
     button('Od początku', restart),
     loopButton,
     button('Zmień widok', () => {
@@ -226,6 +231,8 @@ export async function openPlayer(
     stop: () => {
       stopped = true;
       cancelAnimationFrame(frame);
+      toggle.stop();
+      stopTouch();
       view?.unmount();
       root.remove();
     },

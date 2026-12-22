@@ -24,6 +24,8 @@ export interface Settings {
   /** Najlepsze wyniki: „tytuł|ręka” → punkty. */
   records?: Record<string, number>;
   debug: boolean;
+  /** Gra na instrumencie narysowanym na ekranie. */
+  emulator?: boolean;
   /** Ostatnio wczytany własny plik jako MusicXML. */
   song?: { fileName: string; xml: string };
 }

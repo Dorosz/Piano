@@ -72,6 +72,17 @@ export class Keyboard {
     this.spill = gradient(h, k.lit, 'rgba(0,0,0,0)');
   }
 
+  /** Klawisz w tym miejscu. Im niżej na klawiszu, tym mocniejsze uderzenie. */
+  at(x: number, y: number): { id: number; midi: number; velocity: number } | undefined {
+    const down = y - this.y;
+    if (down < 0) return undefined;
+    const inside = (k: Key): boolean => x >= k.x && x < k.x + k.w;
+    const key = (down < this.blackH ? this.keys.find((k) => k.black && inside(k)) : undefined) ?? this.keys.find((k) => !k.black && inside(k));
+    if (!key) return undefined;
+    const depth = Math.min(1, down / (key.black ? this.blackH : this.h));
+    return { id: key.midi, midi: key.midi, velocity: Math.round(25 + 90 * depth) };
+  }
+
   get(midi: number): Key | undefined { return this.byMidi.get(midi); }
 
   draw(style: KeyStyle): void {

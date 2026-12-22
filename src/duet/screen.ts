@@ -1,3 +1,6 @@
+import { createDock, emulatorToggle } from '../emulator/dock';
+import { emulator } from '../emulator/emulator';
+import { playByTouch } from '../emulator/touch';
 import { tineMicrophone } from '../kalimba';
 import { Microphone } from '../mic/Microphone';
 import { NoteListener } from '../mic/NoteListener';
@@ -45,6 +48,9 @@ export function openDuet(o: DuetOptions): Screen {
     onClose: (reason) => { if (!closed) lost(reason ?? (room ? 'Druga osoba się rozłączyła.' : 'Nie udało się połączyć. Sprawdź adres i czy oba telefony są w tej samej sieci Wi‑Fi.')); },
   });
   let link = makeLink();
+  /** Pianino prawdziwe albo na ekranie. */
+  const hasPiano = (): boolean => emulator.on || o.hasPiano();
+  const unsubscribe = emulator.subscribe(() => { if (room?.setup && !play) lobby(); });
 
   // --- Połączenie ---
 
@@ -187,7 +193,7 @@ export function openDuet(o: DuetOptions): Screen {
       room?.change({ ready: !mine.ready });
     }, mine.ready ? '' : 'primary');
     ready.disabled = !playable;
-    const problem = micProblem || notice || (mine.instrument === 'piano' && !o.hasPiano() ? 'Ten telefon nie widzi pianina. Podłącz je w menu albo dotykaj ekranu zamiast klawiszy.' : '');
+    const problem = micProblem || notice || (mine.instrument === 'piano' && !hasPiano() ? 'Ten telefon nie widzi pianina. Podłącz je w menu albo włącz „Instrument na ekranie”.' : '');
     frame.body.replaceChildren(picks, members,
       el('div', 'duet-options', choices('Sposób', [['wait', 'Czekamy na siebie'], ['flow', 'Równe tempo']], setup.mode, (mode) => change({ mode })),
         choices('Tempo', [[50, '50%'], [75, '75%'], [100, '100%']], setup.tempo, (tempo) => change({ tempo }))),
@@ -237,7 +243,7 @@ export function openDuet(o: DuetOptions): Screen {
   // --- Odliczanie i granie ---
 
   function countdown(): void {
-    play = createPlay(room!, o, { leave: () => { room?.stop(); endPlay(); lobby(); }, cancel: () => room?.change({ ready: false }) });
+    play = createPlay(room!, hasPiano, { leave: () => { room?.stop(); endPlay(); lobby(); }, cancel: () => room?.change({ ready: false }) });
     frame.root.append(play.root);
   }
   function endPlay(): void {
@@ -248,7 +254,7 @@ export function openDuet(o: DuetOptions): Screen {
   start();
   return {
     root: frame.root,
-    stop: () => { closed = true; leaveRoom(); link.close(); frame.stop(); },
+    stop: () => { closed = true; unsubscribe(); leaveRoom(); link.close(); frame.stop(); },
     noteOn: (midi) => { if (room?.mine?.instrument === 'piano') play?.heard(midi); },
     noteOff: (midi) => play?.game.noteOff(midi),
     releaseAll: () => play?.game.state.pressedKeys.clear(),
@@ -266,7 +272,7 @@ interface Play {
 }
 
 /** Odliczanie, a potem utwór: widok własnej partii i pasek drugiej osoby. */
-function createPlay(room: Room, o: DuetOptions, actions: { leave(): void; cancel(): void }): Play {
+function createPlay(room: Room, hasPiano: () => boolean, actions: { leave(): void; cancel(): void }): Play {
   const setup = room.setup!, { song } = room;
   const me = room.mine!, partner = room.partner!, startAt = setup.startAt!;
   const notes = arrange(song, me.instrument, me.part)!;
@@ -287,12 +293,17 @@ function createPlay(room: Room, o: DuetOptions, actions: { leave(): void; cancel
   game.partner = (p) => { partnerHits = p.hits; listen(p); };
 
   const stage = el('div', 'stage');
+  const toggle = emulatorToggle(me.instrument);
   const status = el('div', 'duet-status');
   const number = el('p', 'countdown', '10');
   const overlay = el('div', 'overlay', number, el('p', '', `${me.name}: ${PART_NAMES[me.part].toLowerCase()}. ${partner.name}: ${PART_NAMES[partner.part].toLowerCase()}.`),
     button('Jeszcze nie', () => actions.cancel()));
-  const root = el('div', 'player', stage, status, el('div', 'player-bar', button('Zakończ', () => actions.leave())), overlay);
-  stage.addEventListener('pointerdown', () => { if (me.instrument !== 'piano' || !o.hasPiano()) game.pass(); });
+  const root = el('div', 'player', stage, status, el('div', 'player-bar', toggle.root, button('Zakończ', () => actions.leave())), overlay);
+  stage.addEventListener('pointerdown', () => { if (!emulator.on && (me.instrument !== 'piano' || !hasPiano())) game.pass(); });
+  // Gitara dostaje gryf pod tabulaturą; klawisze i języczki są już narysowane w widoku.
+  const dock = me.instrument === 'guitar' ? createDock('guitar', (shown) => root.classList.toggle('docked', shown)) : undefined;
+  if (dock) root.insertBefore(dock.root, overlay);
+  const stopTouch = playByTouch(stage, me.instrument, (x, y) => view?.spotAt?.(x, y));
 
   const makeView = async (): Promise<void> => {
     const next = me.instrument === 'piano' ? new (await import('../views/FallingView')).FallingView()
@@ -334,7 +345,7 @@ function createPlay(room: Room, o: DuetOptions, actions: { leave(): void; cancel
       if (game.ended) showEnd();
     }
     const { waiting } = game;
-    const text = !started || over ? '' : waiting === 'me' ? (me.instrument === 'piano' && o.hasPiano() ? 'Teraz Ty' : 'Teraz Ty. Nie słyszę? Dotknij ekranu.')
+    const text = !started || over ? '' : waiting === 'me' ? (emulator.on || (me.instrument === 'piano' && hasPiano()) ? 'Teraz Ty' : 'Teraz Ty. Nie słyszę? Dotknij ekranu.')
       : waiting === 'partner' ? `Czekamy: ${partner.name}` : 'Gracie razem';
     const key = `${text}|${partnerHits}`;
     if (key !== shown) {
@@ -356,6 +367,6 @@ function createPlay(room: Room, o: DuetOptions, actions: { leave(): void; cancel
       if (!started || setup.mode === 'flow') return;
       game.align(beat + ((room.hostNow() - at) * bpm) / 60000);
     },
-    stop: () => { stopped = true; cancelAnimationFrame(frame); view?.unmount(); root.remove(); },
+    stop: () => { stopped = true; cancelAnimationFrame(frame); toggle.stop(); dock?.stop(); stopTouch(); view?.unmount(); root.remove(); },
   };
 }

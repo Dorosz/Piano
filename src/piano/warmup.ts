@@ -52,7 +52,7 @@ const EXERCISES: Exercise[] = [
 
 export function openPianoWarmup(times: Record<string, number>, save: (times: Record<string, number>) => void, exit: () => void): Screen {
   return openTrainer({
-    title: 'Rozgrzewka: pianino', exercises: EXERCISES, times, save, exit,
+    title: 'Rozgrzewka: pianino', instrument: 'piano', exercises: EXERCISES, times, save, exit,
     input: ({ wanted, hit, miss }) => ({
       noteOn(midi) {
         const now = wanted();

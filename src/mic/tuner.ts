@@ -1,3 +1,4 @@
+import type { Instrument } from '../settings';
 import { button, el } from '../ui/dom';
 import { screenFrame, type Screen } from '../ui/screen';
 import { Microphone } from './Microphone';
@@ -6,6 +7,7 @@ export interface TunerNote { midi: number; name: string; label: string }
 export interface Advice { text: string; kind: 'warn' | 'bad'; hint: string }
 /** To, czym różnią się instrumenty: dźwięki, rysunek i rady. */
 export interface TunerOptions {
+  instrument: Instrument;
   title: string;
   notes: TunerNote[];
   /** Dokładność w centach, przy której dźwięk jest nastrojony. */
@@ -30,7 +32,7 @@ const HOLD_MS = 1000;
 
 export function openTuner(o: TunerOptions, exit: () => void): Screen {
   const { notes } = o;
-  const frame = screenFrame(o.title, exit);
+  const frame = screenFrame(o.title, exit, o.instrument);
   let auto = false;
   let current = notes[0];
   let round = 1;

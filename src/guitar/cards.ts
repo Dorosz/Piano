@@ -149,5 +149,5 @@ function listenFor(play: PlayTask): Card['task'] {
 
 /** @param done numery ukończonych kart tej osoby */
 export function openCards(done: number[], save: (done: number[]) => void, exit: () => void): Screen {
-  return openDeck('Poznaj gitarę', CARDS, done, save, exit);
+  return openDeck('Poznaj gitarę', 'guitar', CARDS, done, save, exit);
 }

@@ -19,6 +19,7 @@ Nazwa widoczna dla użytkownika to „Doroszowe Melodie”. „PianoTrainer” z
 - Użytkownik nie ma Maca. Wersje na telefony buduje tylko GitHub Actions (`ios.yml` → artefakt `PianoTrainer`, `android.yml` → artefakt `DoroszoweMelodie-Android`).
 - Funkcje na iPhonie i Androidzie mają być identyczne, więc piszemy je raz w TypeScript. Natywne są tylko MIDI, wybór i udostępnianie pliku oraz połączenie dwóch telefonów. Wtyczki `Midi` i `Peer` w `AppDelegate.swift` mają te same metody i zdarzenia co `MidiPlugin.java` i `PeerPlugin.java`, zmieniaj je razem.
 - Pianino nigdy nie używa mikrofonu. Mikrofon (`src/mic/`) włączają tylko ekrany gitary i kalimby oraz wspólne granie, gdy ktoś gra na gitarze lub kalimbie ([docs/PLAN-GITARA.md](docs/PLAN-GITARA.md)).
+- Instrument na ekranie jest w `src/emulator/`: pianino wysyła klawisze tą samą drogą co MIDI, a `Microphone` słucha gitary i kalimby z aplikacji zamiast mikrofonu. Nowy ekran podaje instrument w `screenFrame`.
 - Karty nauki korzystają z `src/ui/cards.ts`, rozgrzewki z `src/ui/trainer.ts`, stroiki z `src/mic/tuner.ts`; treść jest w `src/piano/`, `src/guitar/` i `src/kalimba/`.
 - Wspólne granie jest w `src/duet/` ([docs/PLAN-WSPOLNE-GRANIE.md](docs/PLAN-WSPOLNE-GRANIE.md)). W Chrome działa między dwiema kartami. `.github/scripts/wspolne-granie.mjs` udaje w CI drugi telefon; po zmianie wiadomości w `room.ts` zmień też ten skrypt i `VERSION`.
 - Nie dodawaj nowych plików Swift: wtyczki i kontroler są w `ios/App/App/AppDelegate.swift`.
@@ -41,4 +42,5 @@ Nazwa widoczna dla użytkownika to „Doroszowe Melodie”. „PianoTrainer” z
 - [x] „Poznaj pianino”, punkty i serie, powtarzanie fragmentu (sprawdzone w Chromium)
 - [x] Rozgrzewki i kalimba (sprawdzone w Chromium na sztucznych dźwiękach)
 - [x] Wspólne granie (sprawdzone między kartami Chromium; dwa telefony czekają na użytkownika)
+- [x] Instrument na ekranie w każdym module (sprawdzony w Chromium; dotyk na telefonach czeka na użytkownika)
 - [ ] Gitara G3–G5: dopiero po wyniku „Testu mikrofonu” na prawdziwej gitarze

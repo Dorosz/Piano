@@ -1,3 +1,4 @@
+import { emulator } from '../emulator/emulator';
 import { button, el } from '../ui/dom';
 import { screenFrame, type Screen } from '../ui/screen';
 import { fretboardDrawing } from './drawings';
@@ -9,13 +10,13 @@ const FRETS = 5;
 /** 30 dźwięków: progi 0–4 na każdej strunie. */
 const NOTES = STRINGS.flatMap((s) => Array.from({ length: FRETS }, (_, fret) => ({ string: s, fret, midi: s.midi + fret })));
 
-interface Result { ok: boolean; heard: string; delayMs: number }
+interface Result { onScreen: boolean; ok: boolean; heard: string; delayMs: number }
 
 /** Etap G0 planu: czy ten telefon dobrze słyszy tę gitarę. */
 export function openMicTest(exit: () => void): Screen {
-  const frame = screenFrame('Test mikrofonu', exit);
+  const frame = screenFrame('Test mikrofonu', exit, 'guitar');
   const results: Result[] = [];
-  const drawing = el('div', 'drawing');
+  const drawing = el('div', 'drawing spare');
   const command = el('p', 'command', 'Włączam mikrofon…');
   const heard = el('p', 'muted', 'Najpierw nastrój gitarę. Połóż telefon ok. 50 cm od niej i graj pojedyncze dźwięki.');
   const level = el('i');
@@ -39,7 +40,7 @@ export function openMicTest(exit: () => void): Screen {
     const delays = good.map((r) => r.delayMs).sort((a, b) => a - b);
     command.textContent = `Rozpoznane: ${good.length} z ${NOTES.length}`;
     const missed = NOTES.flatMap((note, i) => results[i].ok ? [] : [`struna ${note.string.no} próg ${note.fret}: ${results[i].heard}`]);
-    heard.textContent = `Czas rozpoznania: ${delays.length ? Math.round(delays[delays.length >> 1]) : '–'} ms. ${missed.length ? `Pomyłki: ${missed.join('; ')}.` : 'Bez pomyłek.'} Zrób zrzut ekranu i wyślij go Claude’owi.`;
+    heard.textContent = `Czas rozpoznania: ${delays.length ? Math.round(delays[delays.length >> 1]) : '–'} ms. ${missed.length ? `Pomyłki: ${missed.join('; ')}.` : 'Bez pomyłek.'} ${results.some((r) => r.onScreen) ? 'To wynik gitary na ekranie, a nie mikrofonu. Wyłącz ją i powtórz test na prawdziwej gitarze.' : 'Zrób zrzut ekranu i wyślij go Claude’owi.'}`;
     if (good.length >= 28) frame.burst(command);
   }
 
@@ -64,7 +65,7 @@ export function openMicTest(exit: () => void): Screen {
       const match = matchNote(freq, n.midi);
       const cents = Math.round(centsFrom(freq, midi));
       const name = match === 'octave' ? 'pomylona oktawa' : `${midiName(midi)} ${cents > 0 ? '+' : ''}${cents}`;
-      results.push({ ok: match === 'hit', heard: name, delayMs });
+      results.push({ onScreen: emulator.on, ok: match === 'hit', heard: name, delayMs });
       heard.textContent = match === 'hit' ? `Dobrze: ${name}` : `Słyszę: ${name}. Jeśli to Twoja pomyłka, wybierz „Popraw ostatni”.`;
       show();
     },

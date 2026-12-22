@@ -1,4 +1,6 @@
 import { Capacitor } from '@capacitor/core';
+import { emulatorToggle } from '../emulator/dock';
+import { emulator } from '../emulator/emulator';
 import { playTestChord, type MidiInput } from '../midi/MidiInput';
 import { Keyboard, fitCanvas } from '../views/keyboard';
 import { button, el } from './dom';
@@ -19,17 +21,18 @@ export function pianoPanel(midi: MidiInput, status: PianoStatus): { root: HTMLEl
   if (Capacitor.isNativePlatform() && midi.showBluetoothPairing) {
     buttons.append(button('Połącz przez Bluetooth', () => run(() => midi.showBluetoothPairing!())));
   }
-  buttons.append(button('Test MIDI', () => run(() => playTestChord(midi))));
+  buttons.append(button('Test MIDI', () => run(() => playTestChord(midi))), emulatorToggle().root);
 
   const none = new Set<number>();
   const refresh = (): void => {
     text.textContent = status.error
-      ?? (status.names.length ? `Połączono: ${status.names.join(', ')}` : 'Nie widzę pianina. Podłącz je i włącz.');
+      ?? (status.names.length ? `Połączono: ${status.names.join(', ')}` : emulator.on ? 'Grasz na ekranie, bez pianina.' : 'Nie widzę pianina. Podłącz je i włącz.');
     text.classList.toggle('ok', !status.error && status.names.length > 0);
     if (!canvas.isConnected) return;
     const { ctx, w, h } = fitCanvas(canvas);
     new Keyboard(ctx, 21, 108, w, 0, h)
       .draw({ lit: status.pressed, pressed: none, expected: none, wrong: new Map(), timeMs: 0 });
   };
+  emulator.subscribe(() => refresh());
   return { root: el('section', 'panel', el('h2', '', 'Pianino'), el('div', 'piano-status', text, buttons), message, canvas), refresh };
 }

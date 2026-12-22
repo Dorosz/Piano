@@ -116,5 +116,5 @@ const CARDS: Card[] = [
 
 /** @param done numery ukończonych kart tej osoby */
 export function openKalimbaCards(done: number[], save: (done: number[]) => void, exit: () => void): Screen {
-  return openDeck('Poznaj kalimbę', CARDS, done, save, exit);
+  return openDeck('Poznaj kalimbę', 'kalimba', CARDS, done, save, exit);
 }

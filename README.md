@@ -1,6 +1,6 @@
 # Doroszowe Melodie
 
-Darmowa aplikacja na iPhone'a i Androida do nauki gry na Rolandzie FP-30X i na gitarze klasycznej. Pokazuje utwór jako spadające nuty albo pięciolinię i czeka, aż zagrasz właściwe klawisze. Klawisze czyta przez MIDI (USB lub Bluetooth), nigdy przez mikrofon. Dźwięk wydaje samo pianino. Mikrofonu używa tylko gitara. Na obu systemach działa ten sam kod, więc funkcje są takie same.
+Darmowa aplikacja na iPhone'a i Androida do nauki gry na Rolandzie FP-30X i na gitarze klasycznej. Pokazuje utwór jako spadające nuty albo pięciolinię i czeka, aż zagrasz właściwe klawisze. Klawisze czyta przez MIDI (USB lub Bluetooth), nigdy przez mikrofon. Dźwięk wydaje samo pianino. Mikrofonu używają tylko gitara i kalimba. Bez instrumentu zagrasz na [narysowanym na ekranie](#instrument-na-ekranie). Na obu systemach działa ten sam kod, więc funkcje są takie same.
 
 ## Uruchomienie w Chrome na PC
 
@@ -92,9 +92,19 @@ Dwie osoby z dwoma telefonami grają jeden utwór, każda na swoim instrumencie.
 
 Do wyboru są „Cicha noc”, „Pada śnieg”, „We Wish You a Merry Christmas”, „Oda do radości” i **Własny plik…**. Inną kolędę zapisz w MusicXML z melodią na górnej pięciolinii i akompaniamentem na dolnej.
 
-Gdy telefony się nie widzą, wpisz na drugim adres pokazany na pierwszym. Sieci dla gości często blokują takie połączenia, wtedy pomoże hotspot z jednego z telefonów. Gdy mikrofon nie usłyszy gitary lub kalimby, dotknij ekranu, a utwór ruszy dalej.
+Gdy telefony się nie widzą, wpisz na drugim adres pokazany na pierwszym. Sieci dla gości często blokują takie połączenia, wtedy pomoże hotspot z jednego z telefonów. Gdy mikrofon nie usłyszy gitary lub kalimby, dotknij ekranu, a utwór ruszy dalej. Komu brakuje instrumentu, ten włącza **Instrument na ekranie**.
 
 Szczegóły są w [planie](docs/PLAN-WSPOLNE-GRANIE.md).
+
+## Instrument na ekranie
+
+Gdy nie masz instrumentu pod ręką, włącz przycisk **Pianino na ekranie**, **Gitara na ekranie** lub **Kalimba na ekranie**. Jest w menu i na górze każdego ekranu, a wybór zapamiętuje się osobno dla każdej osoby. Działa w kartach, rozgrzewkach, melodiach, stroikach, utworach, nagraniach i we wspólnym graniu, więc jedna osoba może grać na prawdziwej gitarze, a druga na pianinie w telefonie.
+
+- **Pianino:** w utworach dotykaj klawiszy pod nutami, na innych ekranach klawiatury na dole. Im niżej na klawiszu, tym głośniej. Strzałki przesuwają klawiaturę o oktawę, jest też pedał.
+- **Gitara:** struna 1 jest u góry, a kolumna 0 to struny puste. Przeciągnij palcem w pionie, żeby zagrać kilka strun.
+- **Kalimba:** dotykaj języczków, także dwoma kciukami naraz.
+
+Telefon sam wydaje wtedy dźwięk, a mikrofon jest wyłączony. Gitara na ekranie nie zastąpi „Testu mikrofonu” na prawdziwej gitarze.
 
 ## Poznaj pianino
 
@@ -203,6 +213,7 @@ Kod jest w `konwerter/` (`npm ci`, `npm run dev`, `npm test`, `npm run build`). 
 - [ ] Gitara: stroik zgadza się z innym stroikiem lub pianinem.
 - [ ] Kalimba: „Melodie” rozpoznają szarpane języczki, a stroik radzi właściwy kierunek.
 - [ ] Wspólne granie: telefony znajdują się same, a odliczanie na obu jest równe.
+- [ ] Instrument na ekranie: pianino, gitara i kalimba grają z głośnika i reagują bez wyraźnego opóźnienia, także kilkoma palcami.
 - [ ] Wspólne granie: mikrofon słyszy gitarę, gdy obok gra pianino.
 
 Gdy coś nie działa, włącz **Diagnostykę** i zobacz tabelę problemów w [docs/PLAN.md](docs/PLAN.md). Kolory i iskry zmienia się w `src/views/theme.ts`.

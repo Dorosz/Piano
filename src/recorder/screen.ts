@@ -1,4 +1,5 @@
 import type { OpenSheetMusicDisplay } from 'opensheetmusicdisplay';
+import { emulator } from '../emulator/emulator';
 import { shareFile } from '../files';
 import type { MidiInput } from '../midi/MidiInput';
 import { arrange } from '../notation/arrange';
@@ -33,7 +34,7 @@ export function toNotation(r: Recording, author: string): string {
 export function openRecorder(options: RecorderOptions): Screen {
   const { profile, midi } = options;
   const saved = new Recordings(profile.id);
-  const frame = screenFrame('Moje nagrania', options.exit);
+  const frame = screenFrame('Moje nagrania', options.exit, 'piano');
   let recorder: Recorder | undefined;
   /** Sprząta po bieżącym widoku: odtwarzanie, zegar, rysunek nut. */
   let leave: () => void = () => {};
@@ -41,6 +42,7 @@ export function openRecorder(options: RecorderOptions): Screen {
   const open = (view: () => (() => void) | void, ...actions: HTMLElement[]): void => {
     leave();
     leave = () => {};
+    frame.play(false);
     frame.actions.replaceChildren(...actions);
     leave = view() ?? (() => {});
   };
@@ -64,6 +66,7 @@ export function openRecorder(options: RecorderOptions): Screen {
     open(() => {
       const take = new Recorder();
       recorder = take;
+      frame.play(true);
       const time = el('p', 'big-note', '0:00');
       const info = el('p', 'command small');
       const canvas = el('canvas', 'record-keys');
@@ -72,7 +75,7 @@ export function openRecorder(options: RecorderOptions): Screen {
       const draw = (): void => {
         const now = performance.now();
         time.textContent = clock(take.elapsed(now));
-        info.textContent = !options.hasPiano() ? 'Nie widzę pianina. Podłącz je w menu.'
+        info.textContent = !options.hasPiano() && !emulator.on ? 'Nie widzę pianina. Podłącz je w menu albo włącz pianino na ekranie.'
           : take.notes.length ? `Nagrywam: ${take.notes.length} nut` : 'Graj. Nagranie ruszy od pierwszego klawisza.';
         drawKeys(canvas, held);
         id = requestAnimationFrame(draw);

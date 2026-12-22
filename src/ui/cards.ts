@@ -1,3 +1,4 @@
+import type { Instrument } from '../settings';
 import { button, el } from './dom';
 import { screenFrame, type Screen } from './screen';
 
@@ -20,8 +21,8 @@ export interface Card {
 }
 
 /** Karty do nauki: rysunek, krótki tekst i zadanie. @param done numery ukończonych kart tej osoby */
-export function openDeck(title: string, cards: Card[], done: number[], save: (done: number[]) => void, exit: () => void): Screen {
-  const frame = screenFrame(title, exit);
+export function openDeck(title: string, instrument: Instrument, cards: Card[], done: number[], save: (done: number[]) => void, exit: () => void): Screen {
+  const frame = screenFrame(title, exit, instrument);
   let index = Math.max(0, cards.findIndex((_, i) => !done.includes(i)));
   let task: Task | undefined;
 
@@ -62,6 +63,7 @@ export function openDeck(title: string, cards: Card[], done: number[], save: (do
     const drawing = el('div', 'drawing', card.draw());
     const box = el('div', 'task');
     task = card.task?.({ drawing, box, frame, complete }) ?? undefined;
+    frame.play(!!task);
     content.replaceChildren(drawing, el('div', 'column', el('h2', 'card-title', card.title), el('p', '', card.text), box,
       ...(card.extra ? [el('p', 'muted', card.extra)] : [])));
     back.disabled = index === 0;

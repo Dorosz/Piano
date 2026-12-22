@@ -11,7 +11,7 @@ const no = (note: TunerNote): number => NOTES.find((n) => n.midi === note.midi)!
 const DANGER = 200;
 
 export const openGuitarTuner = (exit: () => void): Screen => openTuner({
-  title: 'Nastrój gitarę', notes: NOTES, good: 5, autoLabel: 'Sam wykryj strunę',
+  title: 'Nastrój gitarę', instrument: 'guitar', notes: NOTES, good: 5, autoLabel: 'Sam wykryj strunę',
   // Napięcie jednej struny zmienia pozostałe, dlatego są dwa przejścia.
   rounds: 2, secondRound: 'Jeszcze raz szybko wszystkie: strojenie jednej struny lekko rozstraja inne.',
   draw: (note, tuned) => headDrawing(no(note), new Set([...tuned].map(no))),

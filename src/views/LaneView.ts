@@ -3,6 +3,7 @@ import type { PartNote } from '../duet/parts';
 import { TINES, digit } from '../kalimba/tines';
 import { midiName } from '../mic/pitch';
 import { STRINGS } from '../guitar/strings';
+import type { Spot } from '../emulator/touch';
 import type { NoteEvent } from '../score/types';
 import { fitCanvas } from './keyboard';
 import { Particles } from './particles';
@@ -27,6 +28,13 @@ export class LaneView implements View {
     el.append(this.canvas);
     this.size = fitCanvas(this.canvas);
     this.resize.observe(this.canvas);
+  }
+  /** Tylko kalimba: na tabulaturze nie widać progów, więc gitara ma osobny gryf. */
+  spotAt(x: number, y: number): Spot | undefined {
+    if (this.instrument !== 'kalimba') return undefined;
+    const box = this.canvas.getBoundingClientRect(), col = Math.min(this.size.w / 17, 54);
+    const midi = TINES[Math.round((x - box.left - this.size.w / 2) / col) + 8];
+    return midi === undefined || y - box.top < this.target(0)[1] - 12 ? undefined : { id: midi, midi };
   }
   unmount(): void { this.resize.disconnect(); this.canvas.remove(); }
   onWrong(): void { /* Mikrofon słyszy też drugą osobę, więc pomyłek nie pokazujemy. */ }

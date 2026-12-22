@@ -1,3 +1,4 @@
+import type { Instrument } from '../settings';
 import type { Task } from './cards';
 import { button, el } from './dom';
 import { screenFrame, type Screen } from './screen';
@@ -22,6 +23,7 @@ export interface TrainerContext {
   setMic(on: boolean): void;
 }
 export interface TrainerOptions {
+  instrument: Instrument;
   title: string;
   exercises: Exercise[];
   /** Najlepsze czasy tej osoby w sekundach. */
@@ -36,7 +38,7 @@ export interface TrainerOptions {
 /** Trening: ćwiczenia po kolei, każde czeka na właściwe dźwięki i mierzy czas. */
 export function openTrainer(o: TrainerOptions): Screen {
   const { exercises, title } = o;
-  const frame = screenFrame(title, o.exit);
+  const frame = screenFrame(title, o.exit, o.instrument);
   let index = 0, at = 0, began = 0, trouble = '';
   let left: number[] = [];
   const done = new Set<number>();
