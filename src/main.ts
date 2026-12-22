@@ -3,7 +3,8 @@ import { createMidiInput } from './midi/MidiInput';
 import type { Score } from './score/types';
 import { Profiles } from './settings';
 import { DebugPanel } from './ui/debug';
-import { createMenu } from './ui/menu';
+import type { Screen } from './guitar/screen';
+import { createMenu, type GuitarTile } from './ui/menu';
 import { pianoPanel, type PianoStatus } from './ui/piano';
 import type { Player } from './ui/player';
 
@@ -17,6 +18,7 @@ const status: PianoStatus = { names: [], pressed: new Set() };
 const piano = pianoPanel(midi, status);
 let score: Score | undefined;
 let player: Player | undefined;
+let guitar: Screen | undefined;
 
 const changed = (): void => {
   profiles.save();
@@ -68,6 +70,8 @@ async function profileChanged(): Promise<void> {
 function showMenu(): void {
   player?.stop();
   player = undefined;
+  guitar?.stop();
+  guitar = undefined;
   app.replaceChildren(createMenu(profiles, {
     profileChanged,
     songTitle: () => score?.title ?? '',
@@ -75,6 +79,8 @@ function showMenu(): void {
     useSample,
     pickFile: loadOwnFile,
     start,
+    openGuitar,
+    instrumentChanged: () => { changed(); showMenu(); },
     changed,
   }, piano.root));
   piano.refresh();
@@ -88,8 +94,19 @@ async function start(): Promise<void> {
   app.replaceChildren();
 }
 
+async function openGuitar(tile: GuitarTile): Promise<void> {
+  if (guitar) return;
+  const { openCards, openTuner, openMicTest } = await import('./guitar');
+  // Drugie dotknięcie mogło otworzyć ekran, gdy moduł się wczytywał.
+  if (guitar) return;
+  const { settings } = profiles.active;
+  guitar = tile === 'tuner' ? openTuner(showMenu) : tile === 'mic' ? openMicTest(showMenu)
+    : openCards(settings.guitarCards ?? [], (done) => { settings.guitarCards = done; changed(); }, showMenu);
+  app.replaceChildren(guitar.root);
+}
+
 // Przycisk „wstecz” na Androidzie. Zwraca false, gdy nie ma dokąd wrócić.
-Object.assign(window, { goBack: (): boolean => { if (!player) return false; showMenu(); return true; } });
+Object.assign(window, { goBack: (): boolean => { if (!player && !guitar) return false; showMenu(); return true; } });
 
 document.body.append(debug.root);
 debug.setVisible(profiles.active.settings.debug);

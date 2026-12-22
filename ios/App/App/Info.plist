@@ -51,6 +51,8 @@
 	<array>
 		<string>arm64</string>
 	</array>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Mikrofon słucha gitary: stroik i lekcje sprawdzają, jaki dźwięk grasz. Dźwięk nie jest nagrywany ani wysyłany.</string>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationLandscapeLeft</string>

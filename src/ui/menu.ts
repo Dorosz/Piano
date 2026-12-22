@@ -1,6 +1,8 @@
 import type { Profiles, Settings } from '../settings';
 import { button, el } from './dom';
 
+export type GuitarTile = 'cards' | 'tuner' | 'mic';
+
 export interface MenuActions {
   profileChanged(): Promise<void>;
   songTitle(): string;
@@ -8,6 +10,8 @@ export interface MenuActions {
   useSample(): Promise<void>;
   pickFile(): Promise<void>;
   start(): Promise<void>;
+  openGuitar(tile: GuitarTile): Promise<void>;
+  instrumentChanged(): void;
   changed(): void;
 }
 
@@ -61,7 +65,49 @@ function profileBar(profiles: Profiles, changed: () => Promise<void>): HTMLEleme
   return bar;
 }
 
+/** Nagłówek wspólny dla obu instrumentów: nazwa, wybór instrumentu i osoby. */
+function menuHeader(profiles: Profiles, actions: MenuActions): HTMLElement {
+  const { settings } = profiles.active;
+  const pick = el('div', 'segmented instrument');
+  pick.setAttribute('role', 'group');
+  pick.setAttribute('aria-label', 'Instrument');
+  for (const [value, label] of [['piano', 'Pianino'], ['guitar', 'Gitara']] as const) {
+    const b = button(label, () => {
+      if (settings.instrument === value) return;
+      settings.instrument = value;
+      actions.instrumentChanged();
+    });
+    b.setAttribute('aria-pressed', String(settings.instrument === value));
+    pick.append(b);
+  }
+  return el('header', '', el('h1', '', 'Doroszowe Melodie'), pick, profileBar(profiles, actions.profileChanged));
+}
+
 export function createMenu(profiles: Profiles, actions: MenuActions, piano: HTMLElement): HTMLElement {
+  return profiles.active.settings.instrument === 'guitar' ? guitarMenu(profiles, actions) : pianoMenu(profiles, actions, piano);
+}
+
+function guitarMenu(profiles: Profiles, actions: MenuActions): HTMLElement {
+  const message = el('p', 'hint');
+  const cards = profiles.active.settings.guitarCards?.length ?? 0;
+  const tile = (name: GuitarTile, title: string, text: string): HTMLElement => {
+    const b = button('', () => {
+      message.textContent = '';
+      actions.openGuitar(name).catch((e: unknown) => { message.textContent = e instanceof Error ? e.message : String(e); });
+    }, 'tile');
+    b.append(el('strong', '', title), el('span', '', text));
+    return b;
+  };
+  return el('div', 'menu', el('div', 'menu-grid', menuHeader(profiles, actions),
+    el('div', 'tiles',
+      tile('cards', 'Poznaj gitarę', `Budowa, struny, trzymanie i pierwsze dźwięki. ${cards ? `Ukończone karty: ${cards} z 8` : 'Ok. 5 minut'}`),
+      tile('tuner', 'Nastrój', 'Stroik pokaże, którym kluczem kręcić i w którą stronę.'),
+      tile('mic', 'Test mikrofonu', '30 dźwięków: sprawdź, jak dobrze ten telefon słyszy gitarę.')),
+    el('p', 'muted wide', 'Lekcje i utwory na gitarę powstaną po teście mikrofonu. Dźwięk jest analizowany w telefonie: niczego nie nagrywamy ani nie wysyłamy.'),
+    message));
+}
+
+function pianoMenu(profiles: Profiles, actions: MenuActions, piano: HTMLElement): HTMLElement {
   const { settings } = profiles.active;
   const message = el('p', 'hint');
   const title = el('p', 'song-title');
@@ -100,5 +146,5 @@ export function createMenu(profiles: Profiles, actions: MenuActions, piano: HTML
     message,
     el('div', 'row end', debug, button('Graj', () => run(actions.start), 'primary')));
   return el('div', 'menu', el('div', 'menu-grid',
-    el('header', '', el('h1', '', 'Doroszowe Melodie'), profileBar(profiles, actions.profileChanged)), left, right));
+    menuHeader(profiles, actions), left, right));
 }
