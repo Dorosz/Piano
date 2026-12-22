@@ -1,4 +1,6 @@
 import { expect, test, vi } from 'vitest';
+import { Game } from '../src/practice/Game';
+import { hardestMeasures, stepsInMeasures } from '../src/practice/sections';
 import { WaitMode } from '../src/practice/WaitMode';
 import { buildSteps } from '../src/score/loadScore';
 import type { Hand, HandChoice, Score } from '../src/score/types';
@@ -74,4 +76,54 @@ test('za wczesne naciśnięcie liczy się, a utwór dogania i nie staje', () => 
   mode.noteOn(60);
   mode.tick(500);
   expect(mode.state.playheadBeat).toBe(-2);
+});
+
+test('powtarzanie fragmentu wraca na początek i liczy czyste przejścia', () => {
+  const { mode } = setup([[60, 0], [62, 1], [64, 2], [65, 3]]);
+  const onLoop = vi.fn();
+  Object.assign(mode, { events: { onLoop } });
+  mode.setLoop(1, 2);
+  const pass = (wrong = false): void => {
+    expect(mode.state.stepIndex).toBe(1);
+    if (wrong) mode.noteOn(70);
+    mode.noteOn(62);
+    mode.noteOn(64);
+    expect(mode.state.expectedKeys.size).toBe(0);
+    mode.tick(20000);
+  };
+  pass();
+  pass(true);
+  pass();
+  expect(onLoop.mock.calls).toEqual([[true], [false], [true]]);
+  expect(mode.state.finished).toBe(false);
+  mode.setLoop();
+  mode.noteOn(62); mode.noteOn(64); mode.noteOn(65);
+  expect(mode.state.finished).toBe(true);
+});
+
+test('ostatni krok utworu też da się powtarzać, a wyłączenie w trakcie powrotu nie blokuje gry', () => {
+  const { mode } = setup([[60, 0], [62, 1]]);
+  mode.setLoop(1, 1);
+  mode.noteOn(62);
+  mode.setLoop();
+  mode.noteOn(62);
+  expect(mode.state.finished).toBe(true);
+});
+
+test('punkty: seria podnosi mnożnik, pomyłka ją przerywa bez zabierania punktów', () => {
+  const game = new Game();
+  const ups = Array.from({ length: 20 }, () => game.step(1, 0));
+  expect(ups.flatMap((up, i) => up ? [i + 1] : [])).toEqual([8, 20]);
+  expect(game.state).toMatchObject({ streak: 20, level: 3 });
+  const { points } = game.state;
+  game.miss();
+  expect(game.state).toMatchObject({ points, streak: 0, level: 1, bestStreak: 20 });
+  expect(game.result().stars).toBe(2);
+});
+
+test('trudne miejsce to takt z największą liczbą pomyłek i poprzedni', () => {
+  const { mode } = setup([[60, 0], [62, 1], [64, 4], [65, 8]]);
+  expect(hardestMeasures(new Map([[0, 1], [3, 2]]), mode.steps, [0, 4, 8])).toEqual([1, 2]);
+  expect(hardestMeasures(new Map(), mode.steps, [0, 4, 8])).toBeUndefined();
+  expect(stepsInMeasures(mode.steps, [0, 4, 8], 1, 2)).toEqual([2, 3]);
 });

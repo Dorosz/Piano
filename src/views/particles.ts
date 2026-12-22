@@ -4,6 +4,7 @@ const S = theme.sparks;
 
 /** Stała pula iskier. Po zapełnieniu nowe zastępują najstarsze; w pętli nie powstają obiekty. */
 export class Particles {
+  color: string = S.color;
   private x = new Float32Array(S.pool);
   private y = new Float32Array(S.pool);
   private vx = new Float32Array(S.pool);
@@ -49,7 +50,7 @@ export class Particles {
   }
 
   draw(ctx: CanvasRenderingContext2D): void {
-    ctx.fillStyle = S.color;
+    ctx.fillStyle = this.color;
     for (let i = 0; i < S.pool; i++) {
       const left = 1 - this.age[i] / this.life[i];
       if (!(left > 0)) continue;

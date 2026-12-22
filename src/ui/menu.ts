@@ -27,6 +27,12 @@ function choice<T>(label: string, options: [T, string][], get: () => T, set: (va
   return el('div', 'field', el('h2', '', label), row);
 }
 
+function toggle(label: string, get: () => boolean, set: (value: boolean) => void): HTMLElement {
+  const b = button(label, () => { set(!get()); b.setAttribute('aria-pressed', String(get())); });
+  b.setAttribute('aria-pressed', String(get()));
+  return b;
+}
+
 /** Wybór osoby. Imiona przewijają się w bok, więc może ich być dowolnie dużo. */
 function profileBar(profiles: Profiles, changed: () => Promise<void>): HTMLElement {
   const { active, list } = profiles;
@@ -144,7 +150,9 @@ function pianoMenu(profiles: Profiles, actions: MenuActions, piano: HTMLElement)
   debug.setAttribute('aria-pressed', String(settings.debug));
 
   const right = el('div', 'panel', piano,
-    choice('Litery przy nutach', [[false, 'Wyłączone'], [true, 'Włączone']], () => settings.noteNames, set('noteNames')),
+    el('div', 'field', el('h2', '', 'Dodatki'), el('div', 'segmented',
+      toggle('Litery przy nutach', () => settings.noteNames, set('noteNames')),
+      toggle('Punkty i serie', () => settings.game, set('game')))),
     message,
     el('div', 'row end', debug, button('Graj', () => run(actions.start), 'primary')));
   return el('div', 'menu', el('div', 'menu-grid',

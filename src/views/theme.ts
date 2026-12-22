@@ -41,6 +41,13 @@ export const theme = {
     rise: 34,
   },
 
+  /** Zabawa w punkty: kolor iskier i ich mnożnik na poziomach 1–4. */
+  game: {
+    sparkColors: ['#BFF6EF', '#8EFBF7', '#FFE08A', '#FF9FE5'],
+    sparkBoost: [1, 1.5, 2, 2.6],
+    waveMs: 650,
+  },
+
   keyboard: {
     heightRatio: 0.26,
     whiteTop: '#434B49', whiteBottom: '#87918E', whiteGap: '#0B0D0C',

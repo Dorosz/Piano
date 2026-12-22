@@ -9,7 +9,10 @@ export interface Lesson { score: Score; steps: Step[]; hand: HandChoice; noteNam
 export interface View {
   mount(el: HTMLElement, lesson: Lesson): Promise<void>;
   render(state: PracticeState, dtMs: number): void;
-  onHit(note: NoteEvent): void;
+  /** @param level 1–4: im dłuższa seria w zabawie, tym mocniejszy efekt; bez zabawy zawsze 1 */
+  onHit(note: NoteEvent, level?: number): void;
+  /** Fala świateł na nowy poziom serii. */
+  celebrate?(level: number): void;
   onWrong(midi: number): void;
   unmount(): void;
 }

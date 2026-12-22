@@ -25,6 +25,8 @@ export class FallingView implements View {
   /** Trafione nuty, których klawisz jest nadal trzymany: id -> ułamek zaległej iskry. */
   private held = new Map<NoteEvent, number>();
   private flashes: { x: number; left: number }[] = [];
+  /** Klawisze fali, które mają dopiero błysnąć. */
+  private wave: { x: number; w: number; delay: number }[] = [];
 
   async mount(el: HTMLElement, lesson: Lesson): Promise<void> {
     this.lesson = lesson;
@@ -40,17 +42,27 @@ export class FallingView implements View {
     this.canvas.remove();
   }
 
-  onHit(note: NoteEvent): void {
+  onHit(note: NoteEvent, level = 1): void {
     this.lights.hit(note.midi);
     const key = this.keyboard.get(note.midi);
     if (!key) return;
     this.held.set(note, 0);
     const x = key.x + key.w / 2;
     this.flashes.push({ x, left: theme.flash.ms });
-    for (let i = 0; i < theme.sparks.perHit; i++) this.sparks.spawn(x, this.lineY, key.w);
+    this.sparks.color = theme.game.sparkColors[level - 1];
+    for (let i = 0; i < theme.sparks.perHit * theme.game.sparkBoost[level - 1]; i++) this.sparks.spawn(x, this.lineY, key.w);
   }
 
-  onWrong(midi: number): void { this.lights.miss(midi); }
+  onWrong(midi: number): void {
+    this.lights.miss(midi);
+    this.sparks.color = theme.sparks.color;
+  }
+
+  celebrate(): void {
+    const { keys } = this.keyboard;
+    this.wave = keys.filter((k) => !k.black)
+      .map(({ x, w }) => ({ x: x + w / 2, w, delay: (x / this.width) * theme.game.waveMs }));
+  }
 
   private layout(): void {
     const { ctx, w, h } = fitCanvas(this.canvas);
@@ -106,6 +118,14 @@ export class FallingView implements View {
       let due = rest + (theme.sparks.perSecondHeld * dtMs) / 1000;
       for (; due >= 1; due--) this.sparks.spawn(key.x + key.w / 2, this.lineY, key.w);
       this.held.set(note, due);
+    }
+    if (this.wave.length) {
+      for (const k of this.wave) k.delay -= dtMs;
+      for (const { x, w } of this.wave.filter((k) => k.delay <= 0)) {
+        this.flashes.push({ x, left: theme.flash.ms });
+        for (let i = 0; i < 12; i++) this.sparks.spawn(x, this.lineY, w);
+      }
+      this.wave = this.wave.filter((k) => k.delay > 0);
     }
     for (const flash of this.flashes) flash.left -= dtMs;
     this.flashes = this.flashes.filter((f) => f.left > 0);

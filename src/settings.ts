@@ -15,6 +15,10 @@ export interface Settings {
   tempo: 50 | 75 | 100;
   /** Litery przy nutach. */
   noteNames: boolean;
+  /** Zabawa: punkty, serie i mocniejsze efekty. */
+  game: boolean;
+  /** Najlepsze wyniki: „tytuł|ręka” → punkty. */
+  records?: Record<string, number>;
   debug: boolean;
   /** Ostatnio wczytany własny plik jako MusicXML. */
   song?: { fileName: string; xml: string };
@@ -23,7 +27,7 @@ export interface Settings {
 export interface Profile { id: string; name: string; settings: Settings }
 
 const KEY = 'pianotrainer';
-const DEFAULTS: Settings = { instrument: 'piano', view: 'falling', hand: 'R', tempo: 75, noteNames: false, debug: false };
+const DEFAULTS: Settings = { instrument: 'piano', view: 'falling', hand: 'R', tempo: 75, noteNames: false, game: false, debug: false };
 
 const songKey = (id: string): string => `${KEY}.utwor.${id}`;
 
