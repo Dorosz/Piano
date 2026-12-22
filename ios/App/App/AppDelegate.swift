@@ -484,8 +484,10 @@ public class PeerPlugin: CAPPlugin, CAPBridgedPlugin {
         guard getifaddrs(&first) == 0 else { return nil }
         defer { freeifaddrs(first) }
         var found: [String: String] = [:]
-        for item in sequence(first: first, next: { $0?.pointee.ifa_next }) {
-            guard let item, let addr = item.pointee.ifa_addr, addr.pointee.sa_family == UInt8(AF_INET) else { continue }
+        var next = first
+        while let item = next {
+            next = item.pointee.ifa_next
+            guard let addr = item.pointee.ifa_addr, addr.pointee.sa_family == UInt8(AF_INET) else { continue }
             var text = [CChar](repeating: 0, count: Int(NI_MAXHOST))
             guard getnameinfo(addr, socklen_t(addr.pointee.sa_len), &text, socklen_t(text.count), nil, 0, NI_NUMERICHOST) == 0 else { continue }
             found[String(cString: item.pointee.ifa_name)] = String(cString: text)
