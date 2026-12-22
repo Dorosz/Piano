@@ -13,8 +13,9 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    runs-on: macos-26
-    timeout-minutes: 45
+    # Maców arm64 często brakuje i zadanie przepada po 15 minutach, a Intel ma osobną pulę.
+    runs-on: macos-26-intel
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -45,7 +46,7 @@ jobs:
           xcodebuild build -quiet -project ios/App/App.xcodeproj -scheme App
           -configuration Debug -sdk iphonesimulator
           -destination 'generic/platform=iOS Simulator' -derivedDataPath build-sim
-          ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
+          ARCHS=$(uname -m) CODE_SIGNING_ALLOWED=NO
       - name: Start w symulatorze
         run: |
           UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
