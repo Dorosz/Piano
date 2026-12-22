@@ -6,6 +6,7 @@ import { midiName } from '../mic/pitch';
 import type { Instrument } from '../settings';
 import { button, el } from '../ui/dom';
 import { Keyboard, fitCanvas } from '../views/keyboard';
+import { drawReal, drawString, real, tint } from '../views/real';
 import { theme } from '../views/theme';
 import { emulator } from './emulator';
 import { playByTouch, type Spot } from './touch';
@@ -52,17 +53,24 @@ function guitarFace(): Face {
     draw(ctx, w, h, lit) {
       cell = w / (FRETS + 1);
       row = (h - HEAD) / 6;
-      ctx.fillStyle = C.neck;
-      ctx.fillRect(cell, HEAD, w, h);
+      if (real.on) drawReal(ctx, 'neck', 0, HEAD, w, h - HEAD);
+      else {
+        ctx.fillStyle = C.neck;
+        ctx.fillRect(cell, HEAD, w, h);
+      }
       for (let f = 0; f <= FRETS; f++) {
         label(ctx, String(f), (f + 0.5) * cell, HEAD / 2, 12, C.muted);
+        if (real.on) continue;
         ctx.fillStyle = f ? C.fret : C.nut;
         ctx.fillRect((f + 1) * cell - (f ? 1 : 3), HEAD, f ? 2 : 5, h);
       }
       for (const s of STRINGS) {
         const y = HEAD + (s.no - 0.5) * row;
-        ctx.fillStyle = C.string;
-        ctx.fillRect(cell * 0.7, y - s.no * 0.3, w, 1 + s.no * 0.6);
+        if (real.on) drawString(ctx, s.no, cell * 0.7, y, w, [...lit].some((id) => Math.floor(id / 100) === s.no));
+        else {
+          ctx.fillStyle = C.string;
+          ctx.fillRect(cell * 0.7, y - s.no * 0.3, w, 1 + s.no * 0.6);
+        }
         label(ctx, `${s.no} ${s.name}`, cell * 0.38, y, 14, C.text);
         for (let f = 0; f <= FRETS; f++) {
           if (!lit.has(s.no * 100 + f)) continue;
@@ -86,16 +94,27 @@ function kalimbaFace(): Face {
   return {
     draw(ctx, w, h, lit) {
       col = w / TINES.length;
-      ctx.fillStyle = C.wood;
-      ctx.fillRect(0, 0, w, h);
+      if (real.on) drawReal(ctx, 'wood', 0, 0, w, h);
+      else {
+        ctx.fillStyle = C.wood;
+        ctx.fillRect(0, 0, w, h);
+      }
       TINES.forEach((midi, i) => {
         // Jak w prawdziwej kalimbie: im bliżej środka, tym dłuższy języczek.
         const end = h - 4 - Math.abs(i - 8) * h * 0.022, x = (i + 0.5) * col;
-        ctx.fillStyle = lit.has(midi) ? C.active : C.string;
-        ctx.fillRect(x - col * 0.42, 0, col * 0.84, end);
+        if (real.on) {
+          ctx.fillStyle = theme.real.stringShadow;
+          ctx.fillRect(x - col * 0.36 + 3, 0, col * 0.76, end - 4);
+          drawReal(ctx, 'tine', x - col * 0.4, -4, col * 0.8, end + 4);
+          if (lit.has(midi)) tint(ctx, C.active, 0.9, x - col * 0.4, 0, col * 0.8, end - 2);
+        } else {
+          ctx.fillStyle = lit.has(midi) ? C.active : C.string;
+          ctx.fillRect(x - col * 0.42, 0, col * 0.84, end);
+        }
         label(ctx, digit(midi), x, end - 33, 14, C.hole);
         label(ctx, midiName(midi), x, end - 14, 15, C.hole);
       });
+      if (real.on) { drawReal(ctx, 'rod', 0, 7, w, 9); return; }
       ctx.fillStyle = C.nut;
       ctx.fillRect(0, 8, w, 7);
     },

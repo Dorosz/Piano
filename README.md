@@ -117,6 +117,10 @@ Gdy nie masz instrumentu pod ręką, włącz przycisk **Pianino na ekranie**, **
 
 Telefon sam wydaje wtedy dźwięk, a mikrofon jest wyłączony. Gitara na ekranie nie zastąpi „Testu mikrofonu” na prawdziwej gitarze.
 
+## Wygląd instrumentów
+
+W **Ustawieniach** wybierz **Wygląd instrumentów**: **Prosty** albo **Realistyczny**. Realistyczny pokazuje białe i czarne klawisze z cieniami, drewniany gryf z metalowymi progami, stalowe języczki na drewnie i flet z palcami na otworach. Ćwiczenia działają tak samo. Jeśli starszy telefon zwalnia, wróć do prostego. Każda osoba ma własny wybór.
+
 ## Brzmienie pianina
 
 W **Ustawieniach** wybierz brzmienie z listy: fortepian koncertowy, miękki lub jasny, pianino, pianino ragtime, elektryczne, elektryczne z lat 80. albo klawesyn. Od razu usłyszysz akord na próbę. Każda osoba ma własny wybór.

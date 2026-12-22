@@ -17,6 +17,9 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
+        with: { fetch-depth: 2 }
+      - id: zmiany
+        run: bash .github/scripts/mechanika.sh
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
       - uses: actions/setup-java@v5
@@ -35,13 +38,15 @@ jobs:
         with: { name: DoroszoweMelodie-Android, path: DoroszoweMelodie.apk }
 
       # Dalej: start w emulatorze i sprawdzenie, że wtyczka odpowiada JavaScriptowi.
-      # Nie zastępuje testu z pianinem ani gitarą. Plik .apk jest już wtedy gotowy do pobrania.
+      # Tylko gdy zmienia się mechanika. Nie zastępuje testu z pianinem ani gitarą. Plik .apk jest już wtedy gotowy do pobrania.
       - name: Dostęp do KVM
+        if: steps.zmiany.outputs.mechanika == 'tak'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Start w emulatorze
+        if: steps.zmiany.outputs.mechanika == 'tak'
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -51,5 +56,5 @@ jobs:
           disable-animations: true
           script: bash android/emulator-test.sh
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: always() && steps.zmiany.outputs.mechanika == 'tak'
         with: { name: emulator, path: "ekran*.png\napp.log" }

@@ -1,3 +1,4 @@
+import { drawReal, real, tint } from './real';
 import { theme } from './theme';
 
 export interface Key { midi: number; x: number; w: number; black: boolean }
@@ -86,6 +87,7 @@ export class Keyboard {
   get(midi: number): Key | undefined { return this.byMidi.get(midi); }
 
   draw(style: KeyStyle): void {
+    if (real.on) { this.drawRealistic(style); return; }
     const { ctx, y, h } = this;
     const k = theme.keyboard;
     ctx.fillStyle = k.whiteGap;
@@ -112,6 +114,58 @@ export class Keyboard {
       }
     }
     for (const key of this.keys) if (key.black) this.drawKey(key, style);
+  }
+
+  /** Klawisze z renderu: wciśnięty jest niżej, a światło nuty barwi go i rozlewa się na sąsiednie. */
+  private drawRealistic(style: KeyStyle): void {
+    const { ctx, y, h, blackH } = this;
+    const k = theme.keyboard, r = theme.real;
+    const width = this.keys[this.keys.length - 1].x + this.whiteWidth;
+    ctx.fillStyle = r.bed;
+    ctx.fillRect(0, y, width, h);
+    const down = (key: Key): boolean => style.lit.has(key.midi) || style.pressed.has(key.midi);
+    const glow = (key: Key, x: number, w: number, tall: number): void => {
+      if (style.lit.has(key.midi)) tint(ctx, k.lit, key.black ? 0.6 : 0.85, x, y, w, tall, key.black);
+      if (style.expected.has(key.midi)) tint(ctx, k.expected, (key.black ? 0.45 : 0.6) * (0.7 + 0.3 * Math.sin(style.timeMs / 220)), x, y, w, tall, key.black);
+      const wrong = style.wrong.get(key.midi);
+      if (wrong !== undefined) tint(ctx, k.wrong, Math.max(0, wrong / k.wrongMs), x, y, w, tall, key.black);
+    };
+    for (const key of this.keys) {
+      if (key.black) continue;
+      const low = down(key) ? 3 : 0, x = key.x + 0.5, w = key.w - 1;
+      drawReal(ctx, low ? 'whiteDown' : 'white', x, y - 2 + low, w, h - 2);
+      glow(key, x, w, h - 4 + low);
+    }
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.globalAlpha = 0.3;
+    ctx.fillStyle = this.spill;
+    for (const midi of style.lit) {
+      const key = this.byMidi.get(midi);
+      if (key) ctx.fillRect(key.x - this.whiteWidth, y, key.w + this.whiteWidth * 2, h);
+    }
+    ctx.restore();
+    if (this.whiteWidth > 14) {
+      ctx.fillStyle = k.label;
+      ctx.font = `600 ${Math.min(12, this.whiteWidth * 0.4)}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      for (const key of this.keys) if (key.midi % 12 === 0) ctx.fillText(`C${key.midi / 12 - 1}`, key.x + key.w / 2, y + h * 0.9 - 6);
+    }
+    for (const key of this.keys) {
+      if (!key.black) continue;
+      const low = down(key), cast = Math.min(low ? 1.5 : 4, this.whiteWidth * 0.12);
+      ctx.fillStyle = r.blackShadow;
+      ctx.fillRect(key.x + 1, y, key.w + cast - 1, blackH + cast);
+      drawReal(ctx, low ? 'blackDown' : 'black', key.x, y - 1, key.w, blackH + (low ? 0 : 1));
+      glow(key, key.x + 1, key.w - 2, blackH - 1);
+    }
+    // Cień klapy nad klawiszami.
+    const shade = ctx.createLinearGradient(0, y, 0, y + h * 0.16);
+    shade.addColorStop(0, r.keyShade);
+    shade.addColorStop(1, r.clear);
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, y, width, h * 0.16);
   }
 
   private drawKey(key: Key, style: KeyStyle): void {

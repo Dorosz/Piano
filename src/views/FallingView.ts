@@ -3,6 +3,7 @@ import type { Hand, NoteEvent } from '../score/types';
 import type { Spot } from '../emulator/touch';
 import { Keyboard, fitCanvas, keyRange, type Key } from './keyboard';
 import { Particles } from './particles';
+import { real } from './real';
 import { theme } from './theme';
 import { KeyLights, type Lesson, type View } from './View';
 
@@ -21,6 +22,7 @@ export class FallingView implements View {
   /** Maska poświaty: słaba u góry, najmocniejsza przy linii. */
   private glows!: Record<Hand, CanvasGradient>;
   private flashSprite!: HTMLCanvasElement;
+  private room!: CanvasGradient;
 
   private sparks = new Particles();
   /** Trafione nuty, których klawisz jest nadal trzymany: id -> ułamek zaległej iskry. */
@@ -89,6 +91,8 @@ export class FallingView implements View {
     this.bars = { R: gradient('R', solid), L: gradient('L', solid) };
     this.glows = { R: gradient('R', glow), L: gradient('L', glow) };
     this.flashSprite = makeFlash();
+    this.room = ctx.createLinearGradient(0, 0, 0, this.lineY);
+    for (const [offset, color] of theme.real.room) this.room.addColorStop(offset, color);
   }
 
   render(state: PracticeState, dtMs: number): void {
@@ -96,7 +100,7 @@ export class FallingView implements View {
     this.lights.update(state, dtMs);
     this.updateEffects(state, dtMs);
 
-    ctx.fillStyle = theme.background;
+    ctx.fillStyle = real.on ? this.room : theme.background;
     ctx.fillRect(0, 0, width, lineY);
     ctx.fillStyle = theme.octaveLine;
     for (const key of this.keyboard.keys) {
@@ -104,6 +108,7 @@ export class FallingView implements View {
     }
 
     this.drawBars(state);
+    if (real.on) this.drawFallboard();
     this.keyboard.draw(this.lights);
 
     ctx.globalAlpha = theme.hitLineAlpha;
@@ -111,6 +116,25 @@ export class FallingView implements View {
     ctx.fillRect(0, lineY - 1, width, 1.5);
     ctx.globalAlpha = 1;
     this.drawEffects();
+  }
+
+  /** Lakierowana listwa z filcem nad klawiszami; odbija światło trzymanych nut. */
+  private drawFallboard(): void {
+    const { ctx, width, lineY } = this, { lacquer, felt, fallboardPx: tall } = theme.real;
+    const g = ctx.createLinearGradient(0, lineY - tall, 0, lineY);
+    lacquer.forEach((c, i) => g.addColorStop(i / (lacquer.length - 1), c));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, lineY - tall, width, tall);
+    ctx.fillStyle = felt;
+    ctx.fillRect(0, lineY - 2.5, width, 2.5);
+    for (const note of this.held.keys()) {
+      const key = this.keyboard.get(note.midi)!, x = key.x + key.w / 2, r = this.keyboard.whiteWidth * 2.2;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.7;
+      ctx.drawImage(this.flashSprite, x - r, lineY - tall, r * 2, tall * 2);
+      ctx.restore();
+    }
   }
 
   private updateEffects(state: PracticeState, dtMs: number): void {
@@ -194,10 +218,26 @@ export class FallingView implements View {
       ctx.globalAlpha = required ? 1 : theme.barOtherHandAlpha;
       ctx.fillStyle = this.bars[note.hand];
       fillRound(ctx, x, bottom - height, w, height, radius);
+      if (real.on) this.drawGlass(x, bottom - height, w, height, radius);
       if (this.lesson.noteNames) this.drawName(note.name, key.x + key.w / 2, bottom, w, height);
       ctx.globalAlpha = 1;
     }
     ctx.restore();
+  }
+
+  /** Szklany pasek: połysk z lewej, cień z prawej i jasna krawędź u dołu. */
+  private drawGlass(x: number, y: number, w: number, h: number, radius: number): void {
+    const { ctx } = this, { glassLight, glassDark, clear } = theme.real;
+    const g = ctx.createLinearGradient(x, 0, x + w, 0);
+    g.addColorStop(0, clear);
+    g.addColorStop(0.14, glassLight);
+    g.addColorStop(0.32, clear);
+    g.addColorStop(0.6, clear);
+    g.addColorStop(1, glassDark);
+    ctx.fillStyle = g;
+    fillRound(ctx, x, y, w, h, radius);
+    ctx.fillStyle = glassLight;
+    fillRound(ctx, x + 2, y + h - 3, w - 4, 2, 1);
   }
 
   /** Litera na dole paska. Obrys sprawia, że widać ją na jasnym i ciemnym tle. */
@@ -205,7 +245,8 @@ export class FallingView implements View {
     const { ctx } = this;
     const size = Math.max(10, Math.min(15, w * 0.55));
     // Gdy pasek stoi na linii lub ją mija, litera zostaje nad klawiaturą.
-    const y = Math.min(bottom, this.lineY) - Math.min(height, size + 8) / 2;
+    const floor = this.lineY - (real.on ? theme.real.fallboardPx : 0);
+    const y = Math.min(bottom, floor) - Math.min(height, size + 8) / 2;
     ctx.font = `700 ${size}px system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';

@@ -12,6 +12,14 @@ export function svg(width: number, height: number, label: string, body: string):
   node.innerHTML = body;
   return node;
 }
+/** Gotowy rysunek z `public/pictures/`. */
+export function picture(name: string, label: string): HTMLImageElement {
+  const img = document.createElement('img');
+  img.src = `pictures/${name}.webp`;
+  img.alt = label;
+  return img;
+}
+
 export const text = (x: number, y: number, s: string, size = 15, extra = ''): string =>
   `<text x="${x}" y="${y}" fill="${C.text}" font-size="${size}" text-anchor="middle" ${extra}>${s}</text>`;
 
