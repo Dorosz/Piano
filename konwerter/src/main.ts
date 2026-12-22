@@ -4,6 +4,7 @@ import { toMusicXml } from '../../src/notation/musicxml';
 import { findBeats, position, timeAt, type Beats } from '../../src/notation/rhythm';
 import { Roll } from './roll';
 import { chordsView } from './chordsView';
+import { pdfView } from './pdfView';
 import { dropFiles, saveFile } from './file';
 import { decode, playRecording, playTones, stop } from './sound';
 import { listen, toNotes, type Activity } from './transcribe';
@@ -17,6 +18,7 @@ document.querySelector('#app')!.innerHTML = `
   <div class="tabs" role="tablist">
     <button id="tabNotes" type="button" role="tab" aria-selected="true">Nuty z nagrania pianina</button>
     <button id="tabChords" type="button" role="tab" aria-selected="false">Akordy i śpiewnik</button>
+    <button id="tabPdf" type="button" role="tab" aria-selected="false">Nuty z PDF</button>
   </div>
   <section id="notesTab" role="tabpanel">
   <label id="drop" class="drop">
@@ -70,7 +72,8 @@ document.querySelector('#app')!.innerHTML = `
     <div class="row bar"><button id="save" type="button" class="main">Zapisz plik do ćwiczeń</button><span id="saved" role="status"></span></div>
   </section>
   </section>
-  <section id="chordsTab" role="tabpanel" hidden></section>`;
+  <section id="chordsTab" role="tabpanel" hidden></section>
+  <section id="pdfTab" role="tabpanel" hidden></section>`;
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const input = (id: string): HTMLInputElement => $<HTMLInputElement>(id);
@@ -231,7 +234,8 @@ $('save').addEventListener('click', save);
 dropFiles($('notesTab'), $('drop'), (f) => void open(f));
 
 const chords = chordsView($('chordsTab'));
-const tabs = [['tabNotes', 'notesTab'], ['tabChords', 'chordsTab']] as const;
+pdfView($('pdfTab'));
+const tabs = [['tabNotes', 'notesTab'], ['tabChords', 'chordsTab'], ['tabPdf', 'pdfTab']] as const;
 for (const [tab] of tabs) {
   $(tab).addEventListener('click', () => {
     stop();
