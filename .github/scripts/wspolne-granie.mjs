@@ -7,7 +7,7 @@ import net from 'node:net';
 export const OPEN = `(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const tap = async (text) => {
-    for (let i = 0; i < 100; i++) {
+    for (let i = 0; i < 600; i++) {
       const b = [...document.querySelectorAll('button')].find((x) => (x.querySelector('strong') ?? x).textContent === text);
       if (b) { b.click(); return; }
       await wait(200);
@@ -15,7 +15,7 @@ export const OPEN = `(async () => {
   };
   await tap('Wspólne granie'); await tap('Zaproś');
   // Dołączenie kolejnej osoby cofa zgodę, więc czekamy na całą trójkę.
-  for (let i = 0; i < 300 && document.querySelectorAll('.member').length < 3; i++) await wait(200);
+  for (let i = 0; i < 1200 && document.querySelectorAll('.member').length < 3; i++) await wait(200);
   await tap('Gotowe');
   console.log('PianoTrainer: wspólne granie, ekran gotowy');
 })()`;
@@ -31,7 +31,8 @@ if (process.argv[2] === 'android') {
 }
 
 const fail = (text) => { console.error(`BŁĄD: ${text}`); process.exit(1); };
-setTimeout(() => fail('minęło 90 s'), 90_000);
+// Symulator na wolnym Macu potrzebuje nawet kilku minut na start aplikacji.
+setTimeout(() => fail('minęło 8 minut'), 480_000);
 const now = () => performance.now();
 
 /** Udawany telefon. Kończy się obietnicą `closed`, gdy połączenie zniknie. */
@@ -62,7 +63,7 @@ function phone(name, instrument, onMessage) {
 }
 
 let second, third, relayed = false;
-for (let attempt = 0; attempt < 40 && !second?.setup; attempt++) {
+for (const until = now() + 300_000; now() < until && !second?.setup;) {
   second = phone('Żółty Test', 'guitar', (p, m) => {
     if (m.t === 'progress' && m.from === 2) relayed = true;
     if (m.t !== 'setup' || third) return;
@@ -86,7 +87,7 @@ for (let attempt = 0; attempt < 40 && !second?.setup; attempt++) {
     third.closed.then(() => fail('trzeci telefon rozłączony'));
   });
   const p = second;
-  setTimeout(() => { if (!p.setup) p.end(); }, 4000);
+  setTimeout(() => { if (!p.setup) p.end(); }, 15_000);
   await p.closed;
   await sleep(1000);
 }

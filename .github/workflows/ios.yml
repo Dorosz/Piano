@@ -73,8 +73,8 @@ jobs:
           xcrun simctl install "$UDID" build-sim/Build/Products/Debug-iphonesimulator/App.app
           export SIMCTL_CHILD_TEST_JS="$(node .github/scripts/wspolne-granie.mjs script)"
           xcrun simctl launch --console-pty "$UDID" pl.dorosz.pianotrainer > app.log 2>&1 &
-          for i in $(seq 1 60); do
-            grep -q "PianoTrainer: MIDI" app.log && break
+          for i in $(seq 1 300); do
+            grep -q "PianoTrainer: utwór" app.log && break
             sleep 2
           done
           node .github/scripts/wspolne-granie.mjs && duet=ok || duet=blad
