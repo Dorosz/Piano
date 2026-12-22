@@ -61,17 +61,46 @@ Plik jest podpisany jawnym kluczem testowym z tego repo. Instaluj więc tylko `.
 
 ## Gitara
 
-Na górze menu wybierz **Gitara**. Na razie są trzy części:
+Na górze menu wybierz **Gitara**. Na razie są cztery części:
 
 - **Poznaj gitarę:** 8 kart o budowie, strunach, trzymaniu i pierwszych dźwiękach, z zadaniami.
 - **Nastrój:** stroik pokazuje strunę, klucz i kierunek kręcenia.
+- **Rozgrzewka:** pięć krótkich ćwiczeń na obie ręce.
 - **Test mikrofonu:** 30 dźwięków, które sprawdzają, jak telefon słyszy gitarę. Od wyniku zależą lekcje i utwory z [planu](docs/PLAN-GITARA.md).
 
 Dźwięk jest analizowany w telefonie. Aplikacja go nie nagrywa i nie wysyła.
 
+## Kalimba
+
+Na górze menu wybierz **Kalimba**. Moduł jest dla kalimby z 17 języczkami w stroju C-dur (najdłuższy, pośrodku, to C).
+
+- **Poznaj kalimbę:** 10 kart: co to za instrument, jak trzymać i szarpać, kciuki na zmianę, cyfry zamiast nut, akordy, efekt „ła-ła”.
+- **Rozgrzewka:** ćwiczenia na oba kciuki.
+- **Melodie:** cztery znane melodie z cyframi. **Posłuchaj** gra przykład.
+- **Nastrój:** stroik mówi, w którą stronę przesunąć języczek.
+
+## Wspólne granie
+
+Dwie osoby z dwoma telefonami grają jeden utwór, każda na swoim instrumencie. Telefony mogą być różne, ale muszą być w tej samej sieci Wi‑Fi. Internet nie jest potrzebny.
+
+1. Na obu telefonach wybierz **Wspólne granie**. Na jednym dotknij **Zaproś**, na drugim **Dołącz** i wybierz imię pierwszej osoby. iPhone zapyta o dostęp do sieci lokalnej: zezwól.
+2. Ustalcie utwór, tempo oraz kto gra na czym i którą partię. Zmieniać może każde z Was.
+3. Oboje dotknijcie **Gotowe**. Po odliczaniu od 10 zaczynacie razem.
+
+- **Czekamy na siebie:** utwór staje, dopóki obie osoby nie zagrają swoich nut. Dobre na początek.
+- **Równe tempo:** utwór płynie bez przerw, a na końcu widać, ile dźwięków trafił każdy.
+
+Do wyboru są „Cicha noc”, „Pada śnieg”, „We Wish You a Merry Christmas”, „Oda do radości” i **Własny plik…**. Inną kolędę zapisz w MusicXML z melodią na górnej pięciolinii i akompaniamentem na dolnej.
+
+Gdy telefony się nie widzą, wpisz na drugim adres pokazany na pierwszym. Sieci dla gości często blokują takie połączenia, wtedy pomoże hotspot z jednego z telefonów. Gdy mikrofon nie usłyszy gitary lub kalimby, dotknij ekranu, a utwór ruszy dalej.
+
+Szczegóły są w [planie](docs/PLAN-WSPOLNE-GRANIE.md).
+
 ## Poznaj pianino
 
 16 kart w menu pianina: budowa, białe i czarne klawisze, postawa, palce, nuty w obu kluczach, rytm, głośność, legato, staccato, gama, akordy i pedał. Po krótkim opisie od razu jest zadanie na klawiaturze, a aplikacja sprawdza je przez MIDI.
+
+**Rozgrzewka** obok to dziewięć krótkich ćwiczeń: pięć palców, obie ręce, gama i akordy. Aplikacja czeka na właściwe klawisze i mierzy czas.
 
 ## Punkty i powtarzanie
 
@@ -149,6 +178,12 @@ Do tego publicznego repozytorium nie dodawaj utworów chronionych prawem autorsk
 
 Wynik to przybliżenie. Śpiew, perkusja i inne instrumenty bardzo go psują. Dokładniejsze poprawki zrobisz w MuseScore.
 
+### Z tekstu z akordami
+
+W tym samym narzędziu otwórz zakładkę **Akordy i śpiewnik**. Wklej tekst z akordami nad słowami lub na końcu wierszy albo wgraj nagranie, z którego program odczyta akordy. Dostaniesz śpiewnik z chwytami na gitarę i pianino do druku oraz prosty akompaniament do ćwiczenia w aplikacji.
+
+Akordy z nagrania sprawdź ze słuchu: rozpoznawanie było sprawdzane głównie na sztucznych dźwiękach.
+
 Kod jest w `konwerter/` (`npm ci`, `npm run dev`, `npm test`, `npm run build`). Nuty rozpoznaje model [Basic Pitch](https://github.com/spotify/basic-pitch-ts) firmy Spotify (Apache-2.0).
 
 ## Co sprawdzić na iPhonie i Androidzie
@@ -166,5 +201,8 @@ Kod jest w `konwerter/` (`npm ci`, `npm run dev`, `npm test`, `npm run build`). 
 - [ ] „Moje nagrania”: pianino odtwarza nagranie z tą samą siłą i pedałem, a PDF da się wysłać.
 - [ ] Gitara: „Test mikrofonu” rozpoznaje co najmniej 28 z 30 dźwięków.
 - [ ] Gitara: stroik zgadza się z innym stroikiem lub pianinem.
+- [ ] Kalimba: „Melodie” rozpoznają szarpane języczki, a stroik radzi właściwy kierunek.
+- [ ] Wspólne granie: telefony znajdują się same, a odliczanie na obu jest równe.
+- [ ] Wspólne granie: mikrofon słyszy gitarę, gdy obok gra pianino.
 
 Gdy coś nie działa, włącz **Diagnostykę** i zobacz tabelę problemów w [docs/PLAN.md](docs/PLAN.md). Kolory i iskry zmienia się w `src/views/theme.ts`.

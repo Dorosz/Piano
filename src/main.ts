@@ -112,6 +112,16 @@ async function loadTile(instrument: Instrument, tile: Tile): Promise<() => Scree
   const saveTimes = (times: Record<string, number>): void => { settings.times = times; changed(); };
   const saveCards = (key: 'pianoCards' | 'guitarCards' | 'kalimbaCards') => (done: number[]): void => { settings[key] = done; changed(); };
   const times = settings.times ?? {};
+  if (tile === 'duet') {
+    const { openDuet } = await import('./duet/screen');
+    return () => openDuet({
+      name: profiles.active.name, instrument, hasPiano: () => status.names.length > 0, exit: showMenu,
+      async pickSong() {
+        const file = await (await import('./score/pickFile')).pickFile();
+        return file && parse(file.data, file.name);
+      },
+    });
+  }
   if (instrument === 'guitar') {
     const g = await import('./guitar');
     if (tile === 'tuner') return () => g.openGuitarTuner(showMenu);

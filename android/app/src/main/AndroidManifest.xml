@@ -38,7 +38,7 @@
         </provider>
     </application>
 
-    <!-- Bez INTERNET WebView nie wczyta nawet plików z aplikacji. -->
+    <!-- Bez INTERNET WebView nie wczyta nawet plików z aplikacji. Potrzebne też do wspólnego grania w domowej sieci. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Pianino. Brak MIDI lub Bluetooth nie blokuje instalacji: gitara ich nie potrzebuje. -->
@@ -51,7 +51,7 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" android:maxSdkVersion="30" />
 
-    <!-- Tylko gitara: dźwięk jest analizowany w telefonie. -->
+    <!-- Tylko gitara i kalimba: dźwięk jest analizowany w telefonie. -->
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />

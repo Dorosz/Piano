@@ -2,6 +2,7 @@ import UIKit
 import Capacitor
 import CoreMIDI
 import CoreAudioKit
+import Network
 import UniformTypeIdentifiers
 
 @UIApplicationMain
@@ -23,11 +24,18 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 }
 
-// Obie klasy są w tym pliku celowo: nowy plik Swift wymagałby ręcznej edycji project.pbxproj.
+// Wszystkie klasy są w tym pliku celowo: nowy plik Swift wymagałby ręcznej edycji project.pbxproj.
 
 class MainViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(MidiPlugin())
+        bridge?.registerPluginInstance(PeerPlugin())
+        #if DEBUG
+        // Tylko test w symulatorze (ios.yml): wykonuje podany skrypt, bo symulatora nie da się tam dotknąć.
+        if let script = ProcessInfo.processInfo.environment["TEST_JS"] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 15) { self.webView?.evaluateJavaScript(script) }
+        }
+        #endif
     }
 
     override var prefersStatusBarHidden: Bool { true }
@@ -291,5 +299,197 @@ public class MidiPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate {
         var value: Unmanaged<CFString>?
         guard MIDIObjectGetStringProperty(object, key, &value) == noErr else { return nil }
         return value?.takeRetainedValue() as String?
+    }
+}
+
+/// Połączenie dwóch telefonów w tej samej sieci („Wspólne granie”): linie tekstu przez TCP.
+@objc(PeerPlugin)
+public class PeerPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "PeerPlugin"
+    public let jsName = "Peer"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "host", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "browse", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "connect", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "send", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "close", returnType: CAPPluginReturnPromise)
+    ]
+
+    private static let service = "_doroszmelodie._tcp"
+    private static let port: NWEndpoint.Port = 47474
+    private static let maxLine = 8 * 1024 * 1024
+    private static let noNetwork = "Brak dostępu do sieci lokalnej. Włącz go: Ustawienia, Prywatność i ochrona, Sieć lokalna, Doroszowe Melodie."
+
+    // Cały stan poniżej jest używany tylko na głównym wątku; tam też działa sieć (queue: .main).
+    private var listener: NWListener?
+    private var browser: NWBrowser?
+    private var connection: NWConnection?
+    private var buffer = Data()
+
+    private func parameters() -> NWParameters {
+        let tcp = NWProtocolTCP.Options()
+        // Bez łączenia małych paczek: liczy się czas, a nie ilość danych.
+        tcp.noDelay = true
+        tcp.connectionTimeout = 6
+        let p = NWParameters(tls: nil, tcp: tcp)
+        p.allowLocalEndpointReuse = true
+        return p
+    }
+
+    @objc func host(_ call: CAPPluginCall) {
+        let name = call.getString("name") ?? "Telefon"
+        DispatchQueue.main.async {
+            self.stopAll()
+            let address = Self.address()
+            guard let listener = try? NWListener(using: self.parameters(), on: Self.port) else {
+                call.reject("Nie udało się zaprosić. Zamknij aplikację i spróbuj ponownie.")
+                return
+            }
+            listener.service = NWListener.Service(name: "\(name)|\(address ?? "")", type: Self.service)
+            var answered = false
+            listener.stateUpdateHandler = { [weak self, weak listener] state in
+                guard let self, let listener, listener === self.listener else { return }
+                switch state {
+                case .ready:
+                    if !answered { call.resolve(address.map { ["address": $0] } ?? [:]) }
+                    answered = true
+                case .waiting, .failed:
+                    if !answered { call.reject(Self.noNetwork) }
+                    answered = true
+                default: break
+                }
+            }
+            listener.newConnectionHandler = { [weak self] incoming in
+                guard let self, self.connection == nil else { incoming.cancel(); return }
+                self.adopt(incoming)
+            }
+            self.listener = listener
+            listener.start(queue: .main)
+        }
+    }
+
+    @objc func browse(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.stopAll()
+            let browser = NWBrowser(for: .bonjour(type: Self.service, domain: nil), using: self.parameters())
+            browser.stateUpdateHandler = { [weak self, weak browser] state in
+                guard let self, let browser, browser === self.browser else { return }
+                switch state {
+                case .waiting, .failed: self.notifyListeners("closed", data: ["reason": Self.noNetwork])
+                default: break
+                }
+            }
+            browser.browseResultsChangedHandler = { [weak self, weak browser] results, _ in
+                guard let self, let browser, browser === self.browser else { return }
+                let names = results.compactMap { result -> String? in
+                    if case let .service(name, _, _, _) = result.endpoint { return name }
+                    return nil
+                }
+                self.notifyListeners("found", data: ["names": names.sorted()])
+            }
+            self.browser = browser
+            browser.start(queue: .main)
+            call.resolve()
+        }
+    }
+
+    @objc func connect(_ call: CAPPluginCall) {
+        guard let address = call.getString("address"), let ip = IPv4Address(address) else {
+            call.reject("Nieprawidłowy adres.")
+            return
+        }
+        DispatchQueue.main.async {
+            self.dropConnection()
+            self.adopt(NWConnection(host: .ipv4(ip), port: Self.port, using: self.parameters()))
+            call.resolve()
+        }
+    }
+
+    @objc func send(_ call: CAPPluginCall) {
+        guard let text = call.getString("text") else {
+            call.reject("Brak tekstu.")
+            return
+        }
+        DispatchQueue.main.async {
+            guard let connection = self.connection else {
+                call.reject("Brak połączenia.")
+                return
+            }
+            connection.send(content: Data((text + "\n").utf8), completion: .contentProcessed { _ in })
+            call.resolve()
+        }
+    }
+
+    @objc func close(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.stopAll()
+            call.resolve()
+        }
+    }
+
+    private func adopt(_ new: NWConnection) {
+        connection = new
+        buffer = Data()
+        new.stateUpdateHandler = { [weak self, weak new] state in
+            guard let self, let new, new === self.connection else { return }
+            switch state {
+            case .ready:
+                self.notifyListeners("open", data: [:])
+                self.receive(new)
+            // .waiting to np. odmowa połączenia: drugi telefon nie zaprasza.
+            case .waiting, .failed, .cancelled: self.lost(new)
+            default: break
+            }
+        }
+        new.start(queue: .main)
+    }
+
+    private func receive(_ from: NWConnection) {
+        from.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self, weak from] data, _, complete, error in
+            guard let self, let from, from === self.connection else { return }
+            if let data { self.buffer.append(data) }
+            while let end = self.buffer.firstIndex(of: 0x0A) {
+                let line = String(decoding: self.buffer[self.buffer.startIndex..<end], as: UTF8.self)
+                self.buffer = Data(self.buffer[self.buffer.index(after: end)...])
+                self.notifyListeners("text", data: ["text": line])
+            }
+            if complete || error != nil || self.buffer.count > Self.maxLine { self.lost(from) } else { self.receive(from) }
+        }
+    }
+
+    private func lost(_ which: NWConnection) {
+        guard which === connection else { return }
+        dropConnection()
+        notifyListeners("closed", data: [:])
+    }
+
+    private func dropConnection() {
+        let old = connection
+        connection = nil
+        old?.cancel()
+    }
+
+    private func stopAll() {
+        dropConnection()
+        let oldListener = listener, oldBrowser = browser
+        listener = nil
+        browser = nil
+        oldListener?.cancel()
+        oldBrowser?.cancel()
+    }
+
+    /// Adres w Wi‑Fi (en0) albo we własnym hotspocie (bridge).
+    private static func address() -> String? {
+        var first: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&first) == 0 else { return nil }
+        defer { freeifaddrs(first) }
+        var found: [String: String] = [:]
+        for item in sequence(first: first, next: { $0?.pointee.ifa_next }) {
+            guard let item, let addr = item.pointee.ifa_addr, addr.pointee.sa_family == UInt8(AF_INET) else { continue }
+            var text = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+            guard getnameinfo(addr, socklen_t(addr.pointee.sa_len), &text, socklen_t(text.count), nil, 0, NI_NUMERICHOST) == 0 else { continue }
+            found[String(cString: item.pointee.ifa_name)] = String(cString: text)
+        }
+        return found["en0"] ?? found.first { $0.key.hasPrefix("bridge") }?.value ?? found.first { $0.key.hasPrefix("en") }?.value
     }
 }

@@ -65,5 +65,8 @@ export const theme = {
     text: '#E6EFEC', muted: '#6F7F7A', skin: '#D9A77F', cloth: '#2F6F6A', trousers: '#33414F', whiteKey: '#E3E8E5', blackKey: '#14191A',
   },
 
+  /** Tabulatura gitary i języczki kalimby we wspólnym graniu. */
+  lanes: { guitarBeats: 6, line: '#4A5552', guide: '#141716', label: '#04211E' },
+
   sheet: { background: '#F7F6F2', done: '#16A34A', cursor: '#2BB5AD' },
 };

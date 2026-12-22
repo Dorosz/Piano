@@ -48,7 +48,7 @@ p { margin: 0; }
 .status.ok { color: var(--accent); }
 .hint { color: #f0a5a5; font-size: 13px; min-height: 18px; }
 .hint:empty { display: none; }
-.mini-keys { width: 100%; height: 46px; display: block; }
+.mini-keys { width: 100%; height: 38px; display: block; }
 
 .debug {
   position: fixed;
@@ -229,3 +229,25 @@ button.quiet:not([aria-pressed='true']) { color: var(--muted); background: none;
 .learn button { padding-inline: 4px; font-size: 14px; white-space: nowrap; }
 .picks { flex-wrap: wrap; }
 .picks button { min-width: 34px; }
+
+.waiting { flex: 1; justify-content: center; gap: 14px; }
+.waiting .muted { max-width: 62ch; }
+.row.between { justify-content: space-between; align-items: center; }
+.screen input { font: inherit; color: var(--text); background: #121716; border: 1px solid var(--line); border-radius: 9px; padding: 7px 12px; width: 170px; -webkit-user-select: text; user-select: text; }
+.duet-members { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.member { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.member.ready { border-color: #34d07f; }
+.member .good { color: #34d07f; }
+.member button, .duet-options button { padding-inline: 4px; font-size: 14px; white-space: nowrap; }
+.duet-options { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 4px; }
+.duet-ready { flex-wrap: nowrap; margin-top: auto; }
+.duet-status { position: absolute; top: calc(8px + env(safe-area-inset-top)); left: calc(14px + env(safe-area-inset-left)); display: flex; gap: 12px; align-items: baseline; pointer-events: none; text-shadow: 0 0 6px #000, 0 0 2px #000; }
+.duet-status b { font-size: 18px; }
+.duet-status.me b { color: #68c9c2; }
+.duet-status.partner b { color: #f2b84b; }
+.duet-status span { color: var(--muted); font-size: 13px; }
+.countdown { font-size: 110px; line-height: 1; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
+.screen > .player { z-index: 4; }
+.panel > .row.end { flex-wrap: nowrap; gap: 6px; }
+.panel > .row.end button { padding-inline: 9px; white-space: nowrap; }
+.panel > .row.end .primary { flex: 1; min-width: 84px; max-width: 160px; }

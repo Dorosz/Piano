@@ -2,7 +2,7 @@ name: Android
 on:
   workflow_dispatch:
   pull_request:
-    paths: &paths ['src/**', 'tests/**', 'public/**', 'android/**', 'package*.json', 'index.html', '*.config.ts', '.github/workflows/android.yml']
+    paths: &paths ['src/**', 'tests/**', 'public/**', 'android/**', 'package*.json', 'index.html', '*.config.ts', '.github/scripts/**', '.github/workflows/android.yml']
   push:
     branches: [main]
     paths: *paths

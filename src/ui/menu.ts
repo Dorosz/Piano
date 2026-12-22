@@ -1,7 +1,7 @@
 import type { Profiles, Settings } from '../settings';
 import { button, el } from './dom';
 
-export type Tile = 'cards' | 'warmup' | 'tuner' | 'mic' | 'songs';
+export type Tile = 'cards' | 'warmup' | 'tuner' | 'mic' | 'songs' | 'duet';
 
 export interface MenuActions {
   profileChanged(): Promise<void>;
@@ -120,6 +120,7 @@ function micMenu(profiles: Profiles, actions: MenuActions): HTMLElement {
     tile('songs', 'Melodie', 'Znane melodie, dźwięk po dźwięku, z cyframi.'),
     tile('tuner', 'Nastrój', 'Stroik na 17 języczków, od C do E.'),
   ];
+  tiles.push(tile('duet', 'Wspólne granie', 'Dwa telefony, dwa instrumenty, jeden utwór.'));
   return el('div', 'menu', el('div', 'menu-grid', menuHeader(profiles, actions), el('div', 'tiles', ...tiles),
     el('p', 'muted wide', `${guitar ? 'Lekcje i utwory na gitarę powstaną po teście mikrofonu. ' : ''}Dźwięk jest analizowany w telefonie: niczego nie nagrywamy ani nie wysyłamy.`),
     message));
@@ -162,11 +163,11 @@ function pianoMenu(profiles: Profiles, actions: MenuActions, piano: HTMLElement)
 
   const right = el('div', 'panel', piano,
     el('div', 'segmented learn', button('Poznaj pianino', () => run(() => actions.openTile('cards'))), button('Rozgrzewka', () => run(() => actions.openTile('warmup'))), recordings),
-    el('div', 'field', el('h2', '', 'Dodatki'), el('div', 'segmented',
+    el('div', 'segmented',
       toggle('Litery przy nutach', () => settings.noteNames, set('noteNames')),
-      toggle('Punkty i serie', () => settings.game, set('game')))),
+      toggle('Punkty i serie', () => settings.game, set('game'))),
     message,
-    el('div', 'row end', debug, button('Graj', () => run(actions.start), 'primary')));
+    el('div', 'row end', debug, button('Wspólne granie', () => run(() => actions.openTile('duet'))), button('Graj', () => run(actions.start), 'primary')));
   return el('div', 'menu', el('div', 'menu-grid',
     menuHeader(profiles, actions), left, right));
 }
