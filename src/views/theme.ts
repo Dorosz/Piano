@@ -59,10 +59,10 @@ export const theme = {
     wrong: '#EF4444', wrongMs: 250,
   },
 
-  guitar: {
+  drawing: {
     wood: '#8A5A2B', woodEdge: '#4F3216', neck: '#2B1D14', hole: '#0B0D0C', nut: '#E9E2D0', fret: '#9AA3A0',
     string: '#C9CFCB', active: '#68C9C2', good: '#34D07F', warn: '#F2B84B', bad: '#EF4444',
-    text: '#E6EFEC', muted: '#6F7F7A', skin: '#D9A77F', cloth: '#2F6F6A', trousers: '#33414F',
+    text: '#E6EFEC', muted: '#6F7F7A', skin: '#D9A77F', cloth: '#2F6F6A', trousers: '#33414F', whiteKey: '#E3E8E5', blackKey: '#14191A',
   },
 
   sheet: { background: '#F7F6F2', done: '#16A34A', cursor: '#2BB5AD' },

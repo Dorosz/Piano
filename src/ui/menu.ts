@@ -12,6 +12,7 @@ export interface MenuActions {
   start(): Promise<void>;
   openGuitar(tile: GuitarTile): Promise<void>;
   openRecordings(): Promise<void>;
+  openPianoCards(): Promise<void>;
   instrumentChanged(): void;
   changed(): void;
 }
@@ -138,7 +139,7 @@ function pianoMenu(profiles: Profiles, actions: MenuActions, piano: HTMLElement)
   };
   refreshSong();
 
-  const songField = el('div', 'field', el('h2', '', 'Utwór'), el('div', 'segmented', sample, own, recordings), title);
+  const songField = el('div', 'field', el('h2', '', 'Utwór'), el('div', 'segmented', sample, own), title);
   const left = el('section', 'panel', songField,
     choice('Widok', [['falling', 'Spadające nuty'], ['sheet', 'Pięciolinia']], () => settings.view, set('view')),
     choice('Ręka', [['R', 'Prawa'], ['L', 'Lewa'], ['both', 'Obie']], () => settings.hand, set('hand')),
@@ -150,6 +151,7 @@ function pianoMenu(profiles: Profiles, actions: MenuActions, piano: HTMLElement)
   debug.setAttribute('aria-pressed', String(settings.debug));
 
   const right = el('div', 'panel', piano,
+    el('div', 'segmented', button('Poznaj pianino', () => run(actions.openPianoCards)), recordings),
     el('div', 'field', el('h2', '', 'Dodatki'), el('div', 'segmented',
       toggle('Litery przy nutach', () => settings.noteNames, set('noteNames')),
       toggle('Punkty i serie', () => settings.game, set('game')))),

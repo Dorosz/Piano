@@ -8,6 +8,7 @@ export type Instrument = 'piano' | 'guitar';
 export interface Settings {
   instrument: Instrument;
   /** Ukończone karty „Poznaj gitarę”. */
+  pianoCards?: number[];
   guitarCards?: number[];
   view: ViewKind;
   hand: HandChoice;

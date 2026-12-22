@@ -82,6 +82,7 @@ function showMenu(): void {
     start,
     openGuitar,
     openRecordings,
+    openPianoCards,
     instrumentChanged: () => { changed(); showMenu(); },
     changed,
   }, piano.root));
@@ -104,6 +105,15 @@ async function openGuitar(tile: GuitarTile): Promise<void> {
   const { settings } = profiles.active;
   screen = tile === 'tuner' ? openTuner(showMenu) : tile === 'mic' ? openMicTest(showMenu)
     : openCards(settings.guitarCards ?? [], (done) => { settings.guitarCards = done; changed(); }, showMenu);
+  app.replaceChildren(screen.root);
+}
+
+async function openPianoCards(): Promise<void> {
+  if (screen) return;
+  const { openPianoCards: open } = await import('./piano/cards');
+  if (screen) return;
+  const { settings } = profiles.active;
+  screen = open(settings.pianoCards ?? [], (done) => { settings.pianoCards = done; changed(); }, showMenu);
   app.replaceChildren(screen.root);
 }
 

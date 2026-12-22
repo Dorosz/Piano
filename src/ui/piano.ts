@@ -31,5 +31,5 @@ export function pianoPanel(midi: MidiInput, status: PianoStatus): { root: HTMLEl
     new Keyboard(ctx, 21, 108, w, 0, h)
       .draw({ lit: status.pressed, pressed: none, expected: none, wrong: new Map(), timeMs: 0 });
   };
-  return { root: el('section', 'panel', el('h2', '', 'Pianino'), text, buttons, message, canvas), refresh };
+  return { root: el('section', 'panel', el('h2', '', 'Pianino'), el('div', 'piano-status', text, buttons), message, canvas), refresh };
 }

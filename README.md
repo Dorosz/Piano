@@ -69,6 +69,16 @@ Na górze menu wybierz **Gitara**. Na razie są trzy części:
 
 Dźwięk jest analizowany w telefonie. Aplikacja go nie nagrywa i nie wysyła.
 
+## Poznaj pianino
+
+16 kart w menu pianina: budowa, białe i czarne klawisze, postawa, palce, nuty w obu kluczach, rytm, głośność, legato, staccato, gama, akordy i pedał. Po krótkim opisie od razu jest zadanie na klawiaturze, a aplikacja sprawdza je przez MIDI.
+
+## Punkty i powtarzanie
+
+- **Punkty i serie** (w menu, na początku wyłączone): im więcej klawiszy pod rząd bez pomyłki, tym więcej punktów i mocniejsze iskry. Pomyłka przerywa serię, ale nie zabiera punktów. Na końcu są gwiazdki i Twój rekord.
+- **Powtarzaj** (podczas gry): wybierz takty, a fragment będzie wracał, aż zagrasz go 3 razy pod rząd czysto.
+- **Poćwicz trudne miejsce** (po utworze): aplikacja sama wybiera takty, w których było najwięcej pomyłek.
+
 ## Moje nagrania
 
 W menu pianina wybierz **Moje nagrania → Nagraj** i graj, co chcesz. Aplikacja zapamiętuje przez MIDI każdy klawisz, jego siłę, długość i pedał. Nagranie rusza od pierwszego klawisza i zapisuje się samo, także gdy wyjdziesz z ekranu.
@@ -108,7 +118,21 @@ Aplikacja czyta MusicXML: `.musicxml`, `.xml` i `.mxl`. Najwygodniej przygotowa�
 - Na początek wybierz 8–16 taktów. Długi utwór podziel na kilka plików.
 - Powtórki są rozwijane, a przednutki pomijane.
 
-Gotowy plik wyślij na iPhone'a, np. przez iCloud Drive lub e-mail, i zapisz w aplikacji **Pliki**. W aplikacji wybierz **Wczytaj plik…**. Aplikacja zapamięta ostatni plik.
+### Wgraj plik na iPhone'a
+
+1. Wyślij plik na telefon, np. przez iCloud Drive albo e-mail, i zapisz go w aplikacji **Pliki**.
+2. W Doroszowych Melodiach wybierz **Pianino → Wczytaj plik…** i wskaż plik.
+
+### Wgraj plik na Androida
+
+1. Przenieś plik na telefon jednym z tych sposobów:
+   - **Kabel USB:** podłącz telefon do komputera, na telefonie w powiadomieniu o USB wybierz **Przesyłanie plików**, a w Eksploratorze Windows skopiuj plik do folderu **Download** (Pobrane).
+   - **Dysk Google:** wrzuć plik na [drive.google.com](https://drive.google.com). Nie musisz go potem pobierać na telefon.
+   - **E-mail lub komunikator:** wyślij plik do siebie i na telefonie wybierz **Pobierz**.
+2. W Doroszowych Melodiach wybierz **Pianino → Wczytaj plik…**. Otworzy się systemowe okno wyboru.
+3. Wskaż plik. Jeśli go nie widać, otwórz menu **☰** i wybierz **Pobrane** albo **Dysk**.
+
+Na obu telefonach aplikacja zapamięta ostatni plik. Każda osoba ma własny.
 
 Do tego publicznego repozytorium nie dodawaj utworów chronionych prawem autorskim.
 
@@ -121,7 +145,7 @@ Do tego publicznego repozytorium nie dodawaj utworów chronionych prawem autorsk
 3. Wpisz fragment (np. od 0:45 do 1:15) i wybierz poziom: łatwy, średni albo pełny.
 4. Porównaj **Posłuchaj nut** z **Posłuchaj nagrania**. Zbędną nutę usuniesz kliknięciem.
 5. Jeśli takty zaczynają się w złym miejscu, otwórz **Rytm się nie zgadza?**.
-6. **Zapisz plik do ćwiczeń**, przenieś go na iPhone'a i wybierz **Wczytaj plik…**.
+6. **Zapisz plik do ćwiczeń**, wgraj go na telefon tak jak wyżej i wybierz **Wczytaj plik…**.
 
 Wynik to przybliżenie. Śpiew, perkusja i inne instrumenty bardzo go psują. Dokładniejsze poprawki zrobisz w MuseScore.
 
@@ -137,6 +161,8 @@ Kod jest w `konwerter/` (`npm ci`, `npm run dev`, `npm test`, `npm run build`). 
 - [ ] „Test MIDI” gra akord C-dur, także w słuchawkach wpiętych do pianina.
 - [ ] Ekran nie gaśnie podczas grania.
 - [ ] „Diagnostyka” pokazuje około 60 FPS przy spadających nutach.
+- [ ] „Poznaj pianino”: zadania „Cicho i głośno” oraz „Pedał” reagują na grę.
+- [ ] „Punkty i serie”: efekty są płynne (około 60 FPS).
 - [ ] „Moje nagrania”: pianino odtwarza nagranie z tą samą siłą i pedałem, a PDF da się wysłać.
 - [ ] Gitara: „Test mikrofonu” rozpoznaje co najmniej 28 z 30 dźwięków.
 - [ ] Gitara: stroik zgadza się z innym stroikiem lub pianinem.
