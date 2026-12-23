@@ -30,9 +30,11 @@ class Peer {
   }
 
   /** `keep`: komputer dalej jest widoczny dla innych (synchronizacja utworów). */
-  browse({ keep }) {
+  async browse({ keep }) {
     if (!keep) this.close();
     this.network().browse();
+    const own = await address();
+    return own ? { address: own } : {};
   }
 
   connect({ address: to }) {

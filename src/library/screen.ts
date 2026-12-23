@@ -1,4 +1,4 @@
-import { addressInput, networkHint, NO_ADDRESS } from '../duet/finder';
+import { addressInput, networkHint } from '../duet/finder';
 import { createLink, SHARE_MARK, type Link } from '../duet/link';
 import { button, el, errorText } from '../ui/dom';
 import { icon } from '../ui/icons';
@@ -214,7 +214,8 @@ export function openLibrary(o: LibraryOptions): Screen {
     link = connection;
     sync = current;
     connection.host(SHARE_MARK + o.name).then((a) => {
-      address.textContent = a ? `Telefony się nie widzą? Wpisz na drugim adres tego ${DEVICE}: ${a}` : NO_ADDRESS;
+      if (a) address.textContent = `Telefony się nie widzą? Wpisz na drugim adres tego ${DEVICE}: ${a}`;
+      if (connection.offline) hint.noWifi();
       return link === connection ? connection.browse(true) : undefined;
     }).catch(fail);
   }

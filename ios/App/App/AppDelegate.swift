@@ -417,7 +417,7 @@ public class PeerPlugin: CAPPlugin, CAPBridgedPlugin {
             }
             self.browser = browser
             browser.start(queue: .main)
-            call.resolve()
+            call.resolve(Self.address().map { ["address": $0] } ?? [:])
         }
     }
 
