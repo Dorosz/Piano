@@ -13,7 +13,7 @@ const expression = `(async () => {
     }
     throw new Error('nie ma przycisku ' + text + ': ' + document.body.innerText.slice(0, 300));
   };
-  if (![...document.querySelectorAll('button')].some((b) => b.textContent === 'Gitara')) {
+  if (![...document.querySelectorAll('button')].some((b) => b.querySelector('strong')?.textContent === 'Wspólne granie')) {
     if ([...document.querySelectorAll('button')].some((b) => b.textContent === 'Zakończ')) await tap('Zakończ');
     await tap('Menu');
   }
