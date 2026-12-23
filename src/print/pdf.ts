@@ -5,10 +5,10 @@ export const WIDTH = 1654;
 export const HEIGHT = 2339;
 
 const ZOOM = 1.5;
-/** Tyle punktów strony ma odstęp między liniami pięciolinii; w nim OSMD liczy wszystkie położenia. */
-export const UNIT = ZOOM * 10;
 
 export interface Extras {
+  /** Powiększenie. Odstęp między liniami pięciolinii to 10 razy tyle punktów; w nim OSMD liczy położenia. */
+  zoom?: number;
   /** Wolne miejsce pod tytułem na pierwszej stronie, w punktach. */
   head?: number;
   /** Zmiany przed narysowaniem nut. */
@@ -29,6 +29,7 @@ function blank(): CanvasRenderingContext2D {
 
 /** Nuty na kartkach A4. Rysuje je OSMD, a PDF zawiera obrazy stron, więc wygląda wszędzie tak samo. */
 export async function toPdf(xml: string, extras: Extras = {}): Promise<Uint8Array<ArrayBuffer>> {
+  const { zoom = ZOOM } = extras;
   const paper = document.createElement('div');
   paper.style.cssText = `position:fixed;top:0;left:-9999px;width:${WIDTH}px;background:#fff`;
   document.body.append(paper);
@@ -36,11 +37,11 @@ export async function toPdf(xml: string, extras: Extras = {}): Promise<Uint8Arra
     backend: 'canvas', autoResize: false, pageFormat: 'A4_P', pageBackgroundColor: '#FFFFFF',
     drawTitle: true, drawComposer: !extras.draw, drawSubtitle: false, drawPartNames: false, drawPartAbbreviations: false,
   });
-  if (extras.head) osmd.EngravingRules.TitleBottomDistance += extras.head / UNIT;
+  if (extras.head) osmd.EngravingRules.TitleBottomDistance += extras.head / (zoom * 10);
   try {
     await osmd.load(xml);
     extras.prepare?.(osmd);
-    osmd.Zoom = ZOOM;
+    osmd.Zoom = zoom;
     osmd.render();
     const pages = [...paper.querySelectorAll('canvas')].map((canvas) => {
       const g = blank();

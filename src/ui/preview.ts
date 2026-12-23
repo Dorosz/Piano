@@ -108,14 +108,18 @@ export function openPreview(source: Score, settings: Settings, actions: { start(
   }, 'primary with-icon');
   start.append(icon('play'), 'Graj');
   const message = el('p', 'hint');
-  const print = button('Drukuj', () => {
+  const makePdf = (letters: boolean): void => {
     print.disabled = true;
     message.textContent = 'Przygotowuję kartki…';
     void (async () => {
       const { NAMES, songPdf } = await import('../print/song');
-      await shareFile(`${source.title} – ${NAMES[instrument]}`, 'pdf', 'application/pdf', await songPdf(source, instrument));
+      const name = `${source.title} – ${NAMES[instrument]}${letters ? ', z literami' : ''}`;
+      await shareFile(name, 'pdf', 'application/pdf', await songPdf(source, instrument, letters));
       message.textContent = '';
     })().catch((e: unknown) => { console.error(e); message.textContent = errorText(e); }).finally(() => { print.disabled = false; });
+  };
+  const print = button('Drukuj', () => {
+    message.replaceChildren(el('div', 'row', button('Zwykłe nuty', () => makePdf(false)), button('Z literami, dla dzieci', () => makePdf(true))));
   });
   show(tabs[0][0]);
   return {
