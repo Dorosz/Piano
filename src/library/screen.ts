@@ -19,19 +19,20 @@ export interface LibraryOptions {
   favorite(id: string, on: boolean): void;
   /** Wybiera utwór i wraca na start. Bez `id` wybiera przykładowy. */
   choose(id?: string): Promise<void>;
-  /** @returns tytuł dodanego utworu; undefined, gdy nic nie wybrano */
-  addFile(): Promise<string | undefined>;
+  /** @returns co dodano i dział z paczki; undefined, gdy nic nie wybrano */
+  addFile(): Promise<{ text: string; group?: string } | undefined>;
   /** Sprawdza i zapisuje utwór z innego telefonu. */
-  save(title: string, xml: string, from: string): Promise<unknown>;
+  save(title: string, xml: string, from: string, group?: string): Promise<unknown>;
   exit(): void;
 }
 
-interface Row { id?: string; title: string; about: string; group: Filter; song?: SongInfo; words?: boolean; chords?: boolean }
-type Filter = 'all' | 'favorites' | 'mine' | CatalogEntry['category'];
+interface Row { id?: string; title: string; about: string; group: string; song?: SongInfo; words?: boolean; chords?: boolean }
 /** Przykładowy utwór też może być ulubiony, choć nie ma numeru. */
 const SAMPLE = 'sample';
+const PACK = 'pack:';
 // Lista wraca tam, gdzie ktoś ją zostawił.
-let filter: Filter = 'all', search = '';
+/** 'all', 'favorites', 'mine', dział wbudowanych pieśni albo `PACK` z nazwą działu z paczki. */
+let filter = 'all', search = '';
 
 /** Lista utworów na telefonie oraz przekazywanie ich między telefonami. */
 export function openLibrary(o: LibraryOptions): Screen {
@@ -101,27 +102,37 @@ export function openLibrary(o: LibraryOptions): Screen {
     const date = (s: SongInfo): string => new Date(s.added).toLocaleDateString('pl-PL', { day: 'numeric', month: 'long' });
     const rows = (): Row[] => [
       { title: 'Oda do radości', about: 'Przykładowy utwór', group: 'all' },
-      ...library.list.map((s): Row => ({ id: s.id, title: s.title, song: s, group: 'mine', words: s.words, chords: s.chords, about: s.from ? `Od: ${s.from}, ${date(s)}` : `${s.recorded ? 'Z nagrania' : 'Dodano'}, ${date(s)}` })),
+      ...library.list.map((s): Row => ({ id: s.id, title: s.title, song: s, group: s.group ? PACK + s.group : 'mine', words: s.words, chords: s.chords, about: s.from ? `Od: ${s.from}, ${date(s)}` : `${s.recorded ? 'Z nagrania' : 'Dodano'}, ${date(s)}` })),
       ...(ready ?? []).map((s): Row => ({ id: s.id, title: s.title, group: s.category, words: s.words, chords: s.chords, about: [CATEGORIES[s.category], s.origin].filter(Boolean).join(' · ') })),
     ];
     const songs = el('div', 'songs'), chips = el('div', 'picks-row');
     const show = (): void => {
       const wanted = plain(search.trim()), stars = o.favorites();
       const found = rows().filter((r) => plain(r.title).includes(wanted)
-        && (filter === 'all' || (filter === 'favorites' ? stars.includes(r.id ?? SAMPLE) : r.group === filter)));
+        && (filter === 'all' || (filter === 'favorites' ? stars.includes(r.id ?? SAMPLE) : filter === 'mine' ? !!r.song : r.group === filter)));
       songs.replaceChildren(...found.map(row));
       if (!ready) songs.append(el('p', 'muted', 'Wczytuję pieśni…'));
       else if (!found.length) {
         songs.append(el('p', 'muted', wanted ? 'Nie ma takiego tytułu.' : filter === 'favorites' ? 'Dotknij gwiazdki przy utworze, a znajdziesz go tutaj.'
           : 'Dodaj plik z nutami albo dotknij „Synchronizuj” na tym telefonie i na tym, który ma już utwory. Zostaną tu na stałe, dla wszystkich osób na tym telefonie.'));
       }
+      if (filter.startsWith(PACK) && !wanted) songs.append(el('div', 'row', button('Usuń cały dział', () => run(async () => {
+        const group = filter.slice(PACK.length), ids = library.list.filter((s) => s.group === group).map((s) => s.id);
+        if (!confirm(`Usunąć dział „${group}” z tego telefonu? Utworów: ${ids.length}.`)) return;
+        await library.remove(...ids);
+        ids.forEach((id) => o.favorite(id, false));
+        list();
+      }), 'quiet')));
       chips.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(filters[i][0] === filter)));
     };
-    const filters: [Filter, string][] = [['all', 'Wszystkie'], ['favorites', 'Ulubione'], ['mine', 'Moje'], ...Object.entries(CATEGORIES) as [CatalogEntry['category'], string][]];
+    const groups = [...new Set(library.list.flatMap((s) => s.group ?? []))].sort((a, b) => a.localeCompare(b, 'pl'));
+    if (filter.startsWith(PACK) && !groups.includes(filter.slice(PACK.length))) filter = 'mine';
+    const filters: [string, string][] = [['all', 'Wszystkie'], ['favorites', 'Ulubione'], ['mine', 'Moje'],
+      ...groups.map((g): [string, string] => [PACK + g, g]), ...Object.entries(CATEGORIES)];
     chips.append(...filters.map(([key, label]) => button(label, () => { filter = key; show(); songs.scrollTop = 0; })));
     const add = button('Dodaj plik', () => run(async () => {
-      const title = await o.addFile();
-      if (title) { filter = 'mine'; search = ''; list(`Dodano: ${title}.`, true); }
+      const added = await o.addFile();
+      if (added) { filter = added.group ? PACK + added.group : 'mine'; search = ''; list(added.text, true); }
     }), 'primary');
     body.replaceChildren(el('div', 'row library-bar', searchField((text) => { search = text; show(); }, search), add, button('Synchronizuj', synchronize),
       el('p', 'muted legend', badge('words', ''), 'słowa ', badge('chords', ''), 'akordy')), chips, message, songs);

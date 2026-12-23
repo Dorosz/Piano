@@ -14,15 +14,7 @@ const DEFAULT_BPM = 80;
 
 /** Czyta .musicxml, .xml i .mxl. Rzuca Error z komunikatem dla użytkownika. */
 export function loadScore(data: Uint8Array | string, fileName = 'Utwór'): Score {
-  const xml = typeof data === 'string' ? data : toXml(data);
-  const doc = new DOMParser().parseFromString(xml, 'application/xml');
-  if (doc.querySelector('parsererror')) throw new Error('Plik jest uszkodzony albo nie jest plikiem MusicXML.');
-  const root = doc.documentElement;
-  if (root.nodeName === 'score-timewise') {
-    throw new Error('Ten rodzaj MusicXML (timewise) nie jest obsługiwany. Wyeksportuj plik ponownie z MuseScore.');
-  }
-  if (root.nodeName !== 'score-partwise') throw new Error('To nie jest plik MusicXML z nutami.');
-
+  const { xml, root, title } = readXml(data, fileName);
   const reader = new MusicSheetReader();
   let sheet: MusicSheet | undefined;
   try {
@@ -37,10 +29,23 @@ export function loadScore(data: Uint8Array | string, fileName = 'Utwór'): Score
 
   const { notes, measureBeats, order } = readNotes(sheet, transpositions(root));
   if (!notes.length) throw new Error('W tym pliku nie ma żadnych nut do zagrania.');
+  return { title, bpm: readBpm(root), notes, measureBeats, xml, ...readText(root, order, measureBeats) };
+}
+
+/** Sprawdza, czy to MusicXML, i podaje tytuł, bez czytania nut. */
+export function readXml(data: Uint8Array | string, fileName: string): { xml: string; root: Element; title: string } {
+  const xml = typeof data === 'string' ? data : toXml(data);
+  const doc = new DOMParser().parseFromString(xml, 'application/xml');
+  if (doc.querySelector('parsererror')) throw new Error('Plik jest uszkodzony albo nie jest plikiem MusicXML.');
+  const root = doc.documentElement;
+  if (root.nodeName === 'score-timewise') {
+    throw new Error('Ten rodzaj MusicXML (timewise) nie jest obsługiwany. Wyeksportuj plik ponownie z MuseScore.');
+  }
+  if (root.nodeName !== 'score-partwise') throw new Error('To nie jest plik MusicXML z nutami.');
   const title = root.querySelector('work > work-title')?.textContent?.trim()
     || root.querySelector('movement-title')?.textContent?.trim()
     || fileName.replace(/\.(musicxml|xml|mxl)$/i, '');
-  return { title, bpm: readBpm(root), notes, measureBeats, xml, ...readText(root, order, measureBeats) };
+  return { xml, root, title };
 }
 
 /** Która ręka gra daną pięciolinię; undefined, gdy to nie jest partia pianina (np. głos wokalny). */

@@ -12,6 +12,8 @@ export interface SongInfo {
   removed?: boolean;
   /** Zrobiony z nagrania: nowsza wersja zastępuje starszą. */
   recorded?: boolean;
+  /** Dział z paczki, czyli nazwa folderu. */
+  group?: string;
   /** Czy plik ma słowa i akordy; brak, gdy jeszcze nie sprawdzono. */
   words?: boolean;
   chords?: boolean;
@@ -55,7 +57,7 @@ export class Library {
   get known(): string[] { return this.songs.map((s) => s.id); }
 
   /** @returns wpis na liście; `isNew`, gdy tego pliku jeszcze nie było */
-  async add(title: string, xml: string, more: Pick<SongInfo, 'from' | 'recorded' | 'shared'> = {}): Promise<{ song: SongInfo; isNew: boolean }> {
+  async add(title: string, xml: string, more: Pick<SongInfo, 'from' | 'recorded' | 'shared' | 'group'> = {}): Promise<{ song: SongInfo; isNew: boolean }> {
     const id = songId(xml), old = this.find(id);
     if (old) return { song: old, isNew: false };
     const song: SongInfo = { id, title: title.trim().slice(0, 120) || 'Utwór', added: Date.now(), ...describe(xml), ...more };
@@ -70,16 +72,36 @@ export class Library {
     return { song, isNew: true };
   }
 
+  /**
+   * Dodaje całą paczkę jednym zapisem. Ten sam tytuł w tym samym dziale to nowsza wersja utworu i zastępuje starszą.
+   * @returns ile utworów jest nowych
+   */
+  async addPack(pack: { title: string; xml: string; group?: string }[]): Promise<number> {
+    const fresh = new Map(pack.map((p): [string, { song: SongInfo; xml: string }] => {
+      const id = songId(p.xml);
+      return [id, { xml: p.xml, song: { id, title: p.title.trim().slice(0, 120) || 'Utwór', added: Date.now(), shared: true, ...describe(p.xml), ...(p.group ? { group: p.group } : {}) } }];
+    }).filter(([id]) => !this.find(id)));
+    const key = (s: SongInfo): string => `${s.group}/${s.title}`;
+    const titles = new Set([...fresh.values()].filter((f) => f.song.group).map((f) => key(f.song)));
+    const outdated = new Set(this.songs.filter((s) => s.group && !s.removed && titles.has(key(s))).map((s) => s.id));
+    await this.write((songs, files) => {
+      for (const id of outdated) { songs.delete(id); files.delete(id); }
+      for (const [id, { song, xml }] of fresh) { songs.put(song); files.put(xml, id); }
+    });
+    this.songs = [...this.songs.filter((s) => !fresh.has(s.id) && !outdated.has(s.id)), ...[...fresh.values()].map((f) => f.song)];
+    return fresh.size;
+  }
+
   async xml(id: string): Promise<string> {
     const xml: unknown = await done(this.ready().transaction('files').objectStore('files').get(id));
     if (typeof xml !== 'string') throw new Error('Nie ma już tego utworu na telefonie.');
     return xml;
   }
 
-  async remove(id: string): Promise<void> {
-    const gone: SongInfo = { id, title: '', added: 0, removed: true };
-    await this.write((songs, files) => { songs.put(gone); files.delete(id); });
-    this.songs = [...this.songs.filter((s) => s.id !== id), gone];
+  async remove(...ids: string[]): Promise<void> {
+    const gone = ids.map((id): SongInfo => ({ id, title: '', added: 0, removed: true }));
+    await this.write((songs, files) => { for (const g of gone) { songs.put(g); files.delete(g.id); } });
+    this.songs = [...this.songs.filter((s) => !ids.includes(s.id)), ...gone];
   }
 
   /** Utwory dodane przed tą funkcją nie mają zapisanego, co jest w środku. */

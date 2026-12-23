@@ -3,7 +3,9 @@ import { checkTask, findTask, openDeck, type Card, type CardContext, type Task }
 import { el } from '../ui/dom';
 import { handDrawing } from '../ui/drawing';
 import type { Screen } from '../ui/screen';
-import { keysDrawing, pedalDrawing, pianoDrawing, postureDrawing, staffDrawing, valuesDrawing, wholeKeyboard, type Part } from './drawings';
+import {
+  barsDrawing, dotDrawing, keysDrawing, pedalDrawing, pianoDrawing, postureDrawing, restsDrawing, staffDrawing, valuesDrawing, wholeKeyboard, type Part, type Rest,
+} from './drawings';
 
 const FINGERS = ['1', '2', '3', '4', '5'];
 const now = (): number => performance.now();
@@ -78,15 +80,15 @@ const LEFT_FIVE = [48, 50, 52, 53, 55];
 const SCALE = [60, 62, 64, 65, 67, 69, 71, 72];
 const SCALE_FINGERS = [1, 2, 3, 1, 2, 3, 4, 5];
 const BLACK: [number, string][] = [[1, 'Cis'], [3, 'Dis'], [6, 'Fis'], [8, 'Gis'], [10, 'Ais']];
-const CHORDS: [string, number[]][] = [['C-dur', [60, 64, 67]], ['F-dur', [60, 65, 69]], ['G-dur', [59, 62, 67]], ['a-moll', [57, 60, 64]]];
+type Chord = [string, number[]];
+const CHORDS: Chord[] = [['C-dur', [60, 64, 67]], ['F-dur', [60, 65, 69]], ['G-dur', [59, 62, 67]], ['a-moll', [57, 60, 64]]];
 
 const mark = (midis: number[], done: number, labels?: (string | number)[]) => midis.map((midi, i) => ({
   midi, label: String(labels?.[i] ?? midiName(midi)), color: i < done ? 'good' as const : 'active' as const,
 })).filter((_, i) => i <= done);
 
 /** Przytrzymaj klawisz przez podaną liczbę uderzeń (jedno na sekundę). */
-const hold: Card['task'] = (ctx) => {
-  const want: [string, number, number][] = [['ćwierćnuta', 1, 2], ['półnuta', 2, 1], ['cała nuta', 4, 0]];
+const hold = (want: [string, number, number][], draw: (active: number) => Element): Card['task'] => (ctx) => {
   const b = board(ctx, want.map(([name, beats]) => `${name}: ${beats}`));
   let at = 0, key = -1, from = 0;
   const ask = (prefix = ''): void => {
@@ -96,7 +98,7 @@ const hold: Card['task'] = (ctx) => {
   const timer = setInterval(() => {
     if (key >= 0 && at < want.length) b.say(`${Math.floor((now() - from) / 1000) + 1}…`);
   }, 100);
-  b.draw(valuesDrawing(want[0][2]));
+  b.draw(draw(want[0][2]));
   ask();
   return {
     ...b.lights,
@@ -110,7 +112,7 @@ const hold: Card['task'] = (ctx) => {
       if (beats > wanted + 0.8) { ask('Za długo. '); return; }
       b.hit(at++);
       if (at >= want.length) { clearInterval(timer); b.end(); return; }
-      b.draw(valuesDrawing(want[at][2]));
+      b.draw(draw(want[at][2]));
       ask();
     },
     releaseAll() { key = -1; },
@@ -189,27 +191,27 @@ function touch(kind: 'legato' | 'staccato'): Card['task'] {
 }
 
 /** Akordy: wszystkie trzy klawisze naraz. */
-const chords: Card['task'] = (ctx) => {
-  const b = board(ctx, CHORDS.map((c) => c[0]));
+const chords = (list: Chord[]): Card['task'] => (ctx) => {
+  const b = board(ctx, list.map((c) => c[0]));
   const down = new Set<number>();
   let at = 0;
   const show = (): void => {
-    b.draw(keysDrawing(55, 72, CHORDS[at][1].map((midi) => ({ midi, label: midiName(midi) }))));
-    b.say(`${CHORDS[at][0]}: naciśnij razem ${CHORDS[at][1].map(midiName).join(', ')}.`);
+    b.draw(keysDrawing(55, 72, list[at][1].map((midi) => ({ midi, label: midiName(midi) }))));
+    b.say(`${list[at][0]}: naciśnij razem ${list[at][1].map(midiName).join(', ')}.`);
   };
   show();
   return {
     noteOn(midi, velocity) {
       b.lights.noteOn(midi, velocity);
       down.add(midi);
-      if (at >= CHORDS.length) return;
+      if (at >= list.length) return;
       // Akord wolno zagrać w dowolnym miejscu klawiatury.
-      const want = new Set(CHORDS[at][1].map((m) => m % 12)), have = new Set([...down].map((m) => m % 12));
+      const want = new Set(list[at][1].map((m) => m % 12)), have = new Set([...down].map((m) => m % 12));
       const extra = [...have].find((m) => !want.has(m));
       if (extra !== undefined) { b.say(`${midiName(extra)} tu nie pasuje.`, true); return; }
       if (have.size < want.size) return;
       b.hit(at++);
-      if (at < CHORDS.length) show();
+      if (at < list.length) show();
       else b.end();
     },
     noteOff(midi) { b.lights.noteOff(midi); down.delete(midi); },
@@ -241,6 +243,47 @@ const pedal: Card['task'] = (ctx) => {
     },
   };
 };
+
+/** Równe odstępy: najpierw dwa dźwięki na uderzenie, potem trzy. */
+const even: Card['task'] = (ctx) => {
+  const rounds: [string, string, string[]][] = [
+    ['ósemki', 'Mów „ra-zem ra-zem” i na każdą sylabę zagraj ten sam klawisz.', ['ra', 'zem', 'ra', 'zem']],
+    ['triola', 'Mów „ma-li-na ma-li-na”: trzy równe dźwięki na jedno uderzenie.', ['ma', 'li', 'na', 'ma', 'li', 'na']],
+  ];
+  const b = board(ctx, rounds.map((r) => r[0]));
+  const said = el('p', 'chip');
+  ctx.box.append(said);
+  let at = 0, times: number[] = [];
+  const ask = (prefix = ''): void => { times = []; said.textContent = rounds[at][2].join(' '); b.say(prefix + rounds[at][1], !!prefix); };
+  ask();
+  return {
+    ...b.lights,
+    noteOn(midi, velocity) {
+      b.lights.noteOn(midi, velocity);
+      if (at >= rounds.length) return;
+      const syllables = rounds[at][2], time = now();
+      // Po długiej ciszy zaczynamy od nowa.
+      if (times.length && time - times[times.length - 1] > 1500) times = [];
+      times.push(time);
+      said.textContent = syllables.map((s, i) => i < times.length ? s.toUpperCase() : s).join(' ');
+      if (times.length < syllables.length) return;
+      const gaps = times.slice(1).map((t, i) => t - times[i]), mean = gaps.reduce((s, g) => s + g, 0) / gaps.length;
+      if (gaps.some((g) => Math.abs(g - mean) > mean * 0.35)) { ask('Odstępy nie były równe. '); return; }
+      b.hit(at++);
+      if (at < rounds.length) ask();
+      else { said.textContent = ''; b.end(); }
+    },
+  };
+};
+
+const SIGNS = [66, 73, 70, 75];
+const SIGN_STEPS: [string, string][] = [['Fis', 'Krzyżyk przy F: zagraj czarny klawisz na prawo od F.'], ['Cis', 'Krzyżyk przy C: czarny na prawo od wysokiego C.'],
+  ['B', 'Bemol przy H: czarny klawisz na lewo od H.'], ['Es', 'Bemol przy E: czarny na lewo od wysokiego E.']];
+const BUILD: [number, string][] = [[62, 'Akord D-dur zaczyna się od D.'], [66, 'Policz od D cztery klawisze w górę, czarne też: Fis.'], [69, 'Teraz jeszcze trzy: A. To jest D-dur.'],
+  [64, 'Akord e-moll zaczyna się od E.'], [67, 'W moll jest odwrotnie, najpierw trzy klawisze: G.'], [71, 'A potem cztery: H. To jest e-moll.']];
+const SEVENTHS: Chord[] = [['G7', [55, 59, 62, 65]], ['C-dur', [60, 64, 67]], ['D7', [62, 66, 69, 72]], ['G-dur', [59, 62, 67]]];
+/** „Wlazł kotek na płotek i mruga”; niskie dźwięki gra lewa ręka. */
+const KITTEN = [48, 67, 64, 64, 55, 65, 62, 62, 48, 60, 64, 67];
 
 const CARDS: Card[] = [
   {
@@ -307,7 +350,7 @@ const CARDS: Card[] = [
   {
     title: 'Jak długo trwa nuta',
     text: 'Kształt nuty mówi, ile uderzeń ją trzymać. Tu jedno uderzenie to jedna sekunda.',
-    draw: () => valuesDrawing(2), task: hold,
+    draw: () => valuesDrawing(2), task: hold([['ćwierćnuta', 1, 2], ['półnuta', 2, 1], ['cała nuta', 4, 0]], valuesDrawing),
     extra: 'Dwie ósemki mieszczą się w jednym uderzeniu. Pauza znaczy: tyle samo czasu ciszy.',
   },
   {
@@ -337,7 +380,7 @@ const CARDS: Card[] = [
   {
     title: 'Akordy',
     text: 'Trzy dźwięki naraz. Te cztery akordy wystarczą do setek piosenek. Dur brzmi pogodnie, moll smutniej.',
-    draw: () => keysDrawing(55, 72, CHORDS[0][1].map((midi) => ({ midi, label: midiName(midi) }))), task: chords,
+    draw: () => keysDrawing(55, 72, CHORDS[0][1].map((midi) => ({ midi, label: midiName(midi) }))), task: chords(CHORDS),
     extra: 'W śpiewnikach duża litera to dur (C), a mała albo „m” to moll (a, Am).',
   },
   {
@@ -351,6 +394,74 @@ const CARDS: Card[] = [
     draw: () => handDrawing(true, FINGERS),
     task: checkTask(['Najpierw każda ręka osobno', 'Wolno, bez pomyłek', 'Trudne miejsce w kółko, a nie cały utwór', 'Na koniec coś dla przyjemności']),
     extra: 'W utworze dotknij „Powtarzaj”, wybierz dwa takty i zagraj je trzy razy czysto.',
+  },
+  // Nowe karty zawsze na końcu: osoby mają zapisane numery ukończonych.
+  {
+    title: 'Pauzy',
+    text: 'Cisza też jest muzyką i też się ją liczy. Każda nuta ma swoją pauzę, która trwa tyle samo uderzeń. W czasie pauzy podnieś rękę.',
+    draw: () => restsDrawing(true),
+    task: findTask<Rest>({
+      names: { cała: 'pauza całonutowa: 4 uderzenia', pół: 'pauza półnutowa: 2 uderzenia', ćwierć: 'pauza ćwierćnutowa: 1 uderzenie', ósma: 'pauza ósemkowa: pół uderzenia' },
+      ask: ['ćwierć', 'pół', 'ósma', 'cała'], done: 'Świetnie, znasz pauzy!', draw: (onPick) => restsDrawing(false, onPick),
+    }),
+    extra: 'Całonutowa wisi pod linią, a półnutowa leży na linii.',
+  },
+  {
+    title: 'Takt i metrum',
+    text: 'Pionowe kreski dzielą nuty na takty. Górna cyfra na początku mówi, ile uderzeń ma takt. Pierwsze uderzenie jest zawsze trochę mocniejsze.',
+    draw: () => barsDrawing(-1),
+    task: steps([0, 1, 2, 3, 4, 5].map((i) => ({ ...play(i % 3 ? 64 : 60), label: String(i % 3 + 1), ask: i % 3 ? `${i % 3 + 1}: zagraj E lekko.` : 'RAZ: zagraj C mocniej.' })), barsDrawing),
+    extra: 'Na 3/4 tańczy się walca, na 2/4 krakowiaka, a 4/4 ma większość piosenek.',
+  },
+  {
+    title: 'Kropka i łuk',
+    text: 'Kropka za nutą wydłuża ją o połowę. Łuk między dwiema nutami tej samej wysokości łączy je w jeden długi dźwięk.',
+    draw: () => dotDrawing(-1), task: hold([['półnuta z kropką', 3, 0], ['nuty złączone łukiem', 3, 1]], dotDrawing),
+    extra: 'Drugiej nuty pod łukiem już się nie uderza. Łuk nad różnymi nutami to legato.',
+  },
+  {
+    title: 'Krzyżyk i bemol w nutach',
+    text: 'Znak stoi przed nutą. Krzyżyk ♯ każe zagrać najbliższy klawisz wyżej, bemol ♭ najbliższy niżej. Znak działa do końca taktu.',
+    draw: () => staffDrawing('treble', SIGNS, -1),
+    task: steps(SIGNS.map((m, i) => ({ label: SIGN_STEPS[i][0], ask: SIGN_STEPS[i][1], check: exactly(m) })), (done) => staffDrawing('treble', SIGNS, done)),
+    extra: 'Znaki zaraz za kluczem działają w całym utworze. Kasownik ♮ wyłącza krzyżyk albo bemol.',
+  },
+  {
+    title: 'Półton i cały ton',
+    text: 'Półton to najbliższy sąsiedni klawisz, czarny albo biały. Cały ton to dwa półtony. Między E i F oraz H i C nie ma czarnego, więc to półtony.',
+    draw: () => keysDrawing(60, 72, [{ midi: 64, label: 'E' }, { midi: 65, label: 'F' }]),
+    task: steps([play(60), { ...play(61), ask: 'Zagraj dźwięk o półton wyżej niż C.' }, play(62), { ...play(64), ask: 'Zagraj dźwięk o cały ton wyżej niż D.' }, { ...play(65), ask: 'A teraz półton wyżej niż E.' }],
+      (done) => keysDrawing(60, 72, mark([60, 61, 62, 64, 65], done).slice(0, done))),
+    extra: 'Każda gama durowa ma ten sam wzór: cały, cały, pół, cały, cały, cały, pół.',
+  },
+  {
+    title: 'Jak zbudować akord',
+    text: 'Nie trzeba pamiętać wszystkich akordów, wystarczy policzyć klawisze. Dur: cztery w górę, potem trzy. Moll: trzy, potem cztery.',
+    draw: () => keysDrawing(60, 72, [62, 66, 69].map((midi) => ({ midi, label: midiName(midi) }))),
+    task: steps(BUILD.map(([m, ask]) => ({ ...play(m), ask })), (done) => {
+      const from = done < 3 ? 0 : 3, part = BUILD.slice(from, from + 3).map((x) => x[0]);
+      return keysDrawing(60, 72, mark(part, done - from));
+    }),
+    extra: 'Działa od każdego klawisza, także od czarnego.',
+  },
+  {
+    title: 'Akordy z siódemką',
+    text: 'Do akordu dokładasz czwarty dźwięk, trzy klawisze wyżej. Brzmi niespokojnie i prosi o ciąg dalszy: po G7 zwykle przychodzi C.',
+    draw: () => keysDrawing(55, 72, SEVENTHS[0][1].map((midi) => ({ midi, label: midiName(midi) }))), task: chords(SEVENTHS),
+    extra: 'Małe dłonie mogą pominąć drugi dźwięk od góry.',
+  },
+  {
+    title: 'Melodia z akordami',
+    text: 'W wielu śpiewnikach są tylko nuty melodii i litery akordów nad nimi. Prawa ręka gra melodię, a lewa dźwięk z litery, nisko, gdy litera się zmienia.',
+    draw: () => keysDrawing(48, 67, [{ midi: 48, label: 'C' }, { midi: 67, label: 'G' }]),
+    task: steps(KITTEN.map((m) => ({ ...play(m), ask: m < 60 ? `Lewa ręka: niskie ${midiName(m)}.` : `Prawa ręka: ${midiName(m)}.` })), (done) => keysDrawing(48, 67, done < KITTEN.length ? [{ midi: KITTEN[done], label: midiName(KITTEN[done]) }] : [])),
+    extra: 'To „Wlazł kotek na płotek”. Gdy pójdzie łatwo, graj lewą ręką cały akord.',
+  },
+  {
+    title: 'Równy rytm i triola',
+    text: 'Jedno uderzenie można podzielić na dwie ósemki albo na trzy równe dźwięki. Trzy to triola, w nutach ma nad sobą cyfrę 3.',
+    draw: () => valuesDrawing(3), task: even,
+    extra: 'Słowa pomagają bardziej niż liczenie: „ra-zem” na dwa, „ma-li-na” na trzy.',
   },
 ];
 

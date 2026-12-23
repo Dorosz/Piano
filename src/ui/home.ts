@@ -38,7 +38,7 @@ function content(instrument: Instrument, s: Settings): TileInfo[] {
   if (instrument === 'flute') {
     return [learn('Poznaj flet', s.fluteCards, 12), ['practice', 'warmup', 'Ćwiczenia', 'Rozgrzewka, memory, melodie'], ['tuner', 'tuner', 'Nastrój', 'Czy flet brzmi równo'], DUET];
   }
-  return [learn('Poznaj pianino', s.pianoCards, 16), ['practice', 'warmup', 'Ćwiczenia', 'Rozgrzewka i dźwiękowe memory'], ['recordings', 'recordings', 'Moje nagrania', 'Nagraj i zamień na nuty'], DUET];
+  return [learn('Poznaj pianino', s.pianoCards, 25), ['practice', 'warmup', 'Ćwiczenia', 'Rozgrzewka i dźwiękowe memory'], ['recordings', 'recordings', 'Moje nagrania', 'Nagraj i zamień na nuty'], DUET];
 }
 
 /** Jednym zdaniem, jak zagramy utwór. */
