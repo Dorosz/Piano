@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { PitchListener, WINDOW, type Pluck } from '../src/mic/PitchListener';
 import { centsFrom, matchNote, midiToFreq } from '../src/mic/pitch';
 import { kalimbaTone, pluckedString, fluteTone } from '../src/mic/synth';
+import { Boost } from '../src/mic/boost';
 import { TineListener } from '../src/kalimba/TineListener';
 import { SCALE } from '../src/kalimba/tines';
 
@@ -161,5 +162,43 @@ describe('flet', () => {
   test('cisza i szum to nie dźwięk', () => {
     expect(hear([], 3)).toEqual([]);
     expect(hear([], 3, { noise: 0.05 })).toEqual([]);
+  });
+});
+
+describe('cichy mikrofon', () => {
+  /** Ten sam szum i ta sama gitara, tylko ciszej, tak jak podaje je telefon ze słabym mikrofonem. */
+  const hear = (midi: number, volume: number): { heard: number; plucks: Pluck[] } => {
+    const string = pluckedString(midiToFreq(midi), RATE, 2), all = new Float32Array(RATE * 3);
+    for (let i = 0; i < all.length; i++) all[i] = (Math.random() - 0.5) * 0.0004;
+    string.forEach((v, i) => { all[RATE + i] += v * volume; });
+    const boost = new Boost(), listener = new PitchListener(RATE), boosted = new Float32Array(all.length), plucks: Pluck[] = [];
+    let heard = 0;
+    for (let end = 1440; end <= all.length; end += 1440) {
+      const gain = boost.process(all.subarray(Math.max(0, end - 2048), end));
+      for (let i = end; i < Math.min(all.length, end + 1440); i++) boosted[i] = all[i] * gain;
+      if (end < WINDOW) continue;
+      const { reading, pluck } = listener.process(boosted.subarray(end - WINDOW, end), (end / RATE) * 1000);
+      if (reading.freq && matchNote(reading.freq, midi) === 'hit') heard++;
+      if (pluck) plucks.push(pluck);
+    }
+    return { heard: heard * 0.03, plucks };
+  };
+
+  test('stroik słyszy wszystkie struny i nie myli szumu z graniem', () => {
+    for (const midi of [40, 45, 50, 55, 59, 64]) {
+      const { heard, plucks } = hear(midi, 0.0125);
+      expect(heard, `struna ${midi}`).toBeGreaterThan(0.6);
+      expect(plucks.map((p) => matchNote(p.freq, midi)), `struna ${midi}`).toEqual(['hit']);
+      expect(hear(midi, 0)).toEqual({ heard: 0, plucks: [] });
+    }
+  });
+
+  test('głośnego mikrofonu nie wzmacnia, a same zera zgłasza jako brak dźwięku', () => {
+    const loud = new Boost(), dead = new Boost();
+    for (let i = 0; i < 20; i++) {
+      expect(loud.process(new Float32Array(2048).map(() => (Math.random() - 0.5) * 0.01))).toBe(1);
+      dead.process(new Float32Array(2048));
+    }
+    expect([loud.heard, dead.heard]).toEqual([true, false]);
   });
 });

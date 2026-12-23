@@ -7,7 +7,7 @@ if [ "${GITHUB_EVENT_NAME:-}" = workflow_dispatch ]; then
   wynik=tak
 else
   zmiany=$(git diff --name-only HEAD^1 HEAD)
-  if grep -E '^(src/(duet|library|practice|score|songs|midi|mic)/|src/emulator/(emulator|touch)\.ts|src/(files|desktop)\.ts|ios/|android/|package|capacitor\.config|\.github/scripts/(wspolne-granie|bez-wifi))' <<< "$zmiany"; then wynik=tak; fi
+  if grep -E '^(src/(duet|library|practice|score|songs|midi|mic)/|src/emulator/(emulator|touch)\.ts|src/(files|desktop)\.ts|ios/|android/|package|capacitor\.config|\.github/scripts/(wspolne-granie|bez-wifi|mikrofon))' <<< "$zmiany"; then wynik=tak; fi
 fi
 echo "Test wspólnego grania: $wynik"
 echo "mechanika=$wynik" >> "${GITHUB_OUTPUT:-/dev/null}"
