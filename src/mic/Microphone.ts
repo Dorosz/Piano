@@ -1,5 +1,6 @@
 import { emulator, setAudioSession } from '../emulator/emulator';
 import { PitchListener, WINDOW, type Pluck, type Reading } from './PitchListener';
+import { desktop } from '../desktop';
 
 export interface MicEvents {
   onReading?(reading: Reading, now: number): void;
@@ -121,7 +122,8 @@ export class Microphone {
       const name = e instanceof Error ? e.name : '';
       console.error('PianoTrainer: mikrofon błąd', name);
       this.events.onState(
-        name === 'NotAllowedError' ? 'Aplikacja nie ma zgody na mikrofon. Włącz ją w ustawieniach telefonu, w uprawnieniach tej aplikacji.'
+        name === 'NotAllowedError' ? desktop ? 'Windows blokuje mikrofon. Otwórz Ustawienia, Prywatność i zabezpieczenia, Mikrofon i zezwól aplikacjom klasycznym.'
+          : 'Aplikacja nie ma zgody na mikrofon. Włącz ją w ustawieniach telefonu, w uprawnieniach tej aplikacji.'
           : name === 'NotFoundError' ? 'Nie znajduję mikrofonu.'
             : 'Nie udało się włączyć mikrofonu. Zamknij inne aplikacje, które go używają, i spróbuj ponownie.');
     }

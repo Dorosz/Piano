@@ -1,0 +1,33 @@
+{
+  "name": "doroszowe-melodie",
+  "productName": "Doroszowe Melodie",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Doroszowe Melodie na Windows",
+  "author": "Dorosz",
+  "license": "MIT",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "pl.dorosz.pianotrainer",
+    "files": ["*.cjs", "prompt.html", { "from": "../dist", "to": "app" }],
+    "directories": { "output": "gotowe" },
+    "electronLanguages": ["pl", "en-US"],
+    "win": { "icon": "../ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png" },
+    "nsis": {
+      "artifactName": "DoroszoweMelodie-Setup.${ext}",
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "shortcutName": "Doroszowe Melodie",
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

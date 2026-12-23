@@ -15,6 +15,7 @@ import { arrange, PART_NAMES, partsFor } from './parts';
 import { MAX_MEMBERS, Room, type Change } from './room';
 import { DUET_SONGS, fromScore } from './songs';
 import { LEAD_IN_BEATS, Together, type Progress } from './Together';
+import { DEVICE } from '../desktop';
 
 const INSTRUMENTS: [Instrument, string][] = [['piano', 'Pianino'], ['guitar', 'Gitara'], ['kalimba', 'Kalimba'], ['flute', 'Flet']];
 /** Co tyle zapraszający podaje swoją pozycję. */
@@ -89,7 +90,7 @@ export function openDuet(o: DuetOptions): Screen {
     hosting = true;
     const text = el('p', 'command', 'Czekam na pierwszą osobę…'), address = el('p', 'muted', 'Na pozostałych telefonach: Wspólne granie, Dołącz.');
     frame.body.replaceChildren(el('div', 'column center waiting', text, address, el('p', 'muted', NETWORK_HINT), button('Wróć', back)));
-    link.host(o.name).then((a) => { if (a) { myAddress = a; address.textContent = `Na pozostałych telefonach: Wspólne granie, Dołącz. Adres tego telefonu: ${a}`; } },
+    link.host(o.name).then((a) => { if (a) { myAddress = a; address.textContent = `Na pozostałych telefonach: Wspólne granie, Dołącz. Adres tego ${DEVICE}: ${a}`; } },
       (e: unknown) => fail(e));
   }
 
@@ -219,7 +220,7 @@ export function openDuet(o: DuetOptions): Screen {
     ready.disabled = !playable || alone;
     const waitingFor = setup.members.filter((m) => !m.ready).map((m) => m.name).join(', ');
     const moreText = hosting && setup.members.length < MAX_MEMBERS ? ` Może jeszcze ktoś dołączyć${myAddress ? `: ${myAddress}` : ''}.` : '';
-    const problem = micProblem || notice || (mine.instrument === 'piano' && !hasPiano() ? 'Ten telefon nie widzi pianina. Podłącz je w menu albo włącz „Instrument na ekranie”.' : '');
+    const problem = micProblem || notice || (mine.instrument === 'piano' && !hasPiano() ? 'Nie widzę pianina. Podłącz je w menu albo włącz „Instrument na ekranie”.' : '');
     frame.body.replaceChildren(picks, members,
       el('div', 'duet-options', choices('Sposób', [['wait', 'Czekamy na siebie'], ['flow', 'Równe tempo']], setup.mode, (mode) => change({ mode })),
         choices('Tempo', [[50, '50%'], [75, '75%'], [100, '100%']], setup.tempo, (tempo) => change({ tempo }))),

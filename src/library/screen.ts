@@ -7,6 +7,7 @@ import { plain, searchField } from '../songs/picker';
 import type { Screen } from '../ui/screen';
 import type { Library, SongInfo } from './library';
 import { Sync } from './share';
+import { DEVICE } from '../desktop';
 
 export interface LibraryOptions {
   library: Library;
@@ -87,7 +88,7 @@ export function openLibrary(o: LibraryOptions): Screen {
           await library.setShared(song, !song.shared);
           shared.setAttribute('aria-pressed', String(!!song.shared));
         })), remove = button('Usuń', () => run(async () => {
-          if (!confirm(`Usunąć utwór „${title}” z tego telefonu?`)) return;
+          if (!confirm(`Usunąć utwór „${title}” z tego ${DEVICE}?`)) return;
           await library.remove(song.id);
           o.favorite(song.id, false);
           list();
@@ -118,7 +119,7 @@ export function openLibrary(o: LibraryOptions): Screen {
       }
       if (filter.startsWith(PACK) && !wanted) songs.append(el('div', 'row', button('Usuń cały dział', () => run(async () => {
         const group = filter.slice(PACK.length), ids = library.list.filter((s) => s.group === group).map((s) => s.id);
-        if (!confirm(`Usunąć dział „${group}” z tego telefonu? Utworów: ${ids.length}.`)) return;
+        if (!confirm(`Usunąć dział „${group}” z tego ${DEVICE}? Utworów: ${ids.length}.`)) return;
         await library.remove(...ids);
         ids.forEach((id) => o.favorite(id, false));
         list();
@@ -210,7 +211,7 @@ export function openLibrary(o: LibraryOptions): Screen {
     link = connection;
     sync = current;
     connection.host(SHARE_MARK + o.name).then((a) => {
-      if (a) address.textContent = `Telefony się nie widzą? Wpisz na drugim adres tego telefonu: ${a}`;
+      if (a) address.textContent = `Telefony się nie widzą? Wpisz na drugim adres tego ${DEVICE}: ${a}`;
       return link === connection ? connection.browse(true) : undefined;
     }).catch(fail);
   }

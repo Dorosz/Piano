@@ -1,0 +1,69 @@
+name: Windows
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: &paths ['windows/**', 'src/**', 'public/**', 'package*.json', 'index.html', '*.config.ts', '.github/scripts/**', '.github/workflows/windows.yml']
+  push:
+    branches: [main]
+    paths: *paths
+permissions:
+  contents: read
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 2 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run build
+      - run: npm ci
+        working-directory: windows
+      - run: npm run build
+        working-directory: windows
+      - uses: actions/upload-artifact@v7
+        with: { name: DoroszoweMelodie-Windows, path: windows/gotowe/DoroszoweMelodie-Setup.exe }
+
+      # Dalej: instalacja i start na prawdziwym Windows. Nie zastępuje testu z pianinem. Instalator jest już wtedy gotowy do pobrania.
+      - name: Instalacja i start
+        run: |
+          set -x
+          ./windows/gotowe/DoroszoweMelodie-Setup.exe //S
+          # Program znajdujemy tak jak użytkownik: przez skrót na pulpicie.
+          cel='$d=[Environment]::GetFolderPath("Desktop"); (New-Object -ComObject WScript.Shell).CreateShortcut("$d\Doroszowe Melodie.lnk").TargetPath'
+          for i in $(seq 60); do exe="$(powershell -Command "$cel" | tr -d '\r')"; [ -n "$exe" ] && [ -f "$exe" ] && break; sleep 1; done
+          exe="$(cygpath "$exe")"
+          sleep 5
+          # To samo co „Zezwalaj na dostęp” w okienku zapory.
+          MSYS_NO_PATHCONV=1 netsh advfirewall firewall add rule name=melodie dir=in action=allow program="$(cygpath -w "$exe")" enable=yes
+          "$exe" --remote-debugging-port=9222 > app.log 2>&1 &
+          for i in $(seq 60); do curl -s http://127.0.0.1:9222/json | grep -q 'melodie://' && break; sleep 1; done
+          curl -s http://127.0.0.1:9222/json
+          node .github/scripts/okno.mjs
+      - id: zmiany
+        run: |
+          bash .github/scripts/mechanika.sh
+          if git diff --name-only HEAD^1 HEAD | grep -E '^(windows/|\.github/workflows/windows)'; then echo mechanika=tak >> "$GITHUB_OUTPUT"; fi
+      - name: Połączenie z telefonami
+        if: steps.zmiany.outputs.mechanika == 'tak'
+        run: |
+          pip install -q zeroconf
+          node .github/scripts/wspolne-granie.mjs android & duet=$!
+          sleep 8
+          python .github/scripts/widac.py 60
+          wait $duet
+      - if: always()
+        run: |
+          cat app.log || true
+          powershell -Command "Add-Type -AssemblyName System.Windows.Forms,System.Drawing; \$b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; \$i=New-Object System.Drawing.Bitmap \$b.Width,\$b.Height; [System.Drawing.Graphics]::FromImage(\$i).CopyFromScreen(0,0,0,0,\$i.Size); \$i.Save('ekran.png')" || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: okno-windows, path: "ekran.png\nstart.png\napp.log", if-no-files-found: ignore }

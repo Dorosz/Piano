@@ -5,6 +5,7 @@ import { hearChords } from './chordAudio';
 import { accompany, chordName, parseSong, type Naming, type Song, type Style } from './chords';
 import { guitarDiagram, guitarShape } from '../../src/guitar/shapes';
 import { pianoDiagram } from './diagrams';
+import { captureButton } from './capture';
 import { saveFile, dropFiles } from './file';
 import { decode, playTones, stop } from './sound';
 import { listen, toNotes, type Activity } from './transcribe';
@@ -16,10 +17,12 @@ i mruga, i mruga`;
 
 const HTML = `
   <label class="drop small" id="chordDrop">
-    <input id="chordFile" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" />
+    <input id="chordFile" type="file" accept="audio/*,video/mp4,video/webm,.mp3,.wav,.m4a,.ogg,.flac,.mp4,.webm" />
     <strong>Rozpoznaj akordy z nagrania</strong>
-    <span>Wybierz albo upuść MP3, WAV, M4A, OGG lub FLAC. Możesz też wkleić gotowy tekst poniżej.</span>
+    <span>Wybierz albo upuść MP3, WAV, M4A, OGG, FLAC lub film MP4. Możesz też wkleić gotowy tekst poniżej.</span>
   </label>
+  <div class="row"><button id="chordCapture" type="button">● Nagraj dźwięk z karty przeglądarki</button>
+    <span class="hint">Gdy nagranie da się tylko odtworzyć na stronie. Nagrywaj tylko to, do czego masz prawo, i na własny użytek.</span></div>
   <p id="chordStatus" role="status"></p>
   <progress id="chordProgress" max="1" value="0" hidden></progress>
   <div class="fields" id="chordAudio" hidden>
@@ -154,7 +157,7 @@ export function chordsView(root: HTMLElement): { stop(): void } {
     $('chordDrop').classList.add('busy');
     try {
       say('Otwieram nagranie…');
-      const audio = await decode(file).catch(() => { throw new Error('Nie udało się otworzyć tego pliku. Wybierz nagranie MP3, WAV, M4A, OGG lub FLAC.'); });
+      const audio = await decode(file).catch(() => { throw new Error('Nie udało się otworzyć tego pliku. Wybierz nagranie MP3, WAV, M4A, OGG, FLAC albo film MP4.'); });
       const activity = await listen(audio.getChannelData(0), (part) => { progress.value = part; say(`Słucham akordów… ${Math.round(part * 100)}%`); });
       const heard = toNotes(activity, 0.5);
       if (heard.length < 4) throw new Error('Nie słyszę w tym nagraniu akordów. Spróbuj głośniejszego nagrania.');
@@ -221,6 +224,7 @@ export function chordsView(root: HTMLElement): { stop(): void } {
   $('chordForward').addEventListener('click', () => { barShift++; recognise(); });
   $('chordFile').addEventListener('change', () => { const f = $<HTMLInputElement>('chordFile').files?.[0]; if (f) void open(f); });
   dropFiles(root, $('chordDrop'), (f) => void open(f));
+  captureButton($<HTMLButtonElement>('chordCapture'), say, (f) => void open(f));
   update();
   return { stop: halt };
 }

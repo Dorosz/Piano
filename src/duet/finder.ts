@@ -1,6 +1,8 @@
 import { button, el } from '../ui/dom';
+import { desktop } from '../desktop';
 
-export const NETWORK_HINT = 'iPhone zapyta o dostęp do sieci lokalnej: zezwól. Zgodę można zmienić w Ustawieniach, Prywatność i ochrona, Sieć lokalna.';
+export const NETWORK_HINT = desktop ? 'Gdy Windows zapyta o zaporę, zaznacz sieci prywatne i kliknij „Zezwalaj na dostęp”. Bez tego telefony nie zobaczą komputera.'
+  : 'iPhone zapyta o dostęp do sieci lokalnej: zezwól. Zgodę można zmienić w Ustawieniach, Prywatność i ochrona, Sieć lokalna.';
 
 /** Pole na adres, gdy telefony same się nie widzą. */
 export function addressInput(connect: (address: string) => void, say: (text: string) => void): HTMLElement {

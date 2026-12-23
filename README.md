@@ -1,6 +1,21 @@
 # Doroszowe Melodie
 
-Darmowa aplikacja na iPhone'a i Androida do nauki gry na Rolandzie FP-30X, na gitarze klasycznej, kalimbie i szkolnym flecie. Pokazuje utwór jako spadające nuty albo pięciolinię i czeka, aż zagrasz właściwe klawisze. Klawisze czyta przez MIDI (USB lub Bluetooth), nigdy przez mikrofon. Dźwięk wydaje samo pianino. Mikrofonu używają tylko gitara, kalimba i flet. Bez instrumentu zagrasz na [narysowanym na ekranie](#instrument-na-ekranie). Na obu systemach działa ten sam kod, więc funkcje są takie same.
+Darmowa aplikacja na iPhone'a, Androida i laptop z Windows do nauki gry na Rolandzie FP-30X, na gitarze klasycznej, kalimbie i szkolnym flecie. Pokazuje utwór jako spadające nuty albo pięciolinię i czeka, aż zagrasz właściwe klawisze. Klawisze czyta przez MIDI (USB lub Bluetooth), nigdy przez mikrofon. Dźwięk wydaje samo pianino. Mikrofonu używają tylko gitara, kalimba i flet. Bez instrumentu zagrasz na [narysowanym na ekranie](#instrument-na-ekranie). Wszędzie działa ten sam kod, więc funkcje są takie same.
+
+## Instalacja na Windows
+
+Działa na 64-bitowym Windows 10 i 11. Nie wymaga praw administratora ani internetu podczas grania.
+
+1. Zaloguj się na GitHubie i otwórz [Actions → Windows](https://github.com/Dorosz/Piano/actions/workflows/windows.yml?query=branch%3Amain).
+2. Wejdź w najnowsze zielone uruchomienie, na dole pobierz **DoroszoweMelodie-Windows** i rozpakuj ZIP.
+3. Uruchom `DoroszoweMelodie-Setup.exe`. Aplikacja zainstaluje się sama, a na pulpicie pojawi się skrót.
+4. Gdy Windows pokaże „System Windows ochronił ten komputer”, kliknij **Więcej informacji → Uruchom mimo to**. Plik nie ma płatnego podpisu, więc uruchamiaj tylko pobrany stąd.
+
+**Pianino:** kabel USB-B z pianina do laptopa. Jeśli aplikacja go nie widzi, zainstaluj [sterownik Roland FP-30X](https://www.roland.com/global/support/by_product/fp-30x/updates_drivers/) i zamknij inne programy, które używają pianina. Przez Bluetooth: **Ustawienia → Połącz przez Bluetooth**. Nie paruj go w ustawieniach Windows i rozłącz je najpierw z telefonem.
+
+**Razem z telefonami:** przy pierwszym **Wspólnym graniu** lub **Synchronizuj** Windows zapyta o zaporę. Zaznacz sieci prywatne i wybierz **Zezwalaj na dostęp**. Przez **Synchronizuj** przeniesiesz też na laptop utwory z telefonu.
+
+F11 włącza pełny ekran. Nową wersję instaluj na starej, utwory i nagrania zostaną.
 
 ## Uruchomienie w Chrome na PC
 
@@ -247,6 +262,16 @@ Do tego publicznego repozytorium nie dodawaj utworów chronionych prawem autorsk
 5. Jeśli takty zaczynają się w złym miejscu, otwórz **Rytm się nie zgadza?**.
 6. **Zapisz plik do ćwiczeń**, wgraj go na telefon tak jak wyżej i wybierz **Utwory → Dodaj plik**.
 
+Masz film zamiast MP3? Program czyta też MP4. Swój film z YouTube pobierzesz w [YouTube Studio](https://studio.youtube.com): **Treści → ⋮ przy filmie → Pobierz**.
+
+Gdy nagranie da się tylko odtworzyć na stronie:
+
+1. Otwórz film w drugiej karcie Chrome lub Edge i ustaw go na początku.
+2. W narzędziu kliknij **Nagraj dźwięk z karty przeglądarki**, wybierz kartę z filmem i zostaw włączone udostępnianie dźwięku.
+3. Odtwórz film, a na końcu wróć do narzędzia i kliknij **Zakończ nagrywanie**.
+
+Nagrywaj tylko to, do czego masz prawo, i na własny użytek. Regulamin YouTube nie pozwala kopiować cudzych filmów bez zgody, więc przy lekcjach z kursu najlepiej poproś autora o pliki.
+
 Wynik to przybliżenie. Śpiew, perkusja i inne instrumenty bardzo go psują. Dokładniejsze poprawki zrobisz w MuseScore.
 
 ### Z pliku PDF na komputerze
@@ -263,7 +288,7 @@ Akordy z nagrania sprawdź ze słuchu: rozpoznawanie było sprawdzane głównie 
 
 Kod jest w `konwerter/` (`npm ci`, `npm run dev`, `npm test`). `npm run build` odświeża gotowy plik. Nuty rozpoznaje model [Basic Pitch](https://github.com/spotify/basic-pitch-ts) firmy Spotify (Apache-2.0).
 
-## Co sprawdzić na iPhonie i Androidzie
+## Co sprawdzić na iPhonie, Androidzie i Windows
 
 - [ ] Klawisze działają przez USB.
 - [ ] Klawisze działają przez Bluetooth.

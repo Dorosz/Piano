@@ -1,4 +1,5 @@
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
+import { desktop } from '../desktop';
 
 export interface LinkEvents {
   /** Telefony, które zapraszają. */
@@ -26,7 +27,7 @@ export interface Link {
   close(): void;
 }
 
-interface PeerPlugin {
+export interface PeerPlugin {
   host(o: { name: string }): Promise<{ address?: string }>;
   browse(o: { keep: boolean }): Promise<void>;
   connect(o: { address: string }): Promise<void>;
@@ -60,7 +61,7 @@ export function shortName(name: string): string {
 }
 
 class NativeLink implements Link {
-  private static readonly peer = registerPlugin<PeerPlugin>('Peer');
+  private static readonly peer = desktop?.peer ?? registerPlugin<PeerPlugin>('Peer');
   private handles: Promise<PluginListenerHandle>[];
 
   constructor(events: LinkEvents) {
@@ -127,4 +128,4 @@ class TabLink implements Link {
   private post(kind: string, body?: string, to?: string): void { if (!this.closed) this.channel.postMessage({ kind, body, to, from: this.address }); }
 }
 
-export const createLink = (events: LinkEvents): Link => Capacitor.isNativePlatform() ? new NativeLink(events) : new TabLink(events);
+export const createLink = (events: LinkEvents): Link => desktop || Capacitor.isNativePlatform() ? new NativeLink(events) : new TabLink(events);

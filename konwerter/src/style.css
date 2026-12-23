@@ -35,6 +35,7 @@ summary { cursor: pointer; width: max-content; }
 .tabs { display: flex; gap: 8px; margin-bottom: 18px; }
 .tabs button[aria-selected='true'] { background: #16413d; border-color: #4fd1c5; }
 .drop.small { padding: 14px; }
+.drop + .row { margin-top: 12px; }
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 14px; }
 .split label.wide { display: flex; flex-direction: column; gap: 4px; font-size: 14px; margin-bottom: 12px; }
 .split .fields { margin-top: 0; }
