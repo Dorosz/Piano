@@ -63,14 +63,30 @@ async function useSong(id: string): Promise<void> {
 const loadSong = async (id: string): Promise<Score> =>
   isBuiltIn(id) ? builtInSong(id) : parse(await library.xml(id), library.find(id)?.title ?? 'Utwór');
 
-/** Wybiera plik z telefonu i dodaje go do listy. */
-async function addFile(): Promise<Score | undefined> {
+/** Wybiera plik z telefonu i dodaje go do listy. Paczka .zip może mieć wiele utworów, wtedy nie ma `score`. */
+async function addFile(): Promise<{ score?: Score; text: string; group?: string } | undefined> {
   const { pickFile } = await import('./score/pickFile');
   const file = await pickFile();
   if (!file) return undefined;
+  const pack = (await import('./library/pack')).readPack(file.data);
+  if (pack) {
+    const count = await library.addPack(pack.songs);
+    return {
+      text: `${count ? `Dodano utwory z paczki: ${count}.` : 'Wszystkie utwory z tej paczki są już na liście.'}${pack.failed ? ` Nie udało się odczytać: ${pack.failed}.` : ''}`,
+      // Kilka działów naraz: pokazujemy wszystkie dodane utwory.
+      group: pack.songs.every((s) => s.group === pack.songs[0].group) ? pack.songs[0].group : undefined,
+    };
+  }
   const added = await parse(file.data, file.name);
   await library.add(added.title, added.xml, { shared: true });
-  return added;
+  return { score: added, text: `Dodano: ${added.title}.` };
+}
+
+/** We wspólnym graniu potrzebny jest jeden utwór. */
+async function pickSong(): Promise<Score | undefined> {
+  const added = await addFile();
+  if (added && !added.score) throw new Error(`${added.text} Wybierz teraz jeden z listy.`);
+  return added?.score;
 }
 
 async function restoreSong(): Promise<void> {
@@ -160,7 +176,7 @@ async function openSongs(): Promise<void> {
       settings.favorites = [...(settings.favorites ?? []).filter((f) => f !== id), ...(on ? [id] : [])];
       changed();
     },
-    addFile: async () => (await addFile())?.title,
+    addFile,
     save: keepSong,
     exit: showMenu,
   });
@@ -168,9 +184,9 @@ async function openSongs(): Promise<void> {
 }
 
 /** Utwór z innego telefonu: najpierw sprawdzamy, czy to na pewno nuty. */
-async function keepSong(title: string, xml: string, from: string): Promise<boolean> {
+async function keepSong(title: string, xml: string, from: string, group?: string): Promise<boolean> {
   await parse(xml, title);
-  return (await library.add(title, xml, { from, shared: true })).isNew;
+  return (await library.add(title, xml, { from, shared: true, ...(group ? { group } : {}) })).isNew;
 }
 
 async function openSongPreview(): Promise<void> {
@@ -216,7 +232,7 @@ async function loadTile(instrument: Instrument, tile: Exclude<Tile, 'recordings'
     const { openDuet } = await import('./duet/screen');
     return () => openDuet({
       name: profiles.active.name, instrument, hasPiano: () => status.names.length > 0, exit: showMenu,
-      pickSong: addFile, songs: () => library.list, builtIn: catalog, keep: keepSong,
+      pickSong, songs: () => library.list, builtIn: catalog, keep: keepSong,
       // Wbudowaną pieśń ma każdy telefon, więc nie wysyłamy jej pliku do zapisania.
       loadSong: async (id) => ({ ...await loadSong(id), ...(isBuiltIn(id) ? { xml: '' } : {}) }),
     });

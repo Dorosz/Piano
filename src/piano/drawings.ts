@@ -74,12 +74,13 @@ export function wholeKeyboard(target: number): SVGSVGElement {
 
 const STEPS = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];
 
-/** Pięciolinia z białymi klawiszami jako nutami. */
+/** Pięciolinia z nutami. Czarne klawisze mają przed nutą krzyżyk, a B, Es i As bemol. */
 export function staffDrawing(clef: 'treble' | 'bass', midis: number[], done: number, fingers?: number[]): SVGSVGElement {
   const top = 46;
   // Dolna linia: E4 w kluczu wiolinowym, G2 w basowym.
   const base = clef === 'treble' ? 30 : 18;
-  const y = (midi: number): number => top + 40 - (Math.floor(midi / 12 - 1) * 7 + STEPS[midi % 12] - base) * 5;
+  const flat = (midi: number): boolean => [3, 8, 10].includes(midi % 12);
+  const y = (midi: number): number => top + 40 - (Math.floor(midi / 12 - 1) * 7 + STEPS[(flat(midi) ? midi + 1 : midi) % 12] - base) * 5;
   const width = 76 + midis.length * 46;
   return svg(width, 140, clef === 'treble' ? 'Klucz wiolinowy' : 'Klucz basowy', `
     <rect width="${width}" height="140" rx="8" fill="${theme.sheet.background}"/>
@@ -90,9 +91,10 @@ export function staffDrawing(clef: 'treble' | 'bass', midis: number[], done: num
       const color = i < done ? theme.sheet.done : i === done ? theme.sheet.cursor : C.hole;
       const ledger = ny >= top + 50 ? `<line x1="${x - 13}" y1="${top + 50}" x2="${x + 13}" y2="${top + 50}" stroke="${C.muted}"/>`
         : ny <= top - 10 ? `<line x1="${x - 13}" y1="${top - 10}" x2="${x + 13}" y2="${top - 10}" stroke="${C.muted}"/>` : '';
-      return `${ledger}<ellipse cx="${x}" cy="${ny}" rx="6.8" ry="4.9" transform="rotate(-20 ${x} ${ny})" fill="${color}"/>
+      const sign = isBlack(midi) ? `<text x="${x - 17}" y="${ny + 6}" fill="${color}" font-size="19" font-weight="700" text-anchor="middle">${flat(midi) ? '♭' : '♯'}</text>` : '';
+      return `${ledger}${sign}<ellipse cx="${x}" cy="${ny}" rx="6.8" ry="4.9" transform="rotate(-20 ${x} ${ny})" fill="${color}"/>
         <line x1="${up ? x + 6.2 : x - 6.2}" y1="${ny + (up ? -2 : 2)}" x2="${up ? x + 6.2 : x - 6.2}" y2="${ny + (up ? -33 : 33)}" stroke="${color}" stroke-width="1.6"/>
-        <text x="${x}" y="132" fill="${color}" font-size="15" font-weight="700" text-anchor="middle">${fingers ? fingers[i] : midiName(midi)}</text>`;
+        <text x="${x}" y="132" fill="${color}" font-size="15" font-weight="700" text-anchor="middle">${fingers ? fingers[i] : { 3: 'Es', 8: 'As', 10: 'B' }[midi % 12] ?? midiName(midi)}</text>`;
     }).join('')}`);
 }
 
@@ -106,6 +108,56 @@ export function valuesDrawing(active: number): SVGSVGElement {
       ${shape.includes('>') ? `<path d="M${x + 12} 18 C${x + 14} 34 ${x + 32} 36 ${x + 25} 56" fill="none" stroke="${color}" stroke-width="4"/>` : ''}
       <text x="${x}" y="110" fill="${color}" font-size="16" font-weight="600" text-anchor="middle">${name}</text><text x="${x}" y="134" fill="${color}" font-size="17" font-weight="700" text-anchor="middle">${beats}</text>`;
   }).join('')}`);
+}
+
+export type Rest = 'cała' | 'pół' | 'ćwierć' | 'ósma';
+
+/** Cztery pauzy na pięciolinii. */
+export function restsDrawing(labels: boolean, onPick?: (rest: Rest) => void): SVGSVGElement {
+  const top = 40, ink = C.hole;
+  const signs: [Rest, string, string][] = [
+    ['cała', '4', `<rect x="-11" y="${top + 10}" width="22" height="6" fill="${ink}"/>`],
+    ['pół', '2', `<rect x="-11" y="${top + 14}" width="22" height="6" fill="${ink}"/>`],
+    ['ćwierć', '1', `<path d="M-4 ${top + 3} L5 ${top + 14} C-1 ${top + 19} 0 ${top + 22} 6 ${top + 28} C-3 ${top + 25} -6 ${top + 30} 0 ${top + 37}" fill="none" stroke="${ink}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`],
+    ['ósma', '½', `<circle cx="-5" cy="${top + 14}" r="4" fill="${ink}"/><path d="M-5 ${top + 17} Q2 ${top + 18} 7 ${top + 11} L0 ${top + 33}" fill="none" stroke="${ink}" stroke-width="2.6"/>`],
+  ];
+  const node = svg(440, 150, 'Pauzy', `<rect width="440" height="150" rx="8" fill="${theme.sheet.background}"/>
+    ${[0, 1, 2, 3, 4].map((i) => `<line x1="10" y1="${top + i * 10}" x2="430" y2="${top + i * 10}" stroke="${C.muted}"/>`).join('')}
+    ${signs.map(([rest, beats, shape], i) => `<g data-part="${rest}" transform="translate(${58 + i * 108} 0)"><rect x="-50" y="10" width="100" height="100" fill="transparent"/>${shape}</g>
+      ${labels ? `<text x="${58 + i * 108}" y="112" fill="${ink}" font-size="16" font-weight="600" text-anchor="middle">${rest}</text><text x="${58 + i * 108}" y="136" fill="${ink}" font-size="17" font-weight="700" text-anchor="middle">${beats}</text>` : ''}`).join('')}`);
+  if (onPick) {
+    node.addEventListener('click', (e) => {
+      const rest = (e.target as Element).closest('[data-part]')?.getAttribute('data-part');
+      if (rest) onPick(rest as Rest);
+    });
+  }
+  return node;
+}
+
+/** Dwa sposoby na trzy uderzenia: półnuta z kropką i dwie nuty złączone łukiem. */
+export function dotDrawing(active: number): SVGSVGElement {
+  const head = (x: number, hollow: boolean, color: string): string => `<ellipse cx="${x}" cy="76" rx="12" ry="8.5" transform="rotate(-18 ${x} 76)" fill="${hollow ? 'none' : color}" stroke="${color}" stroke-width="3.5"/>
+    <line x1="${x + 11.5}" y1="73" x2="${x + 11.5}" y2="22" stroke="${color}" stroke-width="3"/>`;
+  const color = (i: number): string => i === active ? theme.sheet.cursor : C.hole;
+  return svg(440, 150, 'Kropka i łuk', `<rect width="440" height="150" rx="8" fill="${theme.sheet.background}"/>
+    ${head(100, true, color(0))}<circle cx="124" cy="72" r="4" fill="${color(0)}"/>
+    <text x="104" y="126" fill="${color(0)}" font-size="17" font-weight="700" text-anchor="middle">2 + 1 = 3</text>
+    ${head(280, true, color(1))}${head(360, false, color(1))}<path d="M282 92 Q320 110 358 92" fill="none" stroke="${color(1)}" stroke-width="3"/>
+    <text x="322" y="126" fill="${color(1)}" font-size="17" font-weight="700" text-anchor="middle">2 + 1 = 3</text>`);
+}
+
+/** Dwa takty na trzy: w każdym trzy ćwierćnuty z numerem uderzenia. */
+export function barsDrawing(done: number): SVGSVGElement {
+  const top = 40, line = (x: number, wide = 1.5): string => `<line x1="${x}" y1="${top}" x2="${x}" y2="${top + 40}" stroke="${C.hole}" stroke-width="${wide}"/>`;
+  return svg(440, 150, 'Dwa takty w metrum trzy czwarte', `<rect width="440" height="150" rx="8" fill="${theme.sheet.background}"/>
+    ${[0, 1, 2, 3, 4].map((i) => `<line x1="10" y1="${top + i * 10}" x2="430" y2="${top + i * 10}" stroke="${C.muted}"/>`).join('')}
+    ${[19, 39].map((y) => `<text x="36" y="${top + y}" fill="${C.hole}" font-size="26" font-weight="800" text-anchor="middle">${y === 19 ? 3 : 4}</text>`).join('')}
+    ${[0, 1, 2, 3, 4, 5].map((i) => {
+      const x = 92 + i * 56 + (i > 2 ? 22 : 0), y = i % 3 ? top + 30 : top + 50, color = i < done ? theme.sheet.done : i === done ? theme.sheet.cursor : C.hole;
+      return `${i % 3 ? '' : `<line x1="${x - 13}" y1="${y}" x2="${x + 13}" y2="${y}" stroke="${C.muted}"/>`}<ellipse cx="${x}" cy="${y}" rx="6.8" ry="4.9" transform="rotate(-20 ${x} ${y})" fill="${color}"/>
+        <line x1="${x + 6.2}" y1="${y - 2}" x2="${x + 6.2}" y2="${y - 33}" stroke="${color}" stroke-width="1.6"/>
+        <text x="${x}" y="126" fill="${color}" font-size="${i % 3 ? 16 : 22}" font-weight="700" text-anchor="middle">${i % 3 + 1}</text>`;
+    }).join('')}${line(245)}${line(422)}${line(428, 4)}`);
 }
 
 /** Postawa przy pianinie, widok z boku. */

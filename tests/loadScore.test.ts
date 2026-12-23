@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { strToU8, zipSync } from 'fflate';
 import { expect, test } from 'vitest';
+import { readPack } from '../src/library/pack';
 import { buildSteps, loadScore } from '../src/score/loadScore';
 
 const oda = readFileSync('public/songs/oda-do-radosci.musicxml', 'utf8');
@@ -75,4 +76,17 @@ test('zły plik daje zrozumiały komunikat', () => {
   expect(() => loadScore('to nie jest xml')).toThrow('nie jest plikiem MusicXML');
   expect(() => loadScore('<html></html>')).toThrow('To nie jest plik MusicXML');
   expect(() => loadScore(strToU8('MThd....'))).toThrow('plik MIDI');
+});
+
+test('paczka .zip: utwory z folderów jako działy, bez śmieci i zepsutych plików', () => {
+  const text = strToU8(oda), container = strToU8('<container><rootfiles><rootfile full-path="oda.xml"/></rootfiles></container>');
+  const mxl = zipSync({ 'META-INF/container.xml': container, 'oda.xml': text });
+  const pack = readPack(zipSync({
+    'Kurs/Kolędy/oda.musicxml': text, 'solo.mxl': mxl, 'Kurs/zepsuty.xml': strToU8('to nie nuty'), 'czytaj.txt': strToU8('x'), '__MACOSX/Kurs/._oda.xml': text,
+  }))!;
+  expect(pack.failed).toBe(1);
+  expect(pack.songs.map((s) => s.group)).toEqual(['Kolędy', undefined]);
+  expect(pack.songs.every((s) => loadScore(s.xml).notes.length === loadScore(oda).notes.length)).toBe(true);
+  expect([readPack(mxl), readPack(text)]).toEqual([undefined, undefined]);
+  expect(() => readPack(zipSync({ 'a.txt': text }))).toThrow('nie ma nut');
 });

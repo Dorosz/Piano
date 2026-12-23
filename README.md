@@ -149,7 +149,7 @@ Autorzy i licencje dźwięków: [public/sounds/LICENCJE.txt](public/sounds/LICEN
 
 ## Poznaj pianino
 
-16 kart w menu pianina: budowa, białe i czarne klawisze, postawa, palce, nuty w obu kluczach, rytm, głośność, legato, staccato, gama, akordy i pedał. Po krótkim opisie od razu jest zadanie na klawiaturze, a aplikacja sprawdza je przez MIDI.
+25 kart w menu pianina: budowa, białe i czarne klawisze, postawa, palce, nuty w obu kluczach, rytm, głośność, legato, staccato, gama, akordy i pedał. Dalsze karty to pauzy, takt i metrum, kropka i łuk, krzyżyk i bemol, półton i cały ton, budowa akordów i septym, melodia z akordami oraz triola. Po krótkim opisie od razu jest zadanie na klawiaturze, a aplikacja sprawdza je przez MIDI.
 
 **Ćwiczenia → Rozgrzewka** to dziewięć krótkich ćwiczeń: pięć palców, obie ręce, gama i akordy. Aplikacja czeka na właściwe klawisze i mierzy czas.
 
@@ -198,6 +198,12 @@ Aplikacja czyta MusicXML: `.musicxml`, `.xml` i `.mxl`. Najwygodniej przygotowa�
 - Wpisz tempo na początku. Bez niego aplikacja przyjmie 80 uderzeń na minutę. Zmiany tempa w środku utworu są pomijane.
 - Na początek wybierz 8–16 taktów. Długi utwór podziel na kilka plików.
 - Powtórki są rozwijane, a przednutki pomijane.
+
+### Cała paczka utworów naraz
+
+**Dodaj plik** przyjmuje też paczkę `.zip` z wieloma plikami MusicXML. Foldery w paczce stają się działami na liście **Utwory**, np. „Kolędy” albo „Z lekcji”. Ponowne dodanie poprawionej paczki podmienia utwory o tym samym tytule w tym samym dziale. Cały dział usuniesz jednym przyciskiem.
+
+Nuty kupione lub z kursu trzymaj tylko u siebie: dodaj je do telefonu, ale nie do tego repozytorium.
 
 ### Wgraj plik na iPhone'a
 

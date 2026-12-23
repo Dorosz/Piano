@@ -7,14 +7,14 @@ const MAX_SIZE = 8_000_000;
 /** Tyle ciszy oznacza, że drugi telefon nie synchronizuje utworów. */
 const LOST_MS = 10_000;
 
-export interface Offer { id: string; title: string }
+export interface Offer { id: string; title: string; group?: string }
 type Message =
   /** Odbiorca: kim jest i co już ma. */
   | { t: 'want'; v: number; name: string; have: string[] }
   /** Zapisano (albo pominięto) utwór: można wysłać następny. */
   | { t: 'got'; id: string }
   | { t: 'list'; total: number }
-  | { t: 'song'; id: string; title: string; part: number; parts: number; text: string }
+  | { t: 'song'; id: string; title: string; group?: string; part: number; parts: number; text: string }
   | { t: 'end' }
   /** Doszły nowe utwory od innego telefonu: warto zapytać jeszcze raz. */
   | { t: 'more' }
@@ -74,7 +74,7 @@ export class Sender {
     }
     const parts = Math.max(1, Math.ceil(xml.length / CHUNK));
     for (let part = 0; part < parts && this.queues.has(peer); part++) {
-      this.post({ t: 'song', id: song.id, title: song.title, part, parts, text: xml.slice(part * CHUNK, (part + 1) * CHUNK) }, peer);
+      this.post({ t: 'song', id: song.id, title: song.title, group: song.group, part, parts, text: xml.slice(part * CHUNK, (part + 1) * CHUNK) }, peer);
     }
   }
   private post(m: Message, peer: number): void { this.send(JSON.stringify(m), peer); }
@@ -92,7 +92,7 @@ export class Receiver {
 
   constructor(name: string, have: string[], private readonly send: (text: string) => void,
     /** Zapisuje utwór. Rzuca błąd, gdy to nie są poprawne nuty. */
-    private readonly save: (title: string, xml: string) => Promise<unknown>,
+    private readonly save: (title: string, xml: string, group?: string) => Promise<unknown>,
     private readonly events: { onProgress(text: string): void; onDone(saved: string[], failed: number): void; onProblem(text: string): void }) {
     this.post({ t: 'want', v: VERSION, name, have });
     this.wait();
@@ -121,7 +121,7 @@ export class Receiver {
     clearTimeout(this.timer);
     try {
       if (songId(xml) !== m.id) throw new Error('Plik dotarł uszkodzony.');
-      await this.save(m.title, xml);
+      await this.save(m.title, xml, typeof m.group === 'string' ? m.group.slice(0, 40) : undefined);
       this.saved.push(m.title);
     } catch (e) {
       console.error(e);
@@ -158,7 +158,7 @@ export class Sync {
     offers(): Offer[];
     known(): string[];
     load(id: string): Promise<string>;
-    save(title: string, xml: string, from: string): Promise<unknown>;
+    save(title: string, xml: string, from: string, group?: string): Promise<unknown>;
     send(text: string, peer: number): void;
     onChange(): void;
     onProblem(text: string): void;
@@ -197,8 +197,8 @@ export class Sync {
   private ask(peer: number): void {
     const p = this.partners.get(peer)!, before = p.got;
     this.receivers.get(peer)?.close();
-    const receiver = new Receiver(this.o.name, this.o.known(), (text) => this.o.send(text, peer), async (title, xml) => {
-      await this.o.save(title, xml, p.name);
+    const receiver = new Receiver(this.o.name, this.o.known(), (text) => this.o.send(text, peer), async (title, xml, group) => {
+      await this.o.save(title, xml, p.name, group);
       p.got = [...before, ...receiver.saved, title];
     }, {
       onProgress: (text) => { p.progress = text; this.refresh(); },

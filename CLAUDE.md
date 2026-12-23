@@ -31,7 +31,7 @@ Nazwa widoczna dla użytkownika to „Doroszowe Melodie”. „PianoTrainer” z
 - Słowa, akordy i zwrotki z MusicXML czyta `src/score/text.ts`. `src/practice/fit.ts` dopasowuje utwór do instrumentu, a `src/mic/listen.ts` słucha go w odtwarzaczu i we wspólnym graniu.
 - Trudne takty liczy `src/practice/trouble.ts` (pamięć osoby w `settings.trouble`), dźwiękowe memory jest w `src/memory/`.
 - „Nuty z PDF” w konwerterze (`pdf.ts`, `readSheet.ts`) czytają tylko PDF-y z programu do nut, nie skany.
-- Lista utworów jest w `src/library/`: IndexedDB, wspólna dla osób na telefonie, a osoba pamięta tylko `songId`. Przekazywanie między telefonami (`share.ts`) używa tego samego `Link` co wspólne granie; oba telefony naraz są widoczne i szukają (`browse(keep)`), mają nazwę od `SHARE_MARK` i wymieniają utwory z `shared`. Własny utwór we wspólnym graniu niesie `xml` i zapisuje się u wszystkich.
+- Lista utworów jest w `src/library/`: IndexedDB, wspólna dla osób na telefonie, a osoba pamięta tylko `songId`. Przekazywanie między telefonami (`share.ts`) używa tego samego `Link` co wspólne granie; oba telefony naraz są widoczne i szukają (`browse(keep)`), mają nazwę od `SHARE_MARK` i wymieniają utwory z `shared`. Własny utwór we wspólnym graniu niesie `xml` i zapisuje się u wszystkich. Paczkę `.zip` czyta `pack.ts`: folder to dział (`group`), a ten sam tytuł w dziale podmienia starszą wersję. Nuty z kursów użytkownika są tylko w takich paczkach, nigdy w repo.
 - Test wspólnego grania (emulator, symulator, kilka kart) uruchamiaj tylko, gdy zmienia się mechanika, a nie sam wygląd. W CI decyduje o tym `.github/scripts/mechanika.sh`; gdy ważny plik zmieni miejsce, popraw tam listę.
 - Wygląd instrumentów: prosty (domyślny) albo realistyczny (`settings.realistic`). Realistyczny rysuje `src/views/real.ts` obrazkami z `public/real/` wyrenderowanymi w Blenderze; zmieniając rysowanie instrumentu, sprawdź oba.
 - Karty „Jak siedzieć” mają czarno-białe rysunki z `public/pictures/`. To decyzja użytkownika, nie zmieniaj ich stylu.
@@ -64,4 +64,5 @@ Nazwa widoczna dla użytkownika to „Doroszowe Melodie”. „PianoTrainer” z
 - [x] Działy „Dla dzieci” i „Patriotyczne” (sprawdzone w Chromium)
 - [x] Dział „Klasyka” (sprawdzony w Chromium)
 - [x] Nuty z PDF w konwerterze (sprawdzone w Chromium)
+- [x] Paczki utworów `.zip` z działami i 9 dalszych kart „Poznaj pianino” (sprawdzone w Chromium)
 - [x] Gitara G3–G5: lekcje z gwiazdkami, całe uderzenia akordów, nuty z tabulaturą (sprawdzone w Chromium i na sztucznych strunach; prawdziwa gitara czeka na użytkownika)

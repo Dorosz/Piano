@@ -53,6 +53,9 @@ export function openDeck(title: string, instrument: Instrument, cards: Card[], d
       b.setAttribute('aria-pressed', String(i === index));
       return b;
     }));
+    // Przy wielu kartach numery się przewijają.
+    const now = progress.children[index] as HTMLElement;
+    progress.scrollLeft = now.offsetLeft - progress.offsetLeft - (progress.clientWidth - now.offsetWidth) / 2;
   };
   const content = el('div', 'two');
   frame.body.append(content, el('div', 'row nav', back, progress, next));
