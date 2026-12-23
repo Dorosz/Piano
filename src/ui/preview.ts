@@ -3,6 +3,7 @@ import { fitTo } from '../practice/fit';
 import { chordLabel, songLines, type SongLine } from '../score/text';
 import type { Score } from '../score/types';
 import type { Settings } from '../settings';
+import { shareFile } from '../files';
 import { button, el, errorText } from './dom';
 import { icon } from './icons';
 import type { Screen } from './screen';
@@ -107,9 +108,22 @@ export function openPreview(source: Score, settings: Settings, actions: { start(
   }, 'primary with-icon');
   start.append(icon('play'), 'Graj');
   const message = el('p', 'hint');
+  const makePdf = (letters: boolean): void => {
+    print.disabled = true;
+    message.textContent = 'Przygotowuję kartki…';
+    void (async () => {
+      const { NAMES, songPdf } = await import('../print/song');
+      const name = `${source.title} – ${NAMES[instrument]}${letters ? ', z literami' : ''}`;
+      await shareFile(name, 'pdf', 'application/pdf', await songPdf(source, instrument, letters));
+      message.textContent = '';
+    })().catch((e: unknown) => { console.error(e); message.textContent = errorText(e); }).finally(() => { print.disabled = false; });
+  };
+  const print = button('Drukuj', () => {
+    message.replaceChildren(el('div', 'row', button('Zwykłe nuty', () => makePdf(false)), button('Z literami, dla dzieci', () => makePdf(true))));
+  });
   show(tabs[0][0]);
   return {
-    root: el('div', 'screen page', el('header', '', el('h1', 'cut', source.title), el('div', 'row', ...(tabs.length > 1 ? buttons : [])), start, button('Menu', actions.exit)), message, body),
+    root: el('div', 'screen page', el('header', '', el('h1', 'cut', source.title), el('div', 'row', ...(tabs.length > 1 ? buttons : []), print), start, button('Menu', actions.exit)), message, body),
     stop: () => { stopped = true; osmd?.clear(); },
   };
 }

@@ -1,38 +1,64 @@
 import { OpenSheetMusicDisplay } from 'opensheetmusicdisplay';
 
 // A4 przy 200 punktach na cal: ostry druk, a strona mieści się w limicie płótna na iPhonie.
-const WIDTH = 1654;
-const HEIGHT = 2339;
+export const WIDTH = 1654;
+export const HEIGHT = 2339;
+
+const ZOOM = 1.5;
+
+export interface Extras {
+  /** Powiększenie. Odstęp między liniami pięciolinii to 10 razy tyle punktów; w nim OSMD liczy położenia. */
+  zoom?: number;
+  /** Wolne miejsce pod tytułem na pierwszej stronie, w punktach. */
+  head?: number;
+  /** Zmiany przed narysowaniem nut. */
+  prepare?(osmd: OpenSheetMusicDisplay): void;
+  /** Dorysowuje swoje na stronie i może dołożyć strony na końcu. */
+  draw?(pages: CanvasRenderingContext2D[], osmd: OpenSheetMusicDisplay, addPage: () => CanvasRenderingContext2D): void;
+}
+
+function blank(): CanvasRenderingContext2D {
+  const page = document.createElement('canvas');
+  page.width = WIDTH;
+  page.height = HEIGHT;
+  const g = page.getContext('2d')!;
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, WIDTH, HEIGHT);
+  return g;
+}
 
 /** Nuty na kartkach A4. Rysuje je OSMD, a PDF zawiera obrazy stron, więc wygląda wszędzie tak samo. */
-export async function toPdf(xml: string): Promise<Uint8Array<ArrayBuffer>> {
+export async function toPdf(xml: string, extras: Extras = {}): Promise<Uint8Array<ArrayBuffer>> {
+  const { zoom = ZOOM } = extras;
   const paper = document.createElement('div');
   paper.style.cssText = `position:fixed;top:0;left:-9999px;width:${WIDTH}px;background:#fff`;
   document.body.append(paper);
   const osmd = new OpenSheetMusicDisplay(paper, {
     backend: 'canvas', autoResize: false, pageFormat: 'A4_P', pageBackgroundColor: '#FFFFFF',
-    drawTitle: true, drawComposer: true, drawSubtitle: false, drawPartNames: false, drawPartAbbreviations: false,
+    drawTitle: true, drawComposer: !extras.draw, drawSubtitle: false, drawPartNames: false, drawPartAbbreviations: false,
   });
+  if (extras.head) osmd.EngravingRules.TitleBottomDistance += extras.head / (zoom * 10);
   try {
     await osmd.load(xml);
-    osmd.Zoom = 1.75;
+    extras.prepare?.(osmd);
+    osmd.Zoom = zoom;
     osmd.render();
-    const pages: Uint8Array[] = [];
-    for (const canvas of paper.querySelectorAll('canvas')) {
-      const page = document.createElement('canvas');
-      page.width = WIDTH;
-      page.height = HEIGHT;
-      const g = page.getContext('2d')!;
-      g.fillStyle = '#fff';
-      g.fillRect(0, 0, WIDTH, HEIGHT);
+    const pages = [...paper.querySelectorAll('canvas')].map((canvas) => {
+      const g = blank();
       g.drawImage(canvas, 0, 0, WIDTH, HEIGHT);
-      const blob = await new Promise<Blob | null>((resolve) => page.toBlob(resolve, 'image/jpeg', 0.92));
-      if (!blob) throw new Error('Nie udało się przygotować strony do druku.');
-      pages.push(new Uint8Array(await blob.arrayBuffer()));
       // iOS ma mało pamięci na płótna, więc zwalniamy je od razu.
-      page.width = page.height = 0;
+      canvas.width = canvas.height = 0;
+      return g;
+    });
+    extras.draw?.(pages, osmd, () => { const g = blank(); pages.push(g); return g; });
+    const images: Uint8Array[] = [];
+    for (const { canvas } of pages) {
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+      if (!blob) throw new Error('Nie udało się przygotować strony do druku.');
+      images.push(new Uint8Array(await blob.arrayBuffer()));
+      canvas.width = canvas.height = 0;
     }
-    return buildPdf(pages);
+    return buildPdf(images);
   } finally {
     osmd.clear();
     paper.remove();

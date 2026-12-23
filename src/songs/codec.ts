@@ -46,6 +46,16 @@ export function unpack(song: PackedSong): Sheet {
     }
     return { meter, notes, chords };
   });
-  return { title: song.title, fifths: 0, bars, lines: [], verses: song.verses ?? [] };
+  return { title: song.title, fifths: keyOf(bars), bars, lines: [], verses: song.verses ?? [] };
 }
 const parseable = (chords: { name: string }[]): boolean => chords.every((c) => parseChord(c.name));
+
+/** Znaki przy kluczu: jak najmniej znaków przy nutach, a przy remisie tonacja ostatniego akordu. */
+function keyOf(bars: SheetBar[]): number {
+  const notes = bars.flatMap((b) => b.notes).filter((n) => n.midi !== undefined);
+  const last = parseChord(bars.flatMap((b) => b.chords).at(-1)?.name ?? 'C')!;
+  const home = (last.root + (last.minor ? 3 : 0)) * 7;
+  const cost = (fifths: number): number => notes.filter((n) => ![0, 2, 4, 5, 7, 9, 11].includes(((n.midi! - fifths * 7) % 12 + 12) % 12)).length
+    + ((fifths - home) % 12 ? 0.5 : 0) + Math.abs(fifths) / 100;
+  return [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6].reduce((a, b) => (cost(b) < cost(a) ? b : a));
+}
