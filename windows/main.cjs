@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { Peer } = require('./peer.cjs');
+const firewall = require('./firewall.cjs');
 
 const ROOT = [path.join(__dirname, 'app'), path.join(__dirname, '..', 'dist')].find((d) => fs.existsSync(d));
 const HOME = 'melodie://aplikacja/';
@@ -52,6 +53,9 @@ for (const method of ['host', 'browse', 'connect', 'send', 'close']) {
     try { return { value: await peer[method](options ?? {}) }; } catch (e) { return { error: e.message }; }
   });
 }
+
+ipcMain.handle('firewall-allowed', () => firewall.allowed());
+ipcMain.handle('firewall-unblock', () => firewall.unblock());
 
 ipcMain.on('confirm', (e, text) => {
   e.returnValue = dialog.showMessageBoxSync(win, { type: 'question', message: String(text), buttons: ['Tak', 'Nie'], defaultId: 1, cancelId: 1, noLink: true, title: 'Doroszowe Melodie' }) === 0;

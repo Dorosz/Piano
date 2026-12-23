@@ -10,6 +10,12 @@ interface Desktop {
     /** Prosi o zdarzenie `bluetooth-again`, które przeglądarka uzna za dotknięcie. */
     again(): void;
   };
+  firewall: {
+    /** Czy telefony mogą się połączyć z komputerem. */
+    allowed(): Promise<boolean>;
+    /** Windows pyta o zgodę administratora. @returns czy się udało */
+    unblock(): Promise<boolean>;
+  };
   confirm(text?: string): boolean;
   prompt(text?: string, value?: string): string | null;
 }

@@ -13,7 +13,7 @@ Działa na 64-bitowym Windows 10 i 11. Nie wymaga praw administratora ani intern
 
 **Pianino:** kabel USB-B z pianina do laptopa. Jeśli aplikacja go nie widzi, zainstaluj [sterownik Roland FP-30X](https://www.roland.com/global/support/by_product/fp-30x/updates_drivers/) i zamknij inne programy, które używają pianina. Przez Bluetooth: **Ustawienia → Połącz przez Bluetooth**. Nie paruj go w ustawieniach Windows i rozłącz je najpierw z telefonem.
 
-**Razem z telefonami:** przy pierwszym **Wspólnym graniu** lub **Synchronizuj** Windows zapyta o zaporę. Zaznacz sieci prywatne i wybierz **Zezwalaj na dostęp**. Przez **Synchronizuj** przeniesiesz też na laptop utwory z telefonu.
+**Razem z telefonami:** przy pierwszym **Wspólnym graniu** lub **Synchronizuj** dotknij **Odblokuj połączenia** i zgódź się w okienku Windows. Bez tego zapora nie wpuści telefonów. Wystarczy raz. Przez **Synchronizuj** przeniesiesz też na laptop utwory z telefonu.
 
 F11 włącza pełny ekran. Nową wersję instaluj na starej, utwory i nagrania zostaną.
 

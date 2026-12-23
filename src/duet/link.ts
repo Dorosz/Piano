@@ -7,6 +7,8 @@ export interface LinkEvents {
   /** `peer` to numer połączenia: zapraszający ma ich kilka, gość jedno. */
   onOpen(peer: number): void;
   onText(text: string, peer: number): void;
+  /** System wstrzymuje sieć, np. czeka na zgodę; pusty tekst: już działa. Zgłasza to tylko iPhone. */
+  onProblem(text: string): void;
   /** Bez `peer`: nie udało się połączyć albo szukać. */
   onClose(reason?: string, peer?: number): void;
 }
@@ -36,6 +38,7 @@ export interface PeerPlugin {
   addListener(event: 'found', cb: (e: { names: string[] }) => void): Promise<PluginListenerHandle>;
   addListener(event: 'open', cb: (e: { peer: number }) => void): Promise<PluginListenerHandle>;
   addListener(event: 'text', cb: (e: { text: string; peer: number }) => void): Promise<PluginListenerHandle>;
+  addListener(event: 'problem', cb: (e: { text: string }) => void): Promise<PluginListenerHandle>;
   addListener(event: 'closed', cb: (e: { reason?: string; peer?: number }) => void): Promise<PluginListenerHandle>;
 }
 
@@ -73,6 +76,7 @@ class NativeLink implements Link {
       }),
       peer.addListener('open', ({ peer: id }) => events.onOpen(id)),
       peer.addListener('text', ({ text, peer: id }) => events.onText(text, id)),
+      peer.addListener('problem', ({ text }) => events.onProblem(text)),
       peer.addListener('closed', ({ reason, peer: id }) => events.onClose(reason, id)),
     ];
   }

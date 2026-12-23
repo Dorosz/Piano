@@ -329,7 +329,7 @@ public class PeerPlugin: CAPPlugin, CAPBridgedPlugin {
     private static let service = "_doroszmelodie._tcp"
     private static let port: NWEndpoint.Port = 47474
     private static let maxLine = 8 * 1024 * 1024
-    private static let noNetwork = "Brak dostępu do sieci lokalnej. Włącz go: Ustawienia, Prywatność i ochrona, Sieć lokalna, Doroszowe Melodie."
+    private static let noNetwork = "Brak dostępu do sieci lokalnej. Włącz go: Ustawienia, Prywatność i ochrona, Sieć lokalna, Doroszowe Melodie. Jeśli jest włączony, uruchom iPhone'a ponownie."
 
     // Cały stan poniżej jest używany tylko na głównym wątku; tam też działa sieć (queue: .main).
     private var listener: NWListener?
@@ -338,6 +338,8 @@ public class PeerPlugin: CAPPlugin, CAPBridgedPlugin {
         let id: Int
         let connection: NWConnection
         var buffer = Data()
+        /// Do kiedy próbujemy się połączyć.
+        let deadline = Date().addingTimeInterval(12)
         init(id: Int, connection: NWConnection) {
             self.id = id
             self.connection = connection
@@ -369,16 +371,14 @@ public class PeerPlugin: CAPPlugin, CAPBridgedPlugin {
                 return
             }
             listener.service = NWListener.Service(name: "\(name)|\(address ?? "")", type: Self.service)
-            var answered = false
+            // Adres od razu: gdy iPhone czeka na zgodę na sieć lokalną, listener długo nie zgłasza gotowości.
+            call.resolve(address.map { ["address": $0] } ?? [:])
             listener.stateUpdateHandler = { [weak self, weak listener] state in
                 guard let self, let listener, listener === self.listener else { return }
                 switch state {
-                case .ready:
-                    if !answered { call.resolve(address.map { ["address": $0] } ?? [:]) }
-                    answered = true
-                case .waiting, .failed:
-                    if !answered { call.reject(Self.noNetwork) }
-                    answered = true
+                case .ready: self.notifyListeners("problem", data: ["text": ""])
+                case .waiting: self.notifyListeners("problem", data: ["text": Self.noNetwork])
+                case .failed: self.notifyListeners("closed", data: ["reason": "Nie udało się zaprosić. Zamknij aplikację i spróbuj ponownie."])
                 default: break
                 }
             }
@@ -400,7 +400,10 @@ public class PeerPlugin: CAPPlugin, CAPBridgedPlugin {
             browser.stateUpdateHandler = { [weak self, weak browser] state in
                 guard let self, let browser, browser === self.browser else { return }
                 switch state {
-                case .waiting, .failed: self.notifyListeners("closed", data: ["reason": Self.noNetwork])
+                case .ready: self.notifyListeners("problem", data: ["text": ""])
+                // Po zgodzie szukanie rusza samo, więc nie zamykamy ekranu.
+                case .waiting: self.notifyListeners("problem", data: ["text": Self.noNetwork])
+                case .failed: self.notifyListeners("closed", data: ["reason": Self.noNetwork])
                 default: break
                 }
             }
@@ -463,12 +466,24 @@ public class PeerPlugin: CAPPlugin, CAPBridgedPlugin {
             case .ready:
                 self.notifyListeners("open", data: ["peer": peer.id])
                 self.receive(peer)
-            // .waiting to np. odmowa połączenia: drugi telefon nie zaprasza.
-            case .waiting, .failed, .cancelled: self.lost(peer)
+            case .waiting(let error): self.retry(peer, error)
+            case .failed, .cancelled: self.lost(peer)
             default: break
             }
         }
         connection.start(queue: .main)
+    }
+
+    /// iPhone pyta o sieć lokalną dopiero przy pierwszym połączeniu, więc czekamy na odpowiedź zamiast od razu się poddać.
+    private func retry(_ peer: Peer, _ error: NWError) {
+        // Odmowa: drugi telefon nie zaprasza.
+        if case .posix(let code) = error, code == .ECONNREFUSED { lost(peer); return }
+        let denied = peer.connection.currentPath?.unsatisfiedReason == .localNetworkDenied
+        if Date() > peer.deadline { lost(peer, reason: denied ? Self.noNetwork : nil); return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self, weak peer] in
+            guard let self, let peer, self.peers[peer.id] === peer, case .waiting = peer.connection.state else { return }
+            peer.connection.restart()
+        }
     }
 
     private func receive(_ from: Peer) {
@@ -484,11 +499,13 @@ public class PeerPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    private func lost(_ which: Peer) {
+    private func lost(_ which: Peer, reason: String? = nil) {
         guard peers[which.id] === which else { return }
         peers[which.id] = nil
         which.connection.cancel()
-        notifyListeners("closed", data: ["peer": which.id])
+        var data: [String: Any] = ["peer": which.id]
+        if let reason { data["reason"] = reason }
+        notifyListeners("closed", data: data)
     }
 
     private func dropConnections() {

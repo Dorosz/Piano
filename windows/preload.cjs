@@ -1,6 +1,6 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
-const listeners = { found: new Set(), open: new Set(), text: new Set(), closed: new Set() };
+const listeners = { found: new Set(), open: new Set(), text: new Set(), closed: new Set(), problem: new Set() };
 ipcRenderer.on('peer', (_, event, data) => { for (const cb of listeners[event]) cb(data); });
 let onDevices = () => {};
 ipcRenderer.on('bluetooth', (_, list) => onDevices(list));
@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('desktop', {
     pick: (id) => ipcRenderer.send('bluetooth-pick', id),
     again: () => ipcRenderer.send('bluetooth-again'),
   },
+  firewall: { allowed: () => ipcRenderer.invoke('firewall-allowed'), unblock: () => ipcRenderer.invoke('firewall-unblock') },
   confirm: (text) => ipcRenderer.sendSync('confirm', text),
   prompt: (text, value) => ipcRenderer.sendSync('prompt', text, value),
 });
