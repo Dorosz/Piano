@@ -4,7 +4,7 @@ import { barLength, filled } from '../src/notation/sheet';
 import { fitTo } from '../src/practice/fit';
 import { loadScore } from '../src/score/loadScore';
 import { songLines } from '../src/score/text';
-import { builtInSong, catalog } from '../src/songs';
+import { BUILT_IN, builtInSong, catalog } from '../src/songs';
 import { unpack } from '../src/songs/codec';
 import { SONGS } from '../src/songs/data';
 
@@ -54,20 +54,20 @@ test('wbudowane pieśni mają różne numery, pełne takty, autora lub pochodzen
   }
 });
 
-test('każdą wbudowaną pieśń da się wczytać i zagrać na pianinie, gitarze i flecie', async () => {
-  const all = await catalog();
-  expect(all).toHaveLength(SONGS.length);
-  for (const { id } of all) {
-    const score = await builtInSong(id);
-    expect(score.words?.length, id).toBeGreaterThan(10);
-    for (const instrument of ['guitar', 'flute'] as const) expect(fitTo(score, instrument), `${id} ${instrument}`).toBeDefined();
-    const parts = score.chords ? ['melody', 'chords'] as const : ['melody'] as const;
-    for (const part of parts) {
-      const { score: fitted, notes, shift } = fitTo(score, 'guitar', part)!;
-      const tab = loadScore(tabXml(fitted, notes, shift), 'x').notes.filter((n) => n.hand === 'R');
-      // Zapis w pełnych nutach: te same dźwięki w tych samych miejscach, na których staje kursor.
-      expect(tab.map((n) => [n.midi, Math.round(n.startBeat * 12)]), `${id} ${part}`).toEqual(notes.map((n) => [n.midi, Math.round(n.startBeat * 12)]));
-    }
-    if (score.chords) expect(fitTo(score, 'guitar', 'strum')!.notes.length, id).toBeGreaterThan(10);
+test('lista ma wszystkie wbudowane pieśni', async () => {
+  expect((await catalog()).map((s) => s.id).sort()).toEqual(SONGS.map((s) => BUILT_IN + s.id).sort());
+});
+
+test.each(SONGS.map((s) => [s.id]))('pieśń %s da się wczytać i zagrać na pianinie, gitarze i flecie', async (id) => {
+  const score = await builtInSong(BUILT_IN + id);
+  expect(score.words?.length).toBeGreaterThan(10);
+  for (const instrument of ['guitar', 'flute'] as const) expect(fitTo(score, instrument), instrument).toBeDefined();
+  const parts = score.chords ? ['melody', 'chords'] as const : ['melody'] as const;
+  for (const part of parts) {
+    const { score: fitted, notes, shift } = fitTo(score, 'guitar', part)!;
+    const tab = loadScore(tabXml(fitted, notes, shift), 'x').notes.filter((n) => n.hand === 'R');
+    // Zapis w pełnych nutach: te same dźwięki w tych samych miejscach, na których staje kursor.
+    expect(tab.map((n) => [n.midi, Math.round(n.startBeat * 12)]), part).toEqual(notes.map((n) => [n.midi, Math.round(n.startBeat * 12)]));
   }
-}, 60000);
+  if (score.chords) expect(fitTo(score, 'guitar', 'strum')!.notes.length).toBeGreaterThan(10);
+}, 30000);
