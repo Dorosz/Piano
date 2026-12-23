@@ -70,8 +70,9 @@ async function address() {
     s.on('error', () => done(undefined));
     s.connect(53, '1.1.1.1', () => { const { address: a } = s.address(); s.close(); done(a); });
   });
-  if (all.some((c) => c.address === routed)) return routed;
-  const real = all.filter((c) => !/virtual|vethernet|vmware|docker|wsl|vpn|tap|tun/i.test(c.card));
+  const real = all.filter((c) => !/virtual|vethernet|vmware|docker|wsl|vpn|tap|tun|wireguard|nordlynx|tailscale|zerotier|hamachi|radmin|proton/i.test(c.card));
+  // Przy włączonym VPN trasa prowadzi przez jego kartę, a telefony jej nie widzą.
+  if (real.some((c) => c.address === routed)) return routed;
   return (real.find((c) => /wi-?fi|wlan|bezprzew/i.test(c.card)) ?? real[0] ?? all[0])?.address;
 }
 

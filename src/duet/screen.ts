@@ -9,7 +9,7 @@ import type { Instrument } from '../settings';
 import { button, el } from '../ui/dom';
 import { screenFrame, type Screen } from '../ui/screen';
 import type { View } from '../views/View';
-import { NETWORK_HINT, phoneFinder } from './finder';
+import { networkHint, NO_ADDRESS, NO_CONNECTION, phoneFinder } from './finder';
 import { createLink, SHARE_MARK } from './link';
 import { arrange, PART_NAMES, partsFor } from './parts';
 import { MAX_MEMBERS, Room, type Change } from './room';
@@ -55,11 +55,12 @@ export function openDuet(o: DuetOptions): Screen {
     onFound: (list) => showFound(list),
     onOpen: () => connected(),
     onText: (text, peer) => room?.receive(text, peer),
+    onProblem: (text) => showProblem(text),
     onClose: (reason, peer) => {
       if (closed) return;
       // Bez jednego gościa reszta gra dalej razem.
       if (hosting && room && peer !== undefined) { room.left(peer); if (!play) lobby(); return; }
-      lost(reason ?? (room ? 'Połączenie z zapraszającym telefonem zostało przerwane.' : 'Nie udało się połączyć. Sprawdź adres i czy telefony są w tej samej sieci Wi‑Fi.'));
+      lost(reason ?? (room ? 'Połączenie z zapraszającym telefonem zostało przerwane.' : NO_CONNECTION));
     },
   });
   let link = makeLink();
@@ -70,10 +71,12 @@ export function openDuet(o: DuetOptions): Screen {
   // --- Połączenie ---
 
   let showFound: (list: { name: string; address: string }[]) => void = () => {};
+  let showProblem: (text: string) => void = () => {};
   let searching = 0;
   function start(problem = ''): void {
     clearInterval(searching);
     showFound = () => {};
+    showProblem = () => {};
     const card = (title: string, text: string, open: () => void): HTMLElement => {
       const b = button('', open, 'tile');
       b.append(el('strong', '', title), el('span', '', text));
@@ -88,15 +91,23 @@ export function openDuet(o: DuetOptions): Screen {
 
   function invite(): void {
     hosting = true;
+    const hint = networkHint();
+    showProblem = hint.problem;
     const text = el('p', 'command', 'Czekam na pierwszą osobę…'), address = el('p', 'muted', 'Na pozostałych telefonach: Wspólne granie, Dołącz.');
-    frame.body.replaceChildren(el('div', 'column center waiting', text, address, el('p', 'muted', NETWORK_HINT), button('Wróć', back)));
-    link.host(o.name).then((a) => { if (a) { myAddress = a; address.textContent = `Na pozostałych telefonach: Wspólne granie, Dołącz. Adres tego ${DEVICE}: ${a}`; } },
+    frame.body.replaceChildren(el('div', 'column center waiting', text, address, hint.root, button('Wróć', back)));
+    link.host(o.name).then((a) => {
+      myAddress = a ?? '';
+      address.textContent = a ? `Na pozostałych telefonach: Wspólne granie, Dołącz. Gdy telefony się nie widzą, wpisz na nich adres tego ${DEVICE}:` : NO_ADDRESS;
+      if (a) address.after(el('p', 'command', a));
+      if (!a) address.className = 'hint';
+    },
       (e: unknown) => fail(e));
   }
 
   function join(): void {
     hosting = false;
     const finder = phoneFinder((address) => { link.connect(address).catch((e: unknown) => fail(e)); }, back);
+    showProblem = finder.problem;
     showFound = (found) => finder.show(found.filter((p) => !p.name.startsWith(SHARE_MARK)));
     frame.body.replaceChildren(finder.root);
     link.browse().catch((e: unknown) => fail(e));

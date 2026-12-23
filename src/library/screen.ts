@@ -1,4 +1,4 @@
-import { NETWORK_HINT, addressInput } from '../duet/finder';
+import { addressInput, networkHint, NO_ADDRESS } from '../duet/finder';
 import { createLink, SHARE_MARK, type Link } from '../duet/link';
 import { button, el, errorText } from '../ui/dom';
 import { icon } from '../ui/icons';
@@ -147,9 +147,10 @@ export function openLibrary(o: LibraryOptions): Screen {
 
   /** Oba telefony robią to samo: są widoczne i szukają. Łączy się ten z niższym adresem. */
   function synchronize(): void {
+    const hint = networkHint();
     const text = el('p', 'command', 'Szukam drugiego telefonu…'), people = el('div', 'column center'), address = el('p', 'muted');
     const help = el('div', 'column center', el('p', '', 'Na drugim telefonie też wybierz: Utwory, Synchronizuj. Telefony muszą być w tej samej sieci Wi‑Fi.'),
-      address, el('p', 'muted', NETWORK_HINT), addressInput((a) => connect(a), (t) => { text.textContent = t; }));
+      address, hint.root, addressInput((a) => connect(a), (t) => { text.textContent = t; }));
     const end = button('Zakończ', () => list());
     body.replaceChildren(el('div', 'column center waiting', text, people, help, end));
 
@@ -197,13 +198,15 @@ export function openLibrary(o: LibraryOptions): Screen {
       },
       onOpen: (peer) => { connecting = false; clearTimeout(timer); current.opened(peer); },
       onText: (t, peer) => current.receive(t, peer),
+      onProblem: (t) => hint.problem(t),
       onClose: (reason, peer) => {
         if (link !== connection) return;
+        const failed = connecting;
         connecting = false;
         if (reason) { list(reason); return; }
         if (peer !== undefined) current.left(peer);
         if (together()) return;
-        text.textContent = 'Szukam drugiego telefonu…';
+        text.textContent = failed ? 'Nie udało się połączyć. Szukam dalej…' : 'Szukam drugiego telefonu…';
         clearTimeout(timer);
         timer = window.setTimeout(() => look(2000), 2000);
       },
@@ -211,7 +214,7 @@ export function openLibrary(o: LibraryOptions): Screen {
     link = connection;
     sync = current;
     connection.host(SHARE_MARK + o.name).then((a) => {
-      if (a) address.textContent = `Telefony się nie widzą? Wpisz na drugim adres tego ${DEVICE}: ${a}`;
+      address.textContent = a ? `Telefony się nie widzą? Wpisz na drugim adres tego ${DEVICE}: ${a}` : NO_ADDRESS;
       return link === connection ? connection.browse(true) : undefined;
     }).catch(fail);
   }
