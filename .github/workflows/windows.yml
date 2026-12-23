@@ -37,8 +37,10 @@ jobs:
         run: |
           set -x
           ./windows/gotowe/DoroszoweMelodie-Setup.exe //S
-          exe="$(cygpath "$LOCALAPPDATA")/Programs/Doroszowe Melodie/Doroszowe Melodie.exe"
-          for i in $(seq 60); do [ -f "$exe" ] && [ -f "$(dirname "$exe")/resources/app.asar" ] && break; sleep 1; done
+          # Program znajdujemy tak jak użytkownik: przez skrót na pulpicie.
+          cel='$d=[Environment]::GetFolderPath("Desktop"); (New-Object -ComObject WScript.Shell).CreateShortcut("$d\Doroszowe Melodie.lnk").TargetPath'
+          for i in $(seq 60); do exe="$(powershell -Command "$cel" | tr -d '\r')"; [ -n "$exe" ] && [ -f "$exe" ] && break; sleep 1; done
+          exe="$(cygpath "$exe")"
           sleep 5
           # To samo co „Zezwalaj na dostęp” w okienku zapory.
           MSYS_NO_PATHCONV=1 netsh advfirewall firewall add rule name=melodie dir=in action=allow program="$(cygpath -w "$exe")" enable=yes

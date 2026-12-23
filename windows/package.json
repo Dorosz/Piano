@@ -1,5 +1,6 @@
 {
-  "name": "doroszowe-melodie-windows",
+  "name": "doroszowe-melodie",
+  "productName": "Doroszowe Melodie",
   "private": true,
   "version": "1.0.0",
   "description": "Doroszowe Melodie na Windows",
@@ -16,7 +17,6 @@
   },
   "build": {
     "appId": "pl.dorosz.pianotrainer",
-    "productName": "Doroszowe Melodie",
     "files": ["*.cjs", "prompt.html", { "from": "../dist", "to": "app" }],
     "directories": { "output": "gotowe" },
     "electronLanguages": ["pl", "en-US"],
