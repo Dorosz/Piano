@@ -27,7 +27,7 @@ Nazwa widoczna dla użytkownika to „Doroszowe Melodie”. „PianoTrainer” z
 - Lekcje gitary są w `src/guitar/lessons.ts`, całe uderzenie akordu ocenia `src/mic/ChordListener.ts`, a tabulaturę zapisuje `src/guitar/tab.ts`.
 - Chwyty fletu są w `src/flute/fingering.ts`, sprawdzone z tabelami woodwind.org i dolmetsch.com. Dźwięk fletu trwa, więc ma własny `FluteListener`.
 - Wspólne granie jest w `src/duet/` ([docs/PLAN-WSPOLNE-GRANIE.md](docs/PLAN-WSPOLNE-GRANIE.md)). Od 2 do 4 telefonów; goście łączą się z zapraszającym, a on przekazuje wiadomości. W Chrome działa między kartami. `.github/scripts/wspolne-granie.mjs` udaje w CI drugi i trzeci telefon; po zmianie wiadomości w `room.ts` zmień też ten skrypt i `VERSION`.
-- Wbudowane pieśni są w `src/songs/data.ts` w zwięzłym zapisie (`codec.ts`). Każda ma `origin` z autorem lub najstarszym źródłem; bez udokumentowanej domeny publicznej tekstu i melodii pieśni nie dodajemy. Działy są w `CATEGORIES` (`index.ts`). „Dla dzieci” to zabawy ludowe i „Śpiewnik dla dzieci” Noskowskiego i Konopnickiej ze skanu Mazowieckiej Biblioteki Cyfrowej, „Patriotyczne” sprawdzono z nagraniami melodii ze Śpiewnika Niepodległości; akordy są nasze, bo tamte opracowania mają licencję niekomercyjną.
+- Wbudowane pieśni są w `src/songs/data.ts` w zwięzłym zapisie (`codec.ts`). Każda ma `origin` z autorem lub najstarszym źródłem; bez udokumentowanej domeny publicznej tekstu i melodii pieśni nie dodajemy. Działy są w `CATEGORIES` (`index.ts`). „Dla dzieci” to zabawy ludowe i „Śpiewnik dla dzieci” Noskowskiego i Konopnickiej ze skanu Mazowieckiej Biblioteki Cyfrowej, „Patriotyczne” sprawdzono z nagraniami melodii ze Śpiewnika Niepodległości; akordy są nasze, bo tamte opracowania mają licencję niekomercyjną. „Klasyka” (`classics.ts`) to pełny zapis na dwie ręce w formacie z `piece.ts`, przerobiony z nut Mutopii; źródła i licencje są w `ZRODLA-KLASYKA.md` i trzeba je dopisać przy każdym nowym utworze.
 - Słowa, akordy i zwrotki z MusicXML czyta `src/score/text.ts`. `src/practice/fit.ts` dopasowuje utwór do instrumentu, a `src/mic/listen.ts` słucha go w odtwarzaczu i we wspólnym graniu.
 - Trudne takty liczy `src/practice/trouble.ts` (pamięć osoby w `settings.trouble`), dźwiękowe memory jest w `src/memory/`.
 - „Nuty z PDF” w konwerterze (`pdf.ts`, `readSheet.ts`) czytają tylko PDF-y z programu do nut, nie skany.
@@ -62,5 +62,6 @@ Nazwa widoczna dla użytkownika to „Doroszowe Melodie”. „PianoTrainer” z
 - [x] Realistyczny wygląd instrumentów i rysunki postawy (sprawdzone w Chromium; wygląd i płynność na telefonach czekają na użytkownika)
 - [x] Kolędy i pieśni, słowa, podgląd, ulubione, granie utworów na wszystkich instrumentach, trudne miejsca i dźwiękowe memory (sprawdzone w Chromium; telefony i prawdziwe instrumenty czekają na użytkownika)
 - [x] Działy „Dla dzieci” i „Patriotyczne” (sprawdzone w Chromium)
+- [x] Dział „Klasyka” (sprawdzony w Chromium)
 - [x] Nuty z PDF w konwerterze (sprawdzone w Chromium)
 - [x] Gitara G3–G5: lekcje z gwiazdkami, całe uderzenia akordów, nuty z tabulaturą (sprawdzone w Chromium i na sztucznych strunach; prawdziwa gitara czeka na użytkownika)

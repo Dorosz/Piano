@@ -191,7 +191,7 @@ export function openDuet(o: DuetOptions): Screen {
     for (const s of DUET_SONGS) pick(s.title, () => change({ song: s }));
     if (![...DUET_SONGS, ...mySongs].some((s) => s.title === song.title)) pick(song.title, () => {});
     for (const s of mySongs) pick(s.title, () => load(() => o.loadSong(s.id)));
-    picks.append(button('Kolędy i pieśni…', () => {
+    picks.append(button('Wbudowane utwory…', () => {
       o.builtIn().then((all) => {
         if (!room || play) return;
         frame.body.replaceChildren(songPicker(all, (id) => { lobby(); load(() => o.loadSong(id)); }, lobby));
