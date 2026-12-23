@@ -1792,7 +1792,7 @@ v2( v2) ; 1 A4/6 B4/6 C5/6 B4/6 A4/8 r/8 ; 2 A3+C4+E4/4 A3+C4+E4/4
   {
     id: 'sonatina-c', title: "Sonatina C-dur op. 36 nr 1, część 1", category: 'klasyka', bpm: 160,
     origin: "Muzio Clementi · łatwe",
-    bars: `k-1 m2/2 [ ; 1 =G C5/4 E5/8 C5/8 G4/4 G4/4 ; 2 =F C3/4 r/4 r/2
+    bars: `k0 m2/2 [ ; 1 =G C5/4 E5/8 C5/8 G4/4 G4/4 ; 2 =F C3/4 r/4 r/2
  ; 1 C5/4 E5/8 C5/8 G4/4 G5/4 ; 2 C3/4 r/4 r/2
  ; 1 F5/8 E5/8 D5/8 C5/8 B4/8 C5/8 B4/8 C5/8 ; 2 C3/4 r/4 C3/4 r/4
  ; 1 D5/8 C5/8 B4/8 A4/8 G4/4 r/4 ; 2 G2/4 r/4 G3/8 F3/8 E3/8 D3/8

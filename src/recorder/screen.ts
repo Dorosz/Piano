@@ -173,7 +173,7 @@ export function openRecorder(options: RecorderOptions): Screen {
         pdf.disabled = true;
         run(async () => {
           try {
-            const { toPdf } = await import('./pdf');
+            const { toPdf } = await import('../print/pdf');
             await shareFile(r.title, 'pdf', 'application/pdf', await toPdf(toNotation(r, profile.name)));
           } finally { pdf.disabled = false; }
         });

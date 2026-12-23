@@ -11,18 +11,23 @@ function split(length: number): SheetNote[] {
   const out: SheetNote[] = [];
   while (length > 0.02) {
     const exact = LENGTHS.find(([l]) => Math.abs(l - length) < 0.02) ?? LENGTHS.find(([l, , , triplet]) => !triplet && l < length);
-    if (!exact) throw new Error('Rytmu nie da się zapisać w tabulaturze.');
+    if (!exact) throw new Error('Rytmu tego utworu nie da się zapisać w ten sposób.');
     out.push({ value: exact[1], dots: exact[2], ...(exact[3] ? { triplet: true } : {}) });
     length -= exact[0];
   }
   return out;
 }
 
+/** Nuty z tabulaturą pod spodem dla utworu ułożonego na gitarę. */
+export const tabXml = (score: Score, notes: PartNote[], shift: number): string => lineXml(score, notes, shift);
+
 /**
- * Nuty z tabulaturą pod spodem dla utworu ułożonego na gitarę. Powtórki są już rozwinięte.
+ * Jedna melodia na pięciolinii dla utworu ułożonego na instrument. Powtórki są już rozwinięte.
  * @param shift o ile półtonów utwór jest przeniesiony względem pliku
+ * @param marks bez tabulatury: tyle wierszy pod nutami zostaje na znaki instrumentu, a w wierszu jest numer MIDI dźwięku
+ * @param written o ile półtonów zapis różni się od brzmienia
  */
-export function tabXml(score: Score, notes: PartNote[], shift: number): string {
+export function lineXml(score: Score, notes: PartNote[], shift: number, marks?: number, written = 0): string {
   const doc = new DOMParser().parseFromString(score.xml, 'application/xml');
   const meters = [...doc.querySelectorAll('time')].map((t): [number, number] => [Number(t.querySelector('beats')?.textContent), Number(t.querySelector('beat-type')?.textContent)]).filter(([a, b]) => a > 0 && b > 0);
   const main = meters[0] ?? [4, 4];
@@ -38,10 +43,11 @@ export function tabXml(score: Score, notes: PartNote[], shift: number): string {
       const a = Math.max(n.startBeat, at), b = Math.min(n.startBeat + n.durationBeats, to);
       if (b - a < 0.02) continue;
       list.push(...split(a - at));
-      const word = n.startBeat >= from - 0.02 ? words.get(Math.round(n.startBeat * 48)) : undefined;
+      const first = n.startBeat >= from - 0.02, word = first ? words.get(Math.round(n.startBeat * 48)) : undefined;
+      const texts = [...(marks && first ? Array<string>(marks).fill(String(n.midi)) : Array<string>(marks ?? 0).fill('')), word ?? ''];
       const parts = split(b - a), goesOn = n.startBeat + n.durationBeats > to + 0.02;
       list.push(...parts.map((p, k): SheetNote => ({
-        ...p, midi: n.midi, tab: { string: n.lane! + 1, fret: Number(n.label) }, tie: k < parts.length - 1 || goesOn, ...(word && !k ? { words: [word] } : {}),
+        ...p, midi: n.midi + written, ...(marks === undefined ? { tab: { string: n.lane! + 1, fret: Number(n.label) } } : {}), tie: k < parts.length - 1 || goesOn, ...(texts.some(Boolean) && !k ? { words: texts } : {}),
       })));
       at = b;
     }
@@ -52,5 +58,7 @@ export function tabXml(score: Score, notes: PartNote[], shift: number): string {
     };
   });
   const fifths = Number(doc.querySelector('key > fifths')?.textContent ?? 0) + shift * 7;
-  return sheetXml({ title: score.title, fifths: ((fifths + 5) % 12 + 12) % 12 - 5, bars, lines: [], verses: [] }, score.bpm, '', 'tab');
+  return sheetXml({ title: score.title, fifths: ((fifths + 5) % 12 + 12) % 12 - 5, bars, lines: [], verses: [] }, score.bpm, composer(doc), marks === undefined ? 'tab' : false);
 }
+
+const composer = (doc: Document): string => doc.querySelector('creator')?.textContent?.trim() ?? '';

@@ -100,3 +100,21 @@ export function songLines(score: Score, verse = 0): SongLine[] {
   }
   return lines;
 }
+
+export interface Stanza { title: string; lines: string[] }
+
+/** Tekst, którego nie ma pod nutami: druga i kolejne zwrotki, bez powtarzania refrenu. */
+export function moreVerses(score: Score): Stanza[] {
+  const out: Stanza[] = [];
+  const count = Math.max(1, ...(score.words ?? []).map((w) => w.texts.length));
+  for (let v = 1; v < count; v++) {
+    const lines = songLines(score, v).filter((l) => !l.refrain).map((l) => l.pieces.map((p) => p.text + (p.joined ? '' : ' ')).join('').replace(/\s+/g, ' ').trim()).filter(Boolean);
+    if (lines.length) out.push({ title: `${v + 1}.`, lines });
+  }
+  for (const text of score.verses ?? []) {
+    const numbered = /^(\d+\.)\s*(.*)$/.exec(text);
+    if (numbered || !out.length) out.push({ title: numbered?.[1] ?? '', lines: [] });
+    out[out.length - 1].lines.push(numbered ? numbered[2] : text);
+  }
+  return out;
+}
