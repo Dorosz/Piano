@@ -102,7 +102,7 @@ export function openLibrary(o: LibraryOptions): Screen {
     const rows = (): Row[] => [
       { title: 'Oda do radości', about: 'Przykładowy utwór', group: 'all' },
       ...library.list.map((s): Row => ({ id: s.id, title: s.title, song: s, group: 'mine', words: s.words, chords: s.chords, about: s.from ? `Od: ${s.from}, ${date(s)}` : `${s.recorded ? 'Z nagrania' : 'Dodano'}, ${date(s)}` })),
-      ...(ready ?? []).map((s): Row => ({ id: s.id, title: s.title, group: s.category, words: true, chords: true, about: [CATEGORIES[s.category], s.origin].filter(Boolean).join(' · ') })),
+      ...(ready ?? []).map((s): Row => ({ id: s.id, title: s.title, group: s.category, words: s.words, chords: s.chords, about: [CATEGORIES[s.category], s.origin].filter(Boolean).join(' · ') })),
     ];
     const songs = el('div', 'songs'), chips = el('div', 'picks-row');
     const show = (): void => {

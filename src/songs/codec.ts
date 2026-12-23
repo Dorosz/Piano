@@ -10,7 +10,7 @@ export interface PackedSong {
   id: string; title: string; category: Category; origin: string; bpm: number;
   music: string; words: string[]; verses?: string[];
 }
-export type Category = 'koledy' | 'adwent' | 'post' | 'wielkanoc' | 'maryjne' | 'piesni';
+export type Category = 'koledy' | 'adwent' | 'post' | 'wielkanoc' | 'maryjne' | 'piesni' | 'dzieci' | 'patriotyczne' | 'klasyka';
 
 const VALUES: Record<string, number> = { w: 4, h: 2, q: 1, e: 0.5, s: 0.25 };
 

@@ -63,7 +63,8 @@ Plik jest podpisany jawnym kluczem testowym z tego repo. Instaluj więc tylko `.
 
 Każdy instrument ma na starcie przyciski **Graj**, **Utwory** i **Podgląd**.
 
-- **Kolędy i pieśni** są wbudowane w aplikację, mają słowa i akordy. Nic nie trzeba pobierać osobno. Wszystkie należą do domeny publicznej.
+- **Kolędy, pieśni, piosenki dla dzieci i pieśni patriotyczne** są wbudowane w aplikację, mają słowa i akordy. Nic nie trzeba pobierać osobno. Wszystkie należą do domeny publicznej, a na liście przy każdym utworze jest autor albo źródło.
+- **Klasyka** to 34 najbardziej znane utwory: Bach, Beethoven, Chopin, Mozart, Vivaldi i inni. Większość ma pełny zapis na dwie ręce, a przy tytule jest podpis: łatwe, średnie albo trudne. Zacznij od „Menueta G-dur”, „Musette” albo „Preludium A-dur”. Trudny utwór można ćwiczyć jedną ręką, wolniej i po kawałku. Skąd są nuty: [źródła](src/songs/ZRODLA-KLASYKA.md).
 - **Lista utworów:** ikona z tekstem oznacza słowa, ikona chwytu akordy. Gwiazdka dodaje utwór do ulubionych tej osoby. Szukać można bez polskich liter.
 - **Podgląd:** cały tekst ze wszystkimi zwrotkami i akordami albo całe nuty.
 - **Słowa podczas gry:** nad klawiszami przesuwa się tekst z zaznaczoną sylabą. Wyłączysz je przez **Zmień → Słowa**.
@@ -116,7 +117,7 @@ Dwie osoby z dwoma telefonami grają jeden utwór, każda na swoim instrumencie.
 - **Czekamy na siebie:** utwór staje, dopóki wszyscy nie zagrają swoich nut. Dobre na początek.
 - **Równe tempo:** utwór płynie bez przerw, a na końcu widać, ile dźwięków trafił każdy.
 
-Do wyboru są „Cicha noc”, „Pada śnieg”, „We Wish You a Merry Christmas”, „Oda do radości” **Kolędy i pieśni…** i **Własny plik…**. Inną kolędę zapisz w MusicXML z melodią na górnej pięciolinii i akompaniamentem na dolnej.
+Do wyboru są „Cicha noc”, „Pada śnieg”, „We Wish You a Merry Christmas”, „Oda do radości”, **Wbudowane utwory…** i **Własny plik…**. Inną kolędę zapisz w MusicXML z melodią na górnej pięciolinii i akompaniamentem na dolnej.
 
 Gdy telefony się nie widzą, wpisz adres pokazany na telefonie, który zaprasza. Sieci dla gości często blokują takie połączenia, wtedy pomoże hotspot z jednego z telefonów. Gdy mikrofon nie usłyszy gitary, kalimby lub fletu, dotknij ekranu, a utwór ruszy dalej. Komu brakuje instrumentu, ten włącza **Instrument na ekranie**.
 
