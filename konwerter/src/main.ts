@@ -5,6 +5,7 @@ import { findBeats, position, timeAt, type Beats } from '../../src/notation/rhyt
 import { Roll } from './roll';
 import { chordsView } from './chordsView';
 import { pdfView } from './pdfView';
+import { captureButton } from './capture';
 import { dropFiles, saveFile } from './file';
 import { decode, playRecording, playTones, stop } from './sound';
 import { listen, toNotes, type Activity } from './transcribe';
@@ -22,10 +23,12 @@ document.querySelector('#app')!.innerHTML = `
   </div>
   <section id="notesTab" role="tabpanel">
   <label id="drop" class="drop">
-    <input id="file" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" />
+    <input id="file" type="file" accept="audio/*,video/mp4,video/webm,.mp3,.wav,.m4a,.ogg,.flac,.mp4,.webm" />
     <strong>Wybierz nagranie albo upuść je tutaj</strong>
-    <span>MP3, WAV, M4A, OGG lub FLAC. Najlepiej samo pianino, bez śpiewu i innych instrumentów.</span>
+    <span>MP3, WAV, M4A, OGG, FLAC albo film MP4. Najlepiej samo pianino, bez śpiewu i innych instrumentów.</span>
   </label>
+  <div class="row"><button id="capture" type="button">● Nagraj dźwięk z karty przeglądarki</button>
+    <span class="hint">Gdy nagranie da się tylko odtworzyć na stronie. Nagrywaj tylko to, do czego masz prawo, i na własny użytek.</span></div>
   <p id="status" role="status"></p>
   <progress id="progress" max="1" value="0" hidden></progress>
   <section id="editor" hidden>
@@ -102,7 +105,7 @@ async function open(file: File): Promise<void> {
     try {
       audio = await decode(file);
     } catch {
-      throw new Error('Nie udało się otworzyć tego pliku. Wybierz nagranie MP3, WAV, M4A, OGG lub FLAC.');
+      throw new Error('Nie udało się otworzyć tego pliku. Wybierz nagranie MP3, WAV, M4A, OGG, FLAC albo film MP4.');
     }
     const began = performance.now();
     activity = await listen(audio.getChannelData(0), (part) => {
@@ -232,6 +235,7 @@ $('playNotes').addEventListener('click', () => play('playNotes'));
 $('playAudio').addEventListener('click', () => play('playAudio'));
 $('save').addEventListener('click', save);
 dropFiles($('notesTab'), $('drop'), (f) => void open(f));
+captureButton($<HTMLButtonElement>('capture'), say, (f) => void open(f));
 
 const chords = chordsView($('chordsTab'));
 pdfView($('pdfTab'));

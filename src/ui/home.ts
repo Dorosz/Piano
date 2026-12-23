@@ -2,6 +2,7 @@ import { emulatorToggle } from '../emulator/dock';
 import type { Instrument, Profile, Settings } from '../settings';
 import { button, el, errorText } from './dom';
 import { icon, type IconName } from './icons';
+import { desktop } from '../desktop';
 
 export type Tile = 'cards' | 'warmup' | 'tuner' | 'mic' | 'songs' | 'duet' | 'recordings' | 'practice' | 'memory' | 'lessons';
 export type Page = 'song' | 'settings' | 'people';
@@ -88,7 +89,7 @@ export function createHome(profile: Profile, actions: HomeActions, pianoLine: HT
   }));
 
   const toggle = emulatorToggle(instrument);
-  let line: HTMLElement = el('p', 'status', 'Dźwięk z mikrofonu zostaje w telefonie.');
+  let line: HTMLElement = el('p', 'status', `Dźwięk z mikrofonu zostaje w ${desktop ? 'komputerze' : 'telefonie'}.`);
   if (instrument === 'piano') {
     line = button('', () => actions.openPage('settings'), 'status-line');
     line.append(pianoLine);

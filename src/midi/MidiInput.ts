@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core';
+import { desktop } from '../desktop';
 import { PIANO_CHANNEL } from '../piano/sounds';
 
 export interface MidiInput {
@@ -9,7 +10,7 @@ export interface MidiInput {
   onPedal(cb: (value: number) => void): void;
   onDevicesChanged(cb: (names: string[]) => void): void;
   send(bytes: number[]): Promise<void>;
-  /** Tylko w telefonie. */
+  /** Tylko w telefonie i w Windows. */
   showBluetoothPairing?(): Promise<void>;
 }
 
@@ -54,6 +55,7 @@ export async function createMidiInput(): Promise<MidiInput> {
   if (Capacitor.isNativePlatform()) {
     return new (await import('./NativeMidiAdapter')).NativeMidiAdapter();
   }
+  if (desktop) return new (await import('./DesktopMidiAdapter')).DesktopMidiAdapter();
   return new (await import('./WebMidiAdapter')).WebMidiAdapter();
 }
 

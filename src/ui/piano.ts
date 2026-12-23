@@ -1,4 +1,3 @@
-import { Capacitor } from '@capacitor/core';
 import { emulator } from '../emulator/emulator';
 import { playTestChord, type MidiInput } from '../midi/MidiInput';
 import { pianoSound, SOUNDS, type SoundId } from '../piano/sounds';
@@ -19,7 +18,7 @@ export function pianoPanel(midi: MidiInput, status: PianoStatus, setSound: (id: 
     message.textContent = '';
     action().catch((e: unknown) => { message.textContent = errorText(e); });
   };
-  if (Capacitor.isNativePlatform() && midi.showBluetoothPairing) {
+  if (midi.showBluetoothPairing) {
     buttons.append(button('Połącz przez Bluetooth', () => run(() => midi.showBluetoothPairing!())));
   }
   const sound = el('select');
