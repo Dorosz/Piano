@@ -115,7 +115,10 @@ public class PeerPlugin extends Plugin {
                 @Override public void onDiscoveryStopped(String type) {}
             };
             nsd().discoverServices(SERVICE, NsdManager.PROTOCOL_DNS_SD, discovery);
-            call.resolve();
+            JSObject result = new JSObject();
+            String address = address();
+            if (address != null) result.put("address", address);
+            call.resolve(result);
         });
     }
 
@@ -284,7 +287,7 @@ public class PeerPlugin extends Plugin {
         try { s.close(); } catch (IOException e) { /* już zamknięte */ }
     }
 
-    /** Adres w Wi‑Fi albo we własnym hotspocie. */
+    /** Adres w Wi‑Fi, we własnym hotspocie albo przy udostępnianiu przez USB i Bluetooth. Sieć komórkowa (rmnet, ccmni…) i VPN się nie liczą: inne telefony ich nie widzą. */
     private static String address() {
         String other = null;
         try {
@@ -292,8 +295,9 @@ public class PeerPlugin extends Plugin {
                 if (!card.isUp() || card.isLoopback()) continue;
                 for (InetAddress a : Collections.list(card.getInetAddresses())) {
                     if (!(a instanceof Inet4Address) || !a.isSiteLocalAddress()) continue;
-                    if (card.getName().startsWith("wlan") || card.getName().startsWith("ap") || card.getName().startsWith("swlan")) return a.getHostAddress();
-                    if (!card.getName().startsWith("rmnet")) other = a.getHostAddress();
+                    String name = card.getName();
+                    if (name.matches("(wlan|swlan|ap|softap).*")) return a.getHostAddress();
+                    if (name.matches("(rndis|usb|bt-pan).*")) other = a.getHostAddress();
                 }
             }
         } catch (IOException e) {

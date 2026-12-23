@@ -9,7 +9,7 @@ import type { Instrument } from '../settings';
 import { button, el } from '../ui/dom';
 import { screenFrame, type Screen } from '../ui/screen';
 import type { View } from '../views/View';
-import { networkHint, NO_ADDRESS, NO_CONNECTION, phoneFinder } from './finder';
+import { networkHint, NO_CONNECTION, phoneFinder } from './finder';
 import { createLink, SHARE_MARK } from './link';
 import { arrange, PART_NAMES, partsFor } from './parts';
 import { MAX_MEMBERS, Room, type Change } from './room';
@@ -97,9 +97,9 @@ export function openDuet(o: DuetOptions): Screen {
     frame.body.replaceChildren(el('div', 'column center waiting', text, address, hint.root, button('Wróć', back)));
     link.host(o.name).then((a) => {
       myAddress = a ?? '';
-      address.textContent = a ? `Na pozostałych telefonach: Wspólne granie, Dołącz. Gdy telefony się nie widzą, wpisz na nich adres tego ${DEVICE}:` : NO_ADDRESS;
+      if (a) address.textContent = `Na pozostałych telefonach: Wspólne granie, Dołącz. Gdy telefony się nie widzą, wpisz na nich adres tego ${DEVICE}:`;
       if (a) address.after(el('p', 'command', a));
-      if (!a) address.className = 'hint';
+      if (link.offline) hint.noWifi();
     },
       (e: unknown) => fail(e));
   }
@@ -110,7 +110,7 @@ export function openDuet(o: DuetOptions): Screen {
     showProblem = finder.problem;
     showFound = (found) => finder.show(found.filter((p) => !p.name.startsWith(SHARE_MARK)));
     frame.body.replaceChildren(finder.root);
-    link.browse().catch((e: unknown) => fail(e));
+    link.browse().then(() => { if (link.offline) finder.noWifi(); }).catch((e: unknown) => fail(e));
   }
 
   const fail = (e: unknown): void => lost(e instanceof Error ? e.message : String(e));

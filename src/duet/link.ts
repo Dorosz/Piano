@@ -24,6 +24,8 @@ export interface Link {
   connect(address: string): Promise<void>;
   /** Własny adres, znany po `host`. */
   readonly address?: string;
+  /** Po `host` i `browse`: urządzenie nie jest w Wi‑Fi, więc nikt się z nim nie połączy. */
+  readonly offline: boolean;
   /** Do jednego telefonu albo do wszystkich połączonych. */
   send(text: string, peer?: number): void;
   close(): void;
@@ -31,7 +33,7 @@ export interface Link {
 
 export interface PeerPlugin {
   host(o: { name: string }): Promise<{ address?: string }>;
-  browse(o: { keep: boolean }): Promise<void>;
+  browse(o: { keep: boolean }): Promise<{ address?: string }>;
   connect(o: { address: string }): Promise<void>;
   send(o: { text: string; peer?: number }): Promise<void>;
   close(): Promise<void>;
@@ -82,11 +84,13 @@ class NativeLink implements Link {
   }
 
   address?: string;
+  offline = false;
   async host(name: string): Promise<string | undefined> {
     this.address = (await NativeLink.peer.host({ name: shortName(name) })).address;
+    this.offline = !this.address;
     return this.address;
   }
-  browse(keep = false): Promise<void> { return NativeLink.peer.browse({ keep }); }
+  async browse(keep = false): Promise<void> { this.offline = !(await NativeLink.peer.browse({ keep })).address; }
   connect(address: string): Promise<void> { return NativeLink.peer.connect({ address }); }
   send(text: string, peer?: number): void { NativeLink.peer.send({ text, peer }).catch(() => { /* zerwanie zgłasza „closed” */ }); }
   close(): void {
@@ -98,6 +102,7 @@ class NativeLink implements Link {
 /** W przeglądarce: karty tej samej strony zamiast telefonów. */
 class TabLink implements Link {
   private readonly channel = new BroadcastChannel('doroszowe-melodie');
+  readonly offline = false;
   readonly address = Math.random().toString(36).slice(2);
   /** Karta, z którą się łączymy. */
   private asked = '';
