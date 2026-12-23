@@ -63,7 +63,7 @@ Plik jest podpisany jawnym kluczem testowym z tego repo. Instaluj więc tylko `.
 
 Każdy instrument ma na starcie przyciski **Graj**, **Utwory** i **Podgląd**.
 
-- **Kolędy i pieśni** są wbudowane w aplikację, mają słowa i akordy. Nic nie trzeba pobierać osobno. Wszystkie należą do domeny publicznej.
+- **Kolędy, pieśni, piosenki dla dzieci i pieśni patriotyczne** są wbudowane w aplikację, mają słowa i akordy. Nic nie trzeba pobierać osobno. Wszystkie należą do domeny publicznej, a na liście przy każdym utworze jest autor albo źródło.
 - **Lista utworów:** ikona z tekstem oznacza słowa, ikona chwytu akordy. Gwiazdka dodaje utwór do ulubionych tej osoby. Szukać można bez polskich liter.
 - **Podgląd:** cały tekst ze wszystkimi zwrotkami i akordami albo całe nuty.
 - **Słowa podczas gry:** nad klawiszami przesuwa się tekst z zaznaczoną sylabą. Wyłączysz je przez **Zmień → Słowa**.

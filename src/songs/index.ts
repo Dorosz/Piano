@@ -7,6 +7,7 @@ export const isBuiltIn = (id: string): boolean => id.startsWith(BUILT_IN);
 
 export const CATEGORIES: Record<Category, string> = {
   koledy: 'Kolędy', adwent: 'Adwent', post: 'Wielki Post', wielkanoc: 'Wielkanoc', maryjne: 'Maryjne', piesni: 'Pieśni',
+  dzieci: 'Dla dzieci', patriotyczne: 'Patriotyczne',
 };
 
 export interface CatalogEntry { id: string; title: string; category: Category; origin: string }
