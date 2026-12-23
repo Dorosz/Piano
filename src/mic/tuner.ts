@@ -49,6 +49,8 @@ export function openTuner(o: TunerOptions, exit: () => void): Screen {
   const needle = el('i');
   const gauge = el('div', 'gauge', el('b'), needle);
   const cents = el('p', 'muted cents');
+  /** Rusza się od każdego dźwięku, także nierozpoznanego: widać, że mikrofon słyszy. */
+  const loudness = el('i');
   const picks = el('div', 'segmented picks');
   const pickButtons = notes.map((s) => button(s.label, () => { auto = false; select(s); }));
   picks.append(...pickButtons);
@@ -110,10 +112,14 @@ export function openTuner(o: TunerOptions, exit: () => void): Screen {
   const mic = new Microphone({
     onState: (problem) => {
       frame.setMic(!problem);
-      if (problem) say(problem, 'bad');
-      else idle();
+      if (!problem) { idle(); return; }
+      // Pierwsze zdanie mówi, co się stało, a reszta, co zrobić.
+      const end = problem.indexOf('. ') + 1 || problem.length;
+      say(problem.slice(0, end), 'bad');
+      hint.textContent = problem.slice(end).trim();
     },
-    onReading: ({ freq }, now) => {
+    onReading: ({ freq, level }, now) => {
+      loudness.style.transform = `scaleX(${Math.min(1, Math.sqrt(level) * 1.8)})`;
       if (now < pausedUntil) return;
       if (freq === undefined) {
         goodSince = undefined;
@@ -160,7 +166,7 @@ export function openTuner(o: TunerOptions, exit: () => void): Screen {
   });
   frame.body.append(el('div', 'two',
     el('div', 'column', head, picks),
-    el('div', 'column center', name, gauge, cents, command, hint, el('div', 'row', listen, mode))));
+    el('div', 'column center', name, gauge, cents, command, hint, el('p', 'muted', 'Głośność'), el('div', 'level', loudness), el('div', 'row', listen, mode))));
   show();
   mic.start();
   return { root: frame.root, stop: () => { stopped = true; mic.stop(); frame.stop(); } };

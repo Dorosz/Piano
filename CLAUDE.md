@@ -25,6 +25,7 @@ Nazwa widoczna dla użytkownika to „Doroszowe Melodie”. „PianoTrainer” z
 - Instrument na ekranie jest w `src/emulator/`: pianino wysyła klawisze tą samą drogą co MIDI, a `Microphone` słucha pozostałych instrumentów z aplikacji zamiast mikrofonu. Nowy ekran podaje instrument w `screenFrame`.
 - Brzmienia pianina są w `src/piano/sounds.ts`: próbki w `public/sounds/` (z licencjami) i numery brzmień FP-30X z „FP-30X MIDI Implementation”. FP-30X gra nimi tylko na kanale MIDI 4.
 - Ekran startowy jest w `src/ui/home.ts`: każdy instrument ma jedną główną kartę i cztery kafelki w tych samych miejscach. Ustawienia utworu, aplikacji i wybór osoby to osobne ekrany w `src/ui/pages.ts`; nie dokładaj ich na start.
+- `src/mic/boost.ts` wzmacnia ciche mikrofony, bo progi rozpoznawania są stałe.
 - Karty nauki korzystają z `src/ui/cards.ts`, rozgrzewki z `src/ui/trainer.ts`, stroiki z `src/mic/tuner.ts`; treść jest w `src/piano/`, `src/guitar/`, `src/kalimba/` i `src/flute/`.
 - Lekcje gitary są w `src/guitar/lessons.ts`, całe uderzenie akordu ocenia `src/mic/ChordListener.ts`, a tabulaturę zapisuje `src/guitar/tab.ts`.
 - Chwyty fletu są w `src/flute/fingering.ts`, sprawdzone z tabelami woodwind.org i dolmetsch.com. Dźwięk fletu trwa, więc ma własny `FluteListener`.

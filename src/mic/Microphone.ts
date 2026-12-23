@@ -1,6 +1,7 @@
 import { emulator, setAudioSession } from '../emulator/emulator';
 import { PitchListener, WINDOW, type Pluck, type Reading } from './PitchListener';
 import { desktop } from '../desktop';
+import { Boost } from './boost';
 
 export interface MicEvents {
   onReading?(reading: Reading, now: number): void;
@@ -12,6 +13,10 @@ export interface MicEvents {
 }
 
 const EVERY_MS = 30;
+/** Po tylu ms samych zer mówimy, że telefon nie podaje dźwięku. */
+const SILENT_MS = 3000;
+const SILENT = desktop ? 'Mikrofon milczy. Sprawdź w ustawieniach dźwięku Windows, czy wybrany jest właściwy mikrofon i czy nie jest wyciszony.'
+  : 'Mikrofon milczy. Sprawdź, czy telefon nie ma wyłączonego dostępu do mikrofonu, i zamknij inne aplikacje, które go używają.';
 
 /**
  * Mikrofon działa tylko między `start` a `stop` i tylko gdy aplikacja jest na wierzchu. Niczego nie zapisuje.
@@ -134,21 +139,41 @@ export class Microphone {
     analyser.fftSize = WINDOW;
     const mute = context.createGain();
     mute.gain.value = 0;
-    source.connect(analyser);
+    // Progi rozpoznawania są stałe, a telefony słyszą z bardzo różną siłą, więc cichy mikrofon wzmacniamy.
+    const gain = context.createGain(), raw = context.createAnalyser(), boost = new Boost();
+    raw.fftSize = 2048;
+    source.connect(raw);
+    source.connect(gain).connect(analyser);
     // Safari liczy tylko węzły połączone z wyjściem.
     analyser.connect(mute).connect(context.destination);
+    raw.connect(mute);
     this.unplug = () => {
-      source.disconnect(analyser);
+      source.disconnect(raw);
+      source.disconnect(gain);
       mute.disconnect();
       if (ownContext) void context.close();
     };
     const listener = new PitchListener(context.sampleRate, this.maxFreq);
     const samples = new Float32Array(WINDOW);
-    let last = 0;
+    const quiet = new Float32Array(raw.fftSize);
+    const opened = performance.now();
+    let last = 0, warned = false;
     const tick = (now: number): void => {
       this.frame = requestAnimationFrame(tick);
       if (now - last < EVERY_MS) return;
       last = now;
+      if (ownContext) {
+        raw.getFloatTimeDomainData(quiet);
+        gain.gain.value = boost.process(quiet);
+        if (!boost.heard && !warned && now - opened > SILENT_MS) {
+          warned = true;
+          console.error('PianoTrainer: mikrofon podaje samą ciszę');
+          this.events.onState(SILENT);
+        } else if (boost.heard && warned) {
+          warned = false;
+          this.events.onState();
+        }
+      }
       if (now < this.mutedUntil) { listener.reset(); return; }
       analyser.getFloatTimeDomainData(samples);
       this.events.onSamples?.(samples, context.sampleRate, now);
