@@ -15,8 +15,8 @@ Otwórz [dorosz.github.io/Piano](https://dorosz.github.io/Piano/) (wielkość li
 
 - **iPhone:** w Safari dotknij **Udostępnij → Do ekranu początkowego** i otwieraj aplikację tą ikoną. Zrób to przed dodaniem utworów: Safari kasuje dane stron nieużywanych przez tydzień, a ikona ma własną listę utworów. Najwygodniej grać z telefonem poziomo.
 - **Android:** w menu Chrome wybierz **Dodaj do ekranu głównego**.
-- **Łączenie kodem:** kto zaprasza, widzi sześć cyfr. Pozostali wybierają **Dołącz** i je wpisują. Przeglądarka i zainstalowana aplikacja też połączą się w ten sposób.
-- **Prywatność:** utwory i nagrania zostają na urządzeniu. Do połączenia służy publiczny serwer PeerJS, który widzi adresy sieciowe urządzeń. Granie i utwory idą szyfrowane, zwykle wprost między urządzeniami. Gdy sieć na to nie pozwala, zaszyfrowane dane przekazuje publiczny serwer pośredni.
+- **Łączenie kodem:** kto zaprasza, widzi sześć cyfr. Pozostali wybierają **Dołącz** i je wpisują. Przeglądarka i zainstalowana aplikacja też połączą się w ten sposób. Najpewniej działa to w jednej sieci Wi‑Fi. Z różnych domów też można spróbować, ale internet z sieci komórkowej, sieci firmowe i VPN często nie wpuszczają takich połączeń.
+- **Prywatność:** utwory i nagrania zostają na urządzeniu. Do połączenia służy publiczny serwer PeerJS, który widzi adresy sieciowe urządzeń. Granie i utwory idą szyfrowane, zawsze wprost między urządzeniami.
 
 **Dla właściciela repozytorium:** stronę publikuje [Actions → Przeglądarka](https://github.com/Dorosz/Piano/actions/workflows/przegladarka.yml). Raz trzeba włączyć [Settings → Pages](https://github.com/Dorosz/Piano/settings/pages) → **Source: GitHub Actions**.
 

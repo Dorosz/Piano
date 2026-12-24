@@ -1,4 +1,4 @@
-import { pieces } from '../src/duet/rtc';
+import { pieces, signalPayload } from '../src/duet/rtc';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { parsePeer, shortName } from '../src/duet/link';
 import { arrange, partsFor } from '../src/duet/parts';
@@ -263,4 +263,11 @@ test('długa wiadomość przez przeglądarkę wraca w całości, także z emoji 
     // Rozcięty znak przeglądarka zamieniłaby na „�”.
     for (const p of parts) expect(new TextDecoder().decode(new TextEncoder().encode(p))).toBe(p);
   }
+});
+
+test('zaproszenie ma wszystkie pola, bez których serwer kodów rozłącza', () => {
+  const sdp = { type: 'offer', sdp: 'x' } as const;
+  expect(Object.keys(signalPayload('OFFER', 'dc_1', { sdp })).sort()).toEqual(['browser', 'connectionId', 'label', 'reliable', 'sdp', 'serialization', 'type']);
+  expect(signalPayload('ANSWER', 'dc_1', { sdp })).toEqual({ sdp, type: 'data', connectionId: 'dc_1' });
+  expect(signalPayload('CANDIDATE', 'dc_1', { candidate: { candidate: 'y' } })).toEqual({ candidate: { candidate: 'y' }, type: 'data', connectionId: 'dc_1' });
 });

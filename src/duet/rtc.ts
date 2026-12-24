@@ -5,11 +5,8 @@ import { type Link, type LinkEvents } from './link';
  * sobie przedstawić. Przez serwer idą tylko dane potrzebne do połączenia; utwory i granie idą już bezpośrednio.
  */
 const SERVER = 'wss://0.peerjs.com/peerjs';
-const ICE: RTCIceServer[] = [
-  { urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] },
-  // Publiczne serwery PeerJS (hasło jest jawne): przekazują dane, gdy sieć nie wpuszcza połączeń bezpośrednich.
-  { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' },
-];
+/** Pomagają urządzeniom poznać własny adres. Darmowego serwera, który przekazywałby dane, gdy sieć nie wpuszcza połączeń bezpośrednich, nie ma. */
+const ICE: RTCIceServer[] = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
 const PREFIX = 'doroszowe-melodie-';
 const BEAT_MS = 5000, AGAIN_MS = 3000, PATIENCE_MS = 20_000;
 /** Przeglądarki przyjmują krótkie wiadomości, a utwór bywa długi. */
@@ -30,7 +27,15 @@ export function pieces(text: string, size = PIECE): string[] {
   }
 }
 
-interface Signal { type: string; src?: string; dst?: string; payload?: { id: string; sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit } }
+interface Payload { connectionId: string; sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit }
+interface Signal { type: string; src?: string; dst?: string; payload?: Payload }
+
+/** Serwer rozłącza każdego, kto pominie choć jedno z pól wysyłanych przez bibliotekę PeerJS, także tych, których nie używamy. */
+export const signalPayload = (type: 'OFFER' | 'ANSWER' | 'CANDIDATE', id: string, data: Omit<Payload, 'connectionId'>): Payload => ({
+  ...data, type: 'data', connectionId: id,
+  ...(type === 'OFFER' ? { label: id, reliable: true, serialization: 'raw', browser: 'chrome' } : {}),
+}) as Payload;
+
 interface Peer { key: string; remote: string; id: string; pc: RTCPeerConnection; channel?: RTCDataChannel; number: number; waiting: RTCIceCandidateInit[]; ready: boolean; text: string; timer: ReturnType<typeof setTimeout> }
 
 /** Połączenie po wpisaniu sześciu cyfr. Działa w każdej przeglądarce, także między przeglądarką a zainstalowaną aplikacją. */
@@ -66,7 +71,7 @@ export class RtcLink implements Link {
   async connect(code: string): Promise<void> {
     this.me ||= PREFIX + this.token;
     await this.open();
-    const peer = this.create(PREFIX + code, Math.random().toString(36).slice(2));
+    const peer = this.create(PREFIX + code, `dc_${Math.random().toString(36).slice(2)}`);
     this.attach(peer, peer.pc.createDataChannel('melodie'));
     await peer.pc.setLocalDescription(await peer.pc.createOffer());
     this.tell(peer, 'OFFER', { sdp: peer.pc.localDescription!.toJSON() as RTCSessionDescriptionInit });
@@ -107,6 +112,8 @@ export class RtcLink implements Link {
       socket.onclose = () => {
         clearTimeout(timer);
         if (!ready) { reject(new Error(NO_SERVER)); return; }
+        // Odpowiedź już nie przyjdzie, więc nie ma na co czekać.
+        for (const p of [...this.peers.values()]) if (!p.ready) this.drop(p, NO_SERVER);
         // Połączeni grają dalej bez serwera, ale kolejna osoba potrzebuje działającego kodu.
         if (this.hosting && !this.closed && this.socket === socket) this.again();
       };
@@ -116,8 +123,8 @@ export class RtcLink implements Link {
     setTimeout(() => { if (!this.closed) this.open().catch(() => this.again()); }, AGAIN_MS);
   }
   private signal(m: Signal): void { if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(m)); }
-  private tell(p: Peer, type: string, payload: Omit<NonNullable<Signal['payload']>, 'id'>): void {
-    this.signal({ type, src: this.me, dst: p.remote, payload: { id: p.id, ...payload } });
+  private tell(p: Peer, type: 'OFFER' | 'ANSWER' | 'CANDIDATE', data: Omit<Payload, 'connectionId'>): void {
+    this.signal({ type, dst: p.remote, payload: signalPayload(type, p.id, data) });
   }
 
   private async receive({ type, src = '', payload }: Signal): Promise<void> {
@@ -126,9 +133,9 @@ export class RtcLink implements Link {
       return;
     }
     if (!payload || this.closed) return;
-    let peer = this.peers.get(src + payload.id);
+    let peer = this.peers.get(src + payload.connectionId);
     if (type === 'OFFER' && payload.sdp && !peer && this.hosting) {
-      peer = this.create(src, payload.id);
+      peer = this.create(src, payload.connectionId);
       const { pc } = peer, p = peer;
       pc.ondatachannel = ({ channel }) => this.attach(p, channel);
       await this.remote(p, payload.sdp);
