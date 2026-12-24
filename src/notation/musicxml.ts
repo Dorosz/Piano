@@ -9,8 +9,8 @@ const FLAT = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 
 interface Piece { slot: number; length: number; midis: number[]; tieIn: boolean; tieOut: boolean }
 
-/** Zapisuje układ jako MusicXML: fortepian, dwie pięciolinie, jeden głos na rękę. */
-export function toMusicXml(a: Arrangement, title: string, bpm: number, author = ''): string {
+/** Zapisuje układ jako MusicXML: fortepian, dwie pięciolinie, jeden głos na rękę. @param solo nazwa instrumentu, który ma tylko jedną pięciolinię */
+export function toMusicXml(a: Arrangement, title: string, bpm: number, author = '', solo = ''): string {
   const bar = a.meter * 4;
   const end = Math.max(...a.notes.map((n) => n.slot + n.length));
   const bars = Math.ceil(end / bar);
@@ -21,21 +21,20 @@ export function toMusicXml(a: Arrangement, title: string, bpm: number, author = 
 <score-partwise version="4.0">
 <work><work-title>${escape(title)}</work-title></work>
 <identification>${author ? `<creator type="composer">${escape(author)}</creator>` : ''}<encoding><software>Doroszowe Melodie</software></encoding></identification>
-<part-list><score-part id="P1"><part-name>Fortepian</part-name></score-part></part-list>
+<part-list><score-part id="P1"><part-name>${solo || 'Fortepian'}</part-name></score-part></part-list>
 <part id="P1">
 `;
   for (let i = 0; i < bars; i++) {
     out += `<measure number="${i + 1}">\n`;
     if (i === 0) {
       out += `<attributes><divisions>4</divisions><key><fifths>${a.fifths}</fifths></key>`
-        + `<time><beats>${a.meter}</beats><beat-type>4</beat-type></time><staves>2</staves>`
-        + '<clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>\n'
+        + `<time><beats>${a.meter}</beats><beat-type>4</beat-type></time><staves>${solo ? 1 : 2}</staves>`
+        + `<clef number="1"><sign>G</sign><line>2</line></clef>${solo ? '' : '<clef number="2"><sign>F</sign><line>4</line></clef>'}</attributes>\n`
         + `<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${bpm}</per-minute></metronome></direction-type><staff>1</staff><sound tempo="${bpm}"/></direction>\n`;
     }
     const mine = (p: Piece): boolean => Math.floor(p.slot / bar) === i;
     out += voice(right.filter(mine), 1, a.fifths, new Map(a.labels?.map((l) => [l.slot, l.text])));
-    out += `<backup><duration>${bar}</duration></backup>\n`;
-    out += voice(left.filter(mine), 2, a.fifths);
+    if (!solo) out += `<backup><duration>${bar}</duration></backup>\n${voice(left.filter(mine), 2, a.fifths)}`;
     if (i === bars - 1) out += '<barline location="right"><bar-style>light-heavy</bar-style></barline>\n';
     out += '</measure>\n';
   }

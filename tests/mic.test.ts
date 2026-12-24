@@ -202,3 +202,17 @@ describe('cichy mikrofon', () => {
     expect([loud.heard, dead.heard]).toEqual([true, false]);
   });
 });
+
+test('szybko powtórzony ten sam dźwięk nie ginie, gdy palec wycisza strunę tylko na chwilę', () => {
+  const rate = 48000, gap = Math.round(rate * 0.25), quiet = Math.round(rate * 0.02);
+  for (const midi of [40, 52, 64, 76]) for (const phase of [0, 800]) {
+    const sound = new Float32Array(rate * 3).map((_, i) => Math.sin(i * 12.9898) * 0.0006);
+    for (let k = 0; k < 6; k++) pluckedString(midiToFreq(midi), rate, 1).subarray(0, k < 5 ? gap : rate).forEach((v, i) => {
+      sound[rate / 2 + k * gap + i] += v * 0.4 * (k < 5 && i > gap - quiet ? 0.05 : 1);
+    });
+    const listener = new PitchListener(rate);
+    let plucks = 0;
+    for (let end = WINDOW + phase; end <= sound.length; end += 1600) if (listener.process(sound.subarray(end - WINDOW, end), end / 48).pluck) plucks++;
+    expect(plucks, `dźwięk ${midi}`).toBe(6);
+  }
+});

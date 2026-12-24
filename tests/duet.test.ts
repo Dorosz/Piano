@@ -1,4 +1,4 @@
-import { pieces } from '../src/duet/rtc';
+import { pieces, RtcLink, signalPayload } from '../src/duet/rtc';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { parsePeer, shortName } from '../src/duet/link';
 import { arrange, partsFor } from '../src/duet/parts';
@@ -149,7 +149,7 @@ describe('ustalenia telefonów', () => {
     expect(log).toEqual(['ania stop']);
     expect([host.setup!.startAt, guest.setup!.startAt]).toEqual([undefined, undefined]);
     cut();
-    vi.advanceTimersByTime(8000);
+    vi.advanceTimersByTime(17_000);
     expect(log.some((l) => l.startsWith('jan Połączenie'))).toBe(true);
     expect(host.setup!.members.map((m) => m.name)).toEqual(['Ania']);
   });
@@ -263,4 +263,78 @@ test('długa wiadomość przez przeglądarkę wraca w całości, także z emoji 
     // Rozcięty znak przeglądarka zamieniłaby na „�”.
     for (const p of parts) expect(new TextDecoder().decode(new TextEncoder().encode(p))).toBe(p);
   }
+});
+
+test('zaproszenie ma wszystkie pola, bez których serwer kodów rozłącza', () => {
+  const sdp = { type: 'offer', sdp: 'x' } as const;
+  expect(Object.keys(signalPayload('OFFER', 'dc_1', { sdp })).sort()).toEqual(['browser', 'connectionId', 'label', 'reliable', 'sdp', 'serialization', 'type']);
+  expect(signalPayload('ANSWER', 'dc_1', { sdp })).toEqual({ sdp, type: 'data', connectionId: 'dc_1' });
+  expect(signalPayload('CANDIDATE', 'dc_1', { candidate: { candidate: 'y' } })).toEqual({ candidate: { candidate: 'y' }, type: 'data', connectionId: 'dc_1' });
+});
+
+test('gdy przytnie się własny telefon, nikt nie wypada; prawdziwa cisza nadal rozłącza', () => {
+  vi.useFakeTimers();
+  let t = 0;
+  const notes: string[] = [], problems: string[] = [], quiet = { onSetup: () => {}, onProgress: () => {}, onBeat: () => {}, onStop: () => {} };
+  const host = new Room(true, { name: 'Ania', instrument: 'piano' }, silent, () => {}, { ...quiet, onNotice: (x) => notes.push(x), onProblem: () => {} }, () => t);
+  const guest = new Room(false, { name: 'Jan', instrument: 'piano' }, silent, () => {}, { ...quiet, onProblem: (x) => problems.push(x) }, () => t);
+  host.receive(JSON.stringify({ t: 'hello', v: 3, name: 'Jan', instrument: 'piano' }), 1);
+  const second = (talking: boolean): void => {
+    t += 1000;
+    vi.advanceTimersByTime(1000);
+    if (talking) { host.receive('{"t":"ping","a":0}', 1); guest.receive('{"t":"ping","a":0}'); }
+  };
+  for (let i = 0; i < 5; i++) second(true);
+  // Wczytywanie nut zatrzymuje oba telefony na 20 sekund; zegar budzi się, zanim dojdą zaległe wiadomości.
+  t += 20_000;
+  for (let i = 0; i < 5; i++) second(true);
+  expect([notes, problems]).toEqual([[], []]);
+  for (let i = 0; i < 17; i++) second(false);
+  expect(notes).toEqual(['Jan: rozłączono.']);
+  expect(problems.length).toBeGreaterThan(0);
+  host.close(); guest.close();
+  vi.useRealTimers();
+});
+
+test('serwer kodów, który nie odpowie za pierwszym razem, dostaje kolejne próby, ale nie bez końca', async () => {
+  vi.useFakeTimers();
+  let answers: boolean[] = [], dialed = 0;
+  class Socket {
+    static OPEN = 1;
+    readyState = 0;
+    onmessage?: (e: { data: string }) => void;
+    onclose?: () => void;
+    constructor() {
+      dialed++;
+      if (answers.shift()) setTimeout(() => { this.readyState = 1; this.onmessage?.({ data: '{"type":"OPEN"}' }); }, 50);
+    }
+    send(): void { /* bicie serca */ }
+    close(): void { this.readyState = 3; this.onclose?.(); }
+  }
+  vi.stubGlobal('WebSocket', Socket);
+  const events = { onOpen: () => {}, onText: () => {}, onClose: () => {}, onProblem: () => {} };
+
+  answers = [false, true];
+  const link = new RtcLink(events), code = link.host();
+  await vi.advanceTimersByTimeAsync(12_000);
+  expect(await code).toMatch(/^\d{6}$/);
+  expect(dialed).toBe(2);
+  link.close();
+
+  dialed = 0;
+  const lost = new RtcLink(events), problem = lost.host().catch((e: Error) => e.message);
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(await problem).toContain('Nie udało się połączyć z serwerem kodów');
+  expect(dialed).toBe(3);
+  lost.close();
+
+  // Wyjście z ekranu przerywa próby.
+  dialed = 0;
+  const left = new RtcLink(events), gone = left.host().catch(() => 'koniec');
+  await vi.advanceTimersByTimeAsync(100);
+  left.close();
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect([await gone, dialed]).toEqual(['koniec', 1]);
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
 });

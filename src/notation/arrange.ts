@@ -24,6 +24,8 @@ export interface ArrangeOptions {
   barShift: number;
   /** Nuty usunięte ręcznie. Nadal pomagają znaleźć początek taktu, żeby układ się nie przesuwał. */
   removed?: ReadonlySet<string>;
+  /** Wszystko na jednej pięciolinii, bez podziału na ręce. */
+  oneHand?: boolean;
 }
 
 const PER_BEAT = 4;
@@ -54,9 +56,9 @@ export function arrange(heard: Heard[], beats: Beats, options: ArrangeOptions): 
   let notes = [...merged.values()].sort((a, b) => a.slot - b.slot || a.midi - b.midi);
   if (!notes.length) return { notes: [], fifths: 0, meter, firstBeat: 0, transposed: 0 };
 
-  splitHands(notes);
+  if (!options.oneHand) splitHands(notes);
   notes = simplify(notes, level, meter, down);
-  let fifths = findKey(notes);
+  let fifths = findKey(notes, options.oneHand);
   let transposed = 0;
   if (level === 'easy') {
     // Do C-dur lub a-moll, najkrótszą drogą.
@@ -139,8 +141,8 @@ function simplify<T extends Placed & { loudness: number }>(notes: T[], level: Le
 const MAJOR = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
 const MINOR = [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
 
-/** Tonacja metodą Krumhansla: który profil najlepiej pasuje do użytych dźwięków. */
-export function findKey(notes: Placed[]): number {
+/** Tonacja metodą Krumhansla: który profil najlepiej pasuje do użytych dźwięków. @param tune sama melodia ma mało dźwięków, więc liczy się też to, ile z nich leży poza gamą */
+export function findKey(notes: Placed[], tune = false): number {
   const used = new Array<number>(12).fill(0);
   for (const n of notes) used[n.midi % 12] += Math.min(n.length, 8);
   const fit = (profile: number[], tonic: number): number => {
@@ -151,7 +153,9 @@ export function findKey(notes: Placed[]): number {
       const a = used[(i + tonic) % 12] - mu, b = profile[i] - mp;
       ab += a * b; aa += a * a; bb += b * b;
     }
-    return ab / Math.sqrt(aa * bb);
+    const start = profile === MAJOR ? tonic : tonic + 3;
+    const outside = tune ? [1, 3, 6, 8, 10].reduce((sum, i) => sum + used[(start + i) % 12], 0) / (mu * 12) : 0;
+    return ab / Math.sqrt(aa * bb) - outside * 3;
   };
   let best = -Infinity, major = 0;
   for (let tonic = 0; tonic < 12; tonic++) {

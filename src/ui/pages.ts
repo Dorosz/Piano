@@ -78,7 +78,8 @@ export function openPracticePage(instrument: Instrument, open: (tile: Tile) => P
     ...(instrument === 'guitar' ? [['lessons', 'learn', 'Lekcje', 'Od pustych strun do piosenki z akordami'] as [Tile, IconName, string, string]] : []),
     ['warmup', 'warmup', 'Rozgrzewka', instrument === 'piano' ? 'Gamy i ćwiczenia na palce' : instrument === 'guitar' ? 'Pięć ćwiczeń na obie ręce' : instrument === 'kalimba' ? 'Ćwiczenia na oba kciuki' : 'Ćwiczenia na palce i język'],
     ['memory', 'memory', 'Dźwiękowe memory', 'Powtórz melodię ze słuchu'],
-    ...(instrument === 'piano' ? [] : [(instrument === 'guitar' ? ['mic', 'mic', 'Test mikrofonu', 'Czy telefon słyszy gitarę'] : ['songs', 'songs', 'Pierwsze melodie', 'Dźwięk po dźwięku, z podpowiedzią']) as [Tile, IconName, string, string]]),
+    ...(instrument === 'piano' ? [] : [(instrument === 'guitar' ? ['mic', 'mic', 'Test mikrofonu', 'Czy telefon słyszy gitarę'] : ['songs', 'songs', 'Pierwsze melodie', 'Dźwięk po dźwięku, z podpowiedzią']) as [Tile, IconName, string, string],
+      ['recordings', 'recordings', 'Moje nagrania', 'Nagraj melodię i zamień na nuty'] as [Tile, IconName, string, string]]),
   ];
   return {
     root: page('Ćwiczenia', exit, el('div', 'tiles', ...items.map(([tile, picture, title, text]) => {
