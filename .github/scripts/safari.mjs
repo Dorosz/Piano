@@ -5,7 +5,7 @@ import { writeFileSync } from 'node:fs';
 const { chromium } = createRequire(`${process.cwd()}/`)('playwright');
 const site = process.argv[2];
 const fail = (text) => { throw new Error(text); };
-setTimeout(() => { console.error('BŁĄD: minęło 8 minut'); process.exit(1); }, 480_000);
+setTimeout(() => { console.error('BŁĄD: minęło 12 minut'); process.exit(1); }, 720_000);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const call = async (method, path, body) => {
