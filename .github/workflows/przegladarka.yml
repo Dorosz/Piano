@@ -51,8 +51,9 @@ jobs:
   safari:
     needs: build
     if: needs.build.outputs.mechanika == 'tak'
-    runs-on: macos-26-intel
-    timeout-minutes: 60
+    # Procesor Apple i iOS 18: na komputerach z Intelem symulator iOS 26 bez przerwy zajmuje cały procesor i gubi stuknięcia.
+    runs-on: macos-15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -67,9 +68,9 @@ jobs:
           (cd "$GITHUB_WORKSPACE" && npx vite preview --port 4182 > /dev/null 2>&1 &)
           UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
           xcrun simctl bootstatus "$UDID" -b
-          # Świeży symulator przez kilkanaście minut zajmuje cały procesor (obciążenie ponad 600) i gubi stuknięcia.
+          # Świeży symulator przez kilka minut zajmuje cały procesor.
           sudo mdutil -a -i off > /dev/null || true
-          for i in $(seq 90); do
+          for i in $(seq 30); do
             LOAD=$(sysctl -n vm.loadavg | awk '{print int($2)}'); echo "obciążenie: $LOAD"
             [ "$LOAD" -lt 8 ] && break; sleep 10
           done
