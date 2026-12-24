@@ -1,6 +1,7 @@
 import { emulator, setAudioSession } from '../emulator/emulator';
 import { PitchListener, WINDOW, type Pluck, type Reading } from './PitchListener';
 import { desktop } from '../desktop';
+import { web } from '../web';
 import { Boost } from './boost';
 
 export interface MicEvents {
@@ -128,7 +129,9 @@ export class Microphone {
       console.error('PianoTrainer: mikrofon błąd', name);
       this.events.onState(
         name === 'NotAllowedError' ? desktop ? 'Windows blokuje mikrofon. Otwórz Ustawienia, Prywatność i zabezpieczenia, Mikrofon i zezwól aplikacjom klasycznym.'
+          : web ? 'Strona nie ma zgody na mikrofon. Dotknij ikony przy adresie strony i zezwól na mikrofon. Na iPhonie możesz też sprawdzić Ustawienia, Aplikacje, Safari, Mikrofon.'
           : 'Aplikacja nie ma zgody na mikrofon. Włącz ją w ustawieniach telefonu, w uprawnieniach tej aplikacji.'
+          : name === 'NotSupportedError' && !window.isSecureContext ? 'Przeglądarka blokuje mikrofon na tej stronie. Otwórz ją pod adresem zaczynającym się od https.'
           : name === 'NotFoundError' ? 'Nie znajduję mikrofonu.'
             : 'Nie udało się włączyć mikrofonu. Zamknij inne aplikacje, które go używają, i spróbuj ponownie.');
     }

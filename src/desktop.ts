@@ -22,7 +22,7 @@ interface Desktop {
 
 export const desktop = (window as { desktop?: Desktop }).desktop;
 /** „z tego telefonu” albo „z tego komputera”. */
-export const DEVICE = desktop ? 'komputera' : 'telefonu';
+export const DEVICE = desktop || !/Android|iP(hone|ad|od)|Mobile/.test(navigator.userAgent) ? 'komputera' : 'telefonu';
 if (desktop) {
   window.confirm = desktop.confirm;
   window.prompt = desktop.prompt;

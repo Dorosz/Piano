@@ -4,6 +4,7 @@ import { flute } from './flute/fingering';
 import { createMidiInput } from './midi/MidiInput';
 import { pianoSound, rolandTone } from './piano/sounds';
 import { real } from './views/real';
+import { startWeb } from './web';
 import { Library } from './library/library';
 import type { Score } from './score/types';
 import { Profiles, type Instrument } from './settings';
@@ -290,7 +291,9 @@ async function openRecordings(): Promise<void> {
 }
 
 // Przycisk „wstecz” na Androidzie. Zwraca false, gdy nie ma dokąd wrócić.
-Object.assign(window, { goBack: (): boolean => { if (!player && !screen) return false; showMenu(); return true; } });
+const goBack = (): boolean => { if (!player && !screen) return false; showMenu(); return true; };
+Object.assign(window, { goBack });
+startWeb(goBack);
 
 document.body.append(debug.root);
 debug.setVisible(profiles.active.settings.debug);
