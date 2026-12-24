@@ -54,6 +54,8 @@ const tap = async (text) => {
   await until(`nie ma przycisku ${text}`, `${has} return !!b`, text);
   for (let i = 1; i <= 3; i++) {
     const button = await run(`${has} return b`, text);
+    // Spóźnione stuknięcie zadziałało i przycisk zniknął. Skutek i tak sprawdza następny krok.
+    if (!button && i > 1) return;
     if (await touch(button)) return;
     console.log(`„${text}”: stuknięcie ${i} nie doszło`);
   }
