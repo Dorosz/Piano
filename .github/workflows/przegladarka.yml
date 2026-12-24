@@ -35,6 +35,13 @@ jobs:
           (cd "$GITHUB_WORKSPACE" && npx vite preview --port 4182 > /dev/null 2>&1 &)
           sleep 4
           node "$GITHUB_WORKSPACE/.github/scripts/przegladarka.mjs" http://localhost:4182/ ws://127.0.0.1:9000/peerjs
+      # Nie blokuje, bo publiczny serwer może mieć przerwę bez naszej winy. Wynik jest w logu.
+      - name: Prawdziwy serwer kodów
+        continue-on-error: true
+        run: |
+          cd "$RUNNER_TEMP/proba"
+          node "$GITHUB_WORKSPACE/.github/scripts/serwer-kodow.mjs" http://localhost:4182/
+          node "$GITHUB_WORKSPACE/.github/scripts/przegladarka.mjs" http://localhost:4182/
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: przegladarka, path: "${{ runner.temp }}/proba/*.png", if-no-files-found: ignore }
