@@ -107,12 +107,14 @@ await part('wspólne granie', async () => {
   await until('iPhone nie widzi gościa', 'return document.querySelectorAll(".member").length === 2');
   await shot('safari-pokoj.png');
   // Symulator bywa wolny, więc odliczanie zapamiętuje sama strona.
-  await run('window.counted = false; setInterval(() => { window.counted ||= !!document.querySelector(".countdown"); }, 100);');
+  await run('window.counted = false; window.stall = 0; let t = performance.now(); setInterval(() => { window.counted ||= !!document.querySelector(".countdown"); window.stall = Math.max(window.stall, performance.now() - t); t = performance.now(); }, 100);');
   await click(/^Gotowe$/); await tap('Gotowe');
   await until('nie ma odliczania', 'return window.counted');
   await sleep(12_000);
   await shot('safari-gra.png');
+  if (await run('return !document.querySelector(".player")')) fail(`gra się urwała. Safari przycięło się na ${await run('return Math.round(window.stall)')} ms. Safari: ${await run('return document.querySelector(".hint")?.textContent')} Chromium: ${await page.locator('body').innerText()}`);
   if (await run('const o = document.querySelector(".overlay"); return !!o && getComputedStyle(o).display !== "none" && o.offsetHeight > 0')) fail('gra się nie zaczęła');
+  console.log('najdłuższe przycięcie Safari:', await run('return Math.round(window.stall)'), 'ms');
   await tap('Zakończ');
   await page.getByText('kończy granie').waitFor();
   console.log('wspólne granie iPhone (Safari) z Chromium: połączenie, start i koniec');

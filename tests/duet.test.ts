@@ -149,7 +149,7 @@ describe('ustalenia telefonów', () => {
     expect(log).toEqual(['ania stop']);
     expect([host.setup!.startAt, guest.setup!.startAt]).toEqual([undefined, undefined]);
     cut();
-    vi.advanceTimersByTime(8000);
+    vi.advanceTimersByTime(12_000);
     expect(log.some((l) => l.startsWith('jan Połączenie'))).toBe(true);
     expect(host.setup!.members.map((m) => m.name)).toEqual(['Ania']);
   });
@@ -270,4 +270,28 @@ test('zaproszenie ma wszystkie pola, bez których serwer kodów rozłącza', () 
   expect(Object.keys(signalPayload('OFFER', 'dc_1', { sdp })).sort()).toEqual(['browser', 'connectionId', 'label', 'reliable', 'sdp', 'serialization', 'type']);
   expect(signalPayload('ANSWER', 'dc_1', { sdp })).toEqual({ sdp, type: 'data', connectionId: 'dc_1' });
   expect(signalPayload('CANDIDATE', 'dc_1', { candidate: { candidate: 'y' } })).toEqual({ candidate: { candidate: 'y' }, type: 'data', connectionId: 'dc_1' });
+});
+
+test('gdy przytnie się własny telefon, nikt nie wypada; prawdziwa cisza nadal rozłącza', () => {
+  vi.useFakeTimers();
+  let t = 0;
+  const notes: string[] = [], problems: string[] = [], quiet = { onSetup: () => {}, onProgress: () => {}, onBeat: () => {}, onStop: () => {} };
+  const host = new Room(true, { name: 'Ania', instrument: 'piano' }, silent, () => {}, { ...quiet, onNotice: (x) => notes.push(x), onProblem: () => {} }, () => t);
+  const guest = new Room(false, { name: 'Jan', instrument: 'piano' }, silent, () => {}, { ...quiet, onProblem: (x) => problems.push(x) }, () => t);
+  host.receive(JSON.stringify({ t: 'hello', v: 3, name: 'Jan', instrument: 'piano' }), 1);
+  const second = (talking: boolean): void => {
+    t += 1000;
+    vi.advanceTimersByTime(1000);
+    if (talking) { host.receive('{"t":"ping","a":0}', 1); guest.receive('{"t":"ping","a":0}'); }
+  };
+  for (let i = 0; i < 5; i++) second(true);
+  // Wczytywanie nut zatrzymuje oba telefony na 15 sekund; zegar budzi się, zanim dojdą zaległe wiadomości.
+  t += 15_000;
+  for (let i = 0; i < 5; i++) second(true);
+  expect([notes, problems]).toEqual([[], []]);
+  for (let i = 0; i < 12; i++) second(false);
+  expect(notes).toEqual(['Jan: rozłączono.']);
+  expect(problems.length).toBeGreaterThan(0);
+  host.close(); guest.close();
+  vi.useRealTimers();
 });

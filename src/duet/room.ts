@@ -41,8 +41,9 @@ const VERSION = 3;
 /** Najwięcej osób naraz. */
 export const MAX_MEMBERS = 4;
 export const COUNTDOWN_MS = 10_000;
-/** Tyle ciszy oznacza zerwane połączenie. */
-const LOST_MS = 6000;
+/** Tyle ciszy oznacza zerwane połączenie. Starszy telefon potrafi zamilknąć na kilka sekund, gdy wczytuje nuty. */
+const LOST_MS = 10_000;
+const TICK_MS = 1000;
 
 /**
  * Wspólne ustalenia wszystkich telefonów i wspólny zegar. Ustalenia trzyma telefon, który zaprosił;
@@ -59,11 +60,13 @@ export class Room {
   /** U zapraszającego: połączenia gości, w kolejności osób od drugiej. */
   private guests: { peer: number; heard: number }[] = [];
   private timers: ReturnType<typeof setInterval>[] = [];
+  /** Ostatnie wywołanie zegara. */
+  private ticked: number;
 
   constructor(private readonly host: boolean, private readonly self: { name: string; instrument: Instrument }, song: DuetSong,
     private readonly sendText: (text: string, peer?: number) => void, private readonly events: RoomEvents, private readonly now = (): number => performance.now()) {
     this.song = song;
-    this.heard = now();
+    this.heard = this.ticked = now();
     if (host) this.setup = { tempo: 75, mode: 'wait', members: [this.member(self, 'melody')] };
     else {
       this.send({ t: 'hello', v: VERSION, ...self });
@@ -71,9 +74,13 @@ export class Room {
     }
     this.timers.push(setInterval(() => {
       this.ping();
+      // Gdy przyciął się ten telefon, wiadomości innych dopiero czekają na odbiór: to nie ich cisza.
+      const late = this.now() - this.ticked - TICK_MS;
+      this.ticked = this.now();
+      if (late > TICK_MS) { this.heard += late; for (const g of this.guests) g.heard += late; }
       if (host) for (const g of [...this.guests]) { if (this.now() - g.heard > LOST_MS) this.left(g.peer); }
       else if (this.now() - this.heard > LOST_MS) this.events.onProblem('Połączenie zostało przerwane.');
-    }, 1000));
+    }, TICK_MS));
   }
 
   close(): void { this.timers.forEach(clearInterval); }
