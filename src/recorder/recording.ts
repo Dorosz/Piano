@@ -1,4 +1,5 @@
 import type { Heard } from '../notation/types';
+import type { Instrument } from '../settings';
 
 /** Czasy w milisekundach od pierwszego klawisza. */
 export type PlayedNote = [time: number, duration: number, midi: number, velocity: number];
@@ -16,6 +17,8 @@ export interface Recording {
   speed: 0.5 | 1 | 2;
   meter: 3 | 4;
   barShift: number;
+  /** Brak oznacza pianino. */
+  instrument?: Exclude<Instrument, 'piano'>;
 }
 
 /** Zbiera klawisze podczas swobodnej gry. Zegar rusza od pierwszego klawisza. */

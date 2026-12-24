@@ -2,6 +2,8 @@ import type { Recording } from './recording';
 
 const TICKS = 480;
 const MS_PER_BEAT = 500;
+/** Numery brzmień General MIDI, od zera. */
+const PROGRAMS = { piano: 0, guitar: 24, kalimba: 108, flute: 74 };
 
 /** Wierna kopia gry: czasy co do ~1 ms, siła i pedał. Bez podziału na takty, bo gra była swobodna. */
 export function toMidiFile(r: Recording): Uint8Array<ArrayBuffer> {
@@ -15,7 +17,8 @@ export function toMidiFile(r: Recording): Uint8Array<ArrayBuffer> {
   events.sort((a, b) => a.time - b.time || a.order - b.order);
 
   const title = [...new TextEncoder().encode(r.title)];
-  const track = [0, 0xff, 0x03, ...length(title.length), ...title, 0, 0xff, 0x51, 3, ...int(MS_PER_BEAT * 1000, 3)];
+  const track = [0, 0xff, 0x03, ...length(title.length), ...title, 0, 0xff, 0x51, 3, ...int(MS_PER_BEAT * 1000, 3),
+    ...(r.instrument ? [0, 0xc0, PROGRAMS[r.instrument]] : [])];
   let last = 0;
   for (const e of events) {
     const tick = Math.round((e.time * TICKS) / MS_PER_BEAT);

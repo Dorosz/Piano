@@ -5,36 +5,42 @@ import type { MidiInput } from '../midi/MidiInput';
 import { arrange } from '../notation/arrange';
 import { toMusicXml } from '../notation/musicxml';
 import { findBeats } from '../notation/rhythm';
-import type { Profile } from '../settings';
+import { Microphone } from '../mic/Microphone';
+import { midiName } from '../mic/pitch';
+import type { Instrument, Profile } from '../settings';
 import { button, el, errorText } from '../ui/dom';
 import { screenFrame, type Screen } from '../ui/screen';
 import { Keyboard, fitCanvas } from '../views/keyboard';
 import { toMidiFile } from './midiFile';
 import { pianoSound } from '../piano/sounds';
-import { phoneOutput, pianoOutput, playRecording } from './playback';
+import { instrumentOutput, phoneOutput, pianoOutput, playRecording } from './playback';
+import { Transcriber } from './transcriber';
 import { clock, Recorder, Recordings, toHeard, type Recording } from './recording';
 
 export interface RecorderOptions {
   profile: Profile;
   midi: MidiInput;
+  /** Czym gra ta osoba: pianino wysyła klawisze, a pozostałych słucha mikrofon. */
+  instrument: Instrument;
   hasPiano(): boolean;
   practice(title: string, xml: string): Promise<void>;
   exit(): void;
 }
 
+const NAMES = { guitar: 'Gitara', kalimba: 'Kalimba', flute: 'Flet' };
 const MUSICXML = 'application/vnd.recordare.musicxml+xml';
 
 /** Zamienia swobodną grę na zapis nutowy: szuka uderzeń, taktów, rąk i tonacji. */
 export function toNotation(r: Recording, author: string): string {
   const heard = toHeard(r);
   const beats = findBeats(heard, r.speed);
-  return toMusicXml(arrange(heard, beats, { level: 'full', meter: r.meter, barShift: r.barShift }), r.title, beats.bpm, author);
+  return toMusicXml(arrange(heard, beats, { level: 'full', meter: r.meter, barShift: r.barShift, oneHand: !!r.instrument }), r.title, beats.bpm, author, r.instrument && NAMES[r.instrument]);
 }
 
 export function openRecorder(options: RecorderOptions): Screen {
-  const { profile, midi } = options;
+  const { profile, midi } = options, instrument = options.instrument === 'piano' ? undefined : options.instrument;
   const saved = new Recordings(profile.id);
-  const frame = screenFrame('Moje nagrania', options.exit, 'piano');
+  const frame = screenFrame('Moje nagrania', options.exit, options.instrument);
   let recorder: Recorder | undefined;
   /** Sprząta po bieżącym widoku: odtwarzanie, zegar, rysunek nut. */
   let leave: () => void = () => {};
@@ -50,13 +56,15 @@ export function openRecorder(options: RecorderOptions): Screen {
   function showList(problem = ''): void {
     open(() => {
       const list = el('div', 'recordings');
-      for (const r of saved.list) {
+      const mine = saved.list.filter((r) => r.instrument === instrument);
+      for (const r of mine) {
         const b = button('', () => showRecording(r), 'recording');
         b.append(el('strong', '', r.title), el('span', 'muted', `${clock(r.length)} · ${r.notes.length} nut`));
         list.append(b);
       }
-      if (!saved.list.length) {
-        list.append(el('p', 'muted', 'Tu pojawią się Twoje utwory. Dotknij „Nagraj” i graj, co chcesz: aplikacja zapamięta każdy klawisz, jego siłę, długość i pedał.'));
+      if (!mine.length) {
+        list.append(el('p', 'muted', instrument === 'guitar' ? 'Tu pojawią się Twoje melodie. Nastrój gitarę, dotknij „Nagraj” i graj pojedyncze dźwięki: aplikacja zamieni je na nuty z tabulaturą. Całych uderzeń akordów nie zapisuje.'
+          : instrument ? 'Tu pojawią się Twoje melodie. Dotknij „Nagraj” i graj blisko urządzenia, a aplikacja zamieni dźwięki na nuty.' : 'Tu pojawią się Twoje utwory. Dotknij „Nagraj” i graj, co chcesz: aplikacja zapamięta każdy klawisz, jego siłę, długość i pedał.'));
       }
       frame.body.replaceChildren(el('p', 'hint', problem), list);
     }, button('● Nagraj', startRecording, 'primary'));
@@ -69,20 +77,28 @@ export function openRecorder(options: RecorderOptions): Screen {
       frame.play(true);
       const time = el('p', 'big-note', '0:00');
       const info = el('p', 'command small');
-      const canvas = el('canvas', 'record-keys');
+      const canvas = el('canvas', 'record-keys'), name = el('p', 'command');
       frame.body.replaceChildren(el('div', 'column center record', time, info, canvas));
       let id = 0;
+      let transcriber: Transcriber | undefined, problem = instrument ? 'Włączam mikrofon…' : '';
+      const mic = instrument && new Microphone({
+        onState: (text) => { problem = text ?? ''; frame.setMic(!text); },
+        onSamples: (samples, rate, now) => { (transcriber ??= new Transcriber(instrument, rate, take)).process(samples, now); },
+      });
+      if (instrument) canvas.replaceWith(name);
+      mic?.start();
       const draw = (): void => {
         const now = performance.now();
         time.textContent = clock(take.elapsed(now));
-        info.textContent = !options.hasPiano() && !emulator.on ? 'Nie widzę pianina. Podłącz je w menu albo włącz pianino na ekranie.'
+        name.textContent = transcriber?.now.map(midiName).join(' ') || ' ';
+        info.textContent = problem ? problem : instrument ? (take.notes.length ? `Nagrywam. Dźwięki: ${take.notes.length}` : 'Graj. Nagranie ruszy od pierwszego dźwięku.') : !options.hasPiano() && !emulator.on ? 'Nie widzę pianina. Podłącz je w menu albo włącz pianino na ekranie.'
           : take.notes.length ? `Nagrywam: ${take.notes.length} nut` : 'Graj. Nagranie ruszy od pierwszego klawisza.';
         drawKeys(canvas, held);
         id = requestAnimationFrame(draw);
       };
       draw();
       // Wyjście w dowolny sposób zapisuje nagranie, żeby pomysł nie przepadł.
-      return () => { cancelAnimationFrame(id); finish(take); };
+      return () => { cancelAnimationFrame(id); mic?.stop(); frame.setMic(false); finish(take); };
     }, button('■ Zakończ', () => showList(), 'primary'));
   }
 
@@ -93,6 +109,7 @@ export function openRecorder(options: RecorderOptions): Screen {
     const now = new Date();
     const r = take.finish(performance.now(), `Mój utwór ${now.toLocaleDateString('pl-PL', { day: 'numeric', month: 'long' })}, ${now.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}`);
     if (!r) return;
+    if (instrument) r.instrument = instrument;
     try { saved.add(r); lastProblem = ''; } catch (e) { lastProblem = errorText(e); }
     // Po zakończeniu pokazujemy od razu nowe nagranie.
     queueMicrotask(() => { if (!stopped) showRecording(r, lastProblem); });
@@ -116,21 +133,21 @@ export function openRecorder(options: RecorderOptions): Screen {
         save();
         void redraw();
       }, 'title');
-      const canvas = el('canvas', 'record-keys');
+      const canvas = el(r.instrument ? 'p' : 'canvas', r.instrument ? 'command' : 'record-keys');
       let starting = false;
       const play = button('▶ Odtwórz', () => run(async () => {
         if (stopPlaying) { stopPlaying(); return; }
         if (starting) return;
-        const output = options.hasPiano()
+        const output = r.instrument ? instrumentOutput(r.instrument, r.notes.map(([, , n]) => n)) : options.hasPiano()
           ? pianoOutput((bytes) => midi.send(bytes), (e) => { message.textContent = errorText(e); stopPlaying?.(); })
           : phoneOutput();
         starting = true;
-        if (!options.hasPiano()) await pianoSound.ready();
+        if (!r.instrument && !options.hasPiano()) await pianoSound.ready();
         starting = false;
         if (!play.isConnected) { output.close(); return; }
         play.textContent = '■ Zatrzymaj';
         canvas.hidden = false;
-        stopPlaying = playRecording(r, output, (_, keys) => drawKeys(canvas, keys), () => {
+        stopPlaying = playRecording(r, output, (_, keys) => { if (canvas instanceof HTMLCanvasElement) drawKeys(canvas, keys); else canvas.textContent = [...keys].map(midiName).join(' ') || ' '; }, () => {
           stopPlaying = undefined;
           play.textContent = '▶ Odtwórz';
           canvas.hidden = true;
@@ -149,7 +166,7 @@ export function openRecorder(options: RecorderOptions): Screen {
           osmd ??= new OpenSheetMusicDisplay(sheet, {
             backend: 'svg', autoResize: false, drawTitle: false, drawComposer: false, drawPartNames: false, drawPartAbbreviations: false,
           });
-          await osmd.load(toNotation(r, profile.name));
+          await osmd.load(await picture(toNotation(r, profile.name)));
           if (mine !== turn) return;
           osmd.Zoom = 0.62;
           osmd.render();
@@ -173,8 +190,10 @@ export function openRecorder(options: RecorderOptions): Screen {
         pdf.disabled = true;
         run(async () => {
           try {
-            const { toPdf } = await import('../print/pdf');
-            await shareFile(r.title, 'pdf', 'application/pdf', await toPdf(toNotation(r, profile.name)));
+            const xml = toNotation(r, profile.name);
+            const file = r.instrument ? await (await import('../print/song')).songPdf((await import('../score/loadScore')).loadScore(xml, r.title), r.instrument)
+              : await (await import('../print/pdf')).toPdf(xml);
+            await shareFile(r.title, 'pdf', 'application/pdf', file);
           } finally { pdf.disabled = false; }
         });
       });
@@ -197,6 +216,14 @@ export function openRecorder(options: RecorderOptions): Screen {
     }, button('← Nagrania', () => showList()), button('● Nagraj', startRecording));
     // W tle zegar stoi, więc pianino trzymałoby ostatni dźwięk.
     hide = () => stopPlaying?.();
+  }
+
+  /** Gitara ma pod nutami tabulaturę. */
+  async function picture(xml: string): Promise<string> {
+    if (instrument !== 'guitar') return xml;
+    const [{ loadScore }, { fitTo }, { tabXml }] = await Promise.all([import('../score/loadScore'), import('../practice/fit'), import('../guitar/tab')]);
+    const fitted = fitTo(loadScore(xml, ''), 'guitar');
+    return fitted ? tabXml(fitted.score, fitted.notes, fitted.shift) : xml;
   }
 
   const held = new Set<number>();

@@ -31,13 +31,13 @@ const DUET: TileInfo = ['duet', 'duet', 'Wspólne granie', 'Od 2 do 4 telefonów
 function content(instrument: Instrument, s: Settings): TileInfo[] {
   const learn = (title: string, done: number[] | undefined, all: number): TileInfo => ['cards', 'learn', title, cards(done, all)];
   if (instrument === 'guitar') {
-    return [learn('Poznaj gitarę', s.guitarCards, 8), ['practice', 'warmup', 'Ćwiczenia', 'Lekcje, rozgrzewka, memory'], ['tuner', 'tuner', 'Nastrój', 'Który kluczek i w którą stronę'], DUET];
+    return [learn('Poznaj gitarę', s.guitarCards, 8), ['practice', 'warmup', 'Ćwiczenia', 'Lekcje, memory, nagrania'], ['tuner', 'tuner', 'Nastrój', 'Który kluczek i w którą stronę'], DUET];
   }
   if (instrument === 'kalimba') {
-    return [learn('Poznaj kalimbę', s.kalimbaCards, 10), ['practice', 'warmup', 'Ćwiczenia', 'Rozgrzewka, memory, melodie'], ['tuner', 'tuner', 'Nastrój', '17 języczków, od C do E'], DUET];
+    return [learn('Poznaj kalimbę', s.kalimbaCards, 10), ['practice', 'warmup', 'Ćwiczenia', 'Melodie, memory, nagrania'], ['tuner', 'tuner', 'Nastrój', '17 języczków, od C do E'], DUET];
   }
   if (instrument === 'flute') {
-    return [learn('Poznaj flet', s.fluteCards, 12), ['practice', 'warmup', 'Ćwiczenia', 'Rozgrzewka, memory, melodie'], ['tuner', 'tuner', 'Nastrój', 'Czy flet brzmi równo'], DUET];
+    return [learn('Poznaj flet', s.fluteCards, 12), ['practice', 'warmup', 'Ćwiczenia', 'Melodie, memory, nagrania'], ['tuner', 'tuner', 'Nastrój', 'Czy flet brzmi równo'], DUET];
   }
   return [learn('Poznaj pianino', s.pianoCards, 25), ['practice', 'warmup', 'Ćwiczenia', 'Rozgrzewka i dźwiękowe memory'], ['recordings', 'recordings', 'Moje nagrania', 'Nagraj i zamień na nuty'], DUET];
 }

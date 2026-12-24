@@ -1,3 +1,8 @@
+import { FLUTE_NOTES } from '../src/flute/fingering';
+import { WINDOW } from '../src/mic/PitchListener';
+import { midiToFreq } from '../src/mic/pitch';
+import { fluteTone, kalimbaTone, pluckedString } from '../src/mic/synth';
+import { Transcriber, type Heard } from '../src/recorder/transcriber';
 import { expect, test } from 'vitest';
 import { toMidiFile } from '../src/recorder/midiFile';
 import { Recorder } from '../src/recorder/recording';
@@ -65,4 +70,41 @@ test('plik MIDI ma czas, siłę i pedał', () => {
   expect(bytes.slice(0, 4)).toEqual([0x4d, 0x54, 0x68, 0x64]);
   expect(bytes.slice(start)).toEqual([0x90, 60, 80, 0x81, 0x70, 0xb0, 64, 127, 0x81, 0x70, 0x80, 60, 0, 0, 0x90, 60, 33,
     0x83, 0x60, 0x80, 60, 0, 0, 0xb0, 64, 0, 0, 0xff, 0x2f, 0]);
+});
+
+/** Gra melodię na sztucznym instrumencie i przepuszcza ją przez rozpoznawanie, tak jak mikrofon. */
+function record(instrument: Heard, tune: [midis: number[], beats: number][], beat: number): Recorder {
+  const rate = 48000, seconds = tune.reduce((s, [, b]) => s + b * beat, 0) + 2;
+  const sound = new Float32Array(Math.ceil(seconds * rate)).map((_, i) => Math.sin(i * 12.9898) * 0.0006);
+  let at = 0.5;
+  for (const [midis, beats] of tune) {
+    for (const midi of midis) {
+      const f = midiToFreq(midi), long = beats * beat;
+      const tone = instrument === 'guitar' ? pluckedString(f, rate, long) : instrument === 'kalimba' ? kalimbaTone(f, rate, 1.5) : fluteTone(f, rate, long - 0.03);
+      tone.forEach((v, i) => { sound[Math.round(at * rate) + i] += v * 0.4; });
+    }
+    at += beats * beat;
+  }
+  const r = new Recorder(), t = new Transcriber(instrument, rate, r);
+  for (let end = WINDOW; end <= sound.length; end += 1600) t.process(sound.subarray(end - WINDOW, end), (end / rate) * 1000);
+  return r;
+}
+
+test('gitara, kalimba i flet: zagrana melodia wraca jako te same nuty i rytm', () => {
+  const tune: [number, number][] = [[0, 1], [2, 1], [4, 1], [5, 1], [7, 2], [7, 2], [5, 1], [4, 1], [2, 1], [4, 1], [0, 4]];
+  for (const [instrument, base] of [['guitar', 48], ['guitar', 60], ['kalimba', 60], ['flute', FLUTE_NOTES[0]]] as const) {
+    const done = record(instrument, tune.map(([m, b]) => [[base + m], b]), 0.5).finish(1e6, 'Próba')!;
+    done.instrument = instrument;
+    const score = loadScore(toNotation(done, ''));
+    expect(score.notes.map((n) => n.midi), instrument).toEqual(tune.map(([m]) => base + m));
+    const unit = score.notes[1].startBeat - score.notes[0].startBeat;
+    expect(score.notes.map((n) => (n.startBeat - score.notes[0].startBeat) / unit), instrument).toEqual([0, 1, 2, 3, 4, 6, 8, 9, 10, 11, 12]);
+    expect(score.notes.every((n) => n.hand === 'R')).toBe(true);
+    expect(toNotation(done, '')).not.toContain('<staff>2</staff>');
+  }
+});
+
+test('kalimba: dwa języczki naraz to jeden akord', () => {
+  const done = record('kalimba', [[[60, 64], 1], [[62], 1], [[64, 67], 1], [[72], 1]], 0.6).finish(1e6, 'Próba')!;
+  expect(done.notes.map(([, , midi]) => midi)).toEqual([60, 64, 62, 64, 67, 72]);
 });

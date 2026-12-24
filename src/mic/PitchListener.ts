@@ -21,9 +21,11 @@ export class PitchListener {
   private readonly long = PitchDetector.forFloat32Array(WINDOW);
   private readonly short = PitchDetector.forFloat32Array(SHORT);
   private noise = Infinity;
-  private recent: { time: number; level: number }[] = [];
+  private recent: { time: number; level: number; gap: number }[] = [];
   private attack?: { time: number; last?: number };
   private quietUntil = 0;
+  /** Chwila ostatniego uderzenia. */
+  private struck = -Infinity;
   /** Wysokość ostatniego szarpnięcia i kandydat na nowe, rozpoznane po samej zmianie wysokości. */
   private sounding?: number;
   private loudness = 0;
@@ -50,9 +52,15 @@ export class PitchListener {
 
     this.recent = this.recent.filter((r) => now - r.time <= 160);
     const before = this.recent.length ? Math.min(...this.recent.map((r) => r.level)) : Infinity;
-    this.recent.push({ time: now, level });
-    if (level > gate && level > before * 1.7 && now >= this.quietUntil) {
+    // Palec wycisza strunę tuż przed powtórzeniem dźwięku, czasem na krócej niż odstęp odczytów, więc szukamy też przerwy pomiędzy nimi.
+    // Cisza sprzed ostatniego uderzenia nie może zapowiadać następnego.
+    const gap = now - this.struck < 50 ? Infinity : Math.min(rms(samples, WINDOW - LEVEL * 1.5, LEVEL), rms(samples, WINDOW - LEVEL * 2, LEVEL));
+    const again = this.recent.length > 0 && level > gate * 2 && level > Math.min(gap, ...this.recent.map((r) => r.gap)) * 2;
+    this.recent.push({ time: now, level, gap });
+    if (level > gate && (level > before * 1.7 || again) && now >= this.quietUntil) {
       this.attack = { time: now };
+      this.struck = now;
+      for (const r of this.recent) r.gap = Infinity;
       this.quietUntil = now + 140;
     }
 
@@ -106,8 +114,8 @@ export class PitchListener {
   }
 }
 
-function rms(samples: Float32Array, from: number): number {
+function rms(samples: Float32Array, from: number, count = samples.length - from): number {
   let sum = 0;
-  for (let i = from; i < samples.length; i++) sum += samples[i] * samples[i];
-  return Math.sqrt(sum / (samples.length - from));
+  for (let i = from; i < from + count; i++) sum += samples[i] * samples[i];
+  return Math.sqrt(sum / count);
 }

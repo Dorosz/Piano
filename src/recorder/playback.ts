@@ -1,3 +1,5 @@
+import { midiToFreq } from '../mic/pitch';
+import { fluteTone, kalimbaTone, pluckedString } from '../mic/synth';
 import { PIANO_CHANNEL, pianoSound } from '../piano/sounds';
 import type { Recording } from './recording';
 
@@ -65,6 +67,40 @@ export function phoneOutput(shared?: AudioContext): Output {
       if (!down) { waiting.forEach(release); waiting.clear(); }
     },
     close: () => { if (!shared) void ctx.close(); },
+  };
+}
+
+/** Gitara, kalimba albo flet z głośnika. Dźwięki liczymy z góry, żeby odtwarzanie się nie zacinało. */
+export function instrumentOutput(instrument: NonNullable<Recording['instrument']>, midis: Iterable<number>): Output {
+  const ctx = new AudioContext(), main = ctx.createDynamicsCompressor(), rate = ctx.sampleRate;
+  void ctx.resume();
+  main.connect(ctx.destination);
+  const sounds = new Map([...new Set(midis)].map((midi) => {
+    const f = midiToFreq(midi);
+    const samples = instrument === 'guitar' ? pluckedString(f, rate, 4) : instrument === 'kalimba' ? kalimbaTone(f, rate, 2) : fluteTone(f, rate, 12.5);
+    const buffer = ctx.createBuffer(1, samples.length, rate);
+    buffer.copyToChannel(samples, 0);
+    return [midi, buffer] as const;
+  }));
+  const playing = new Map<number, GainNode>();
+  const noteOff = (midi: number): void => {
+    playing.get(midi)?.gain.setTargetAtTime(0, ctx.currentTime, instrument === 'flute' ? 0.02 : 0.12);
+    playing.delete(midi);
+  };
+  return {
+    noteOn(midi, velocity) {
+      noteOff(midi);
+      const node = ctx.createBufferSource(), gain = ctx.createGain();
+      node.buffer = sounds.get(midi)!;
+      gain.gain.value = 0.3 + 0.6 * (velocity / 127);
+      node.connect(gain).connect(main);
+      node.start();
+      node.onended = () => gain.disconnect();
+      playing.set(midi, gain);
+    },
+    noteOff,
+    pedal: () => {},
+    close: () => { void ctx.close(); },
   };
 }
 

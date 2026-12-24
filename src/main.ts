@@ -212,7 +212,7 @@ async function openTile(tile: Exclude<Tile, 'recordings'>): Promise<void> {
   if (screen) return;
   const { settings } = profiles.active, { instrument } = settings;
   if (tile === 'practice') {
-    screen = openPracticePage(instrument, (next) => { screen = undefined; return openTile(next as typeof tile); }, showMenu);
+    screen = openPracticePage(instrument, (next) => { screen = undefined; return next === 'recordings' ? openRecordings() : openTile(next); }, showMenu);
     app.replaceChildren(screen.root);
     return;
   }
@@ -280,6 +280,7 @@ async function openRecordings(): Promise<void> {
   screen = openRecorder({
     profile: profiles.active,
     midi,
+    instrument: profiles.active.settings.instrument,
     hasPiano: () => status.names.length > 0,
     practice: async (title, xml) => {
       await useSong((await library.add(title, xml, { recorded: true })).song.id);

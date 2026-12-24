@@ -204,6 +204,14 @@ W menu pianina wybierz **Moje nagrania → Nagraj** i graj, co chcesz. Aplikacja
 
 Zapis nutowy to przybliżenie, bo przy swobodnej grze program musi zgadnąć tempo i takty. Najlepiej wychodzi przy równej grze. Gdy się nie zgadza, zmień tempo, metrum albo przesuń takt pod przyciskami.
 
+### Gitara, kalimba i flet
+
+Wybierz instrument, potem **Ćwiczenia → Moje nagrania → Nagraj**. Tu słucha mikrofon, więc graj blisko urządzenia i w ciszy. Nagranie zamienia się w nuty, a gitara dostaje pod nimi tabulaturę. Odtwarzanie, **Ćwicz ten utwór**, druk, MusicXML i MIDI działają tak samo jak przy pianinie.
+
+- **Gitara:** tylko melodie z pojedynczych dźwięków. Całych uderzeń akordów aplikacja nie zapisuje. Najpierw nastrój gitarę.
+- **Kalimba:** może być kilka języczków naraz. Ten sam języczek szarpnięty dwa razy bardzo szybko (częściej niż co ok. 0,3 s) może zapisać się raz.
+- **Flet:** powtarzane dźwięki zaczynaj językiem („tu, tu”), inaczej zapiszą się jako jeden długi.
+
 Nagrania są tylko w telefonie i znikają razem z aplikacją. Ważne udostępnij sobie jako plik.
 
 ## Osoby
@@ -319,6 +327,7 @@ Kod jest w `konwerter/` (`npm ci`, `npm run dev`, `npm test`). `npm run build` o
 - [ ] „Diagnostyka” pokazuje około 60 FPS przy spadających nutach.
 - [ ] „Poznaj pianino”: zadania „Cicho i głośno” oraz „Pedał” reagują na grę.
 - [ ] „Punkty i serie”: efekty są płynne (około 60 FPS).
+- [ ] „Moje nagrania” na gitarze, kalimbie i flecie: nuty zgadzają się z tym, co było zagrane.
 - [ ] „Moje nagrania”: pianino odtwarza nagranie z tą samą siłą i pedałem, a PDF da się wysłać.
 - [ ] Gitara: „Test mikrofonu” rozpoznaje co najmniej 28 z 30 dźwięków.
 - [ ] Gitara: lekcje „Em” i „6. Em i Am na zmianę” zaliczają dobre uderzenia, a odrzucają zły chwyt.
