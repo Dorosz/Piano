@@ -111,6 +111,9 @@ await part('wspólne granie', async () => {
   // Symulator zajmuje prawie cały procesor. Widok gry otwarty raz wcześniej nie wczytuje się w trakcie odliczania.
   const browser = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] });
   const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
+  // Malowanie bez karty graficznej zatrzymywało tę przeglądarkę na kilkanaście sekund. Badamy tu iPhone'a, a pełną grę
+  // dwóch przeglądarek sprawdza przegladarka.mjs, więc gość odświeża obraz tylko dwa razy na sekundę.
+  await page.addInitScript(() => { window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 500); window.cancelAnimationFrame = clearTimeout; });
   await page.goto(site);
   const click = (text) => page.locator('button', { hasText: text }).first().click();
   await click(/^Graj/); await page.locator('button', { hasText: /^Menu$/ }).first().waitFor({ timeout: 60_000 });
