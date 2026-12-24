@@ -1,5 +1,7 @@
-// Otwiera stronę w Safari na symulatorze iPhone'a i łączy ją kodem z Chromium, przez prawdziwy serwer PeerJS.
+// Otwiera stronę w Safari na symulatorze iPhone'a i łączy ją kodem z gościem (gosc.ts) w Chromium, przez prawdziwy serwer PeerJS.
 //   node safari.mjs <adres strony>      wymaga uruchomionego symulatora, safaridriver na porcie 4444 i pakietu playwright
+import { fileURLToPath } from 'node:url';
+import { build } from 'vite';
 import { createRequire } from 'node:module';
 import { writeFileSync } from 'node:fs';
 const { chromium } = createRequire(`${process.cwd()}/`)('playwright');
@@ -106,33 +108,30 @@ const WATCH = `(() => {
 const REPORT = `(() => { const w = window.ruch, gaps = (l) => l.slice(1).map((x, i) => [l[i], x - l[i]]).filter(([, d]) => d > 1500).map((g) => g.join('+')).join(' ');
   return JSON.stringify({ teraz: Math.round(performance.now()), odebrane: w.odebrane.length, ostatnia: w.odebrane.at(-1), przerwyOdbioru: gaps(w.odebrane), wyslane: w.wyslane.length, przerwyWysylania: gaps(w.wyslane), przyciecia: w.przyciecia.map((x) => x.join('+')).join(' '), czeka: w.kanal?.bufferedAmount, stan: w.stan, ukryta: document.hidden }); })()`;
 
-// Wspólne granie: iPhone zaprasza, Chromium dołącza.
+// Wspólne granie: iPhone zaprasza, gość w Chromium dołącza.
 await part('wspólne granie', async () => {
-  // Symulator zajmuje prawie cały procesor. Widok gry otwarty raz wcześniej nie wczytuje się w trakcie odliczania.
+  // Druga cała aplikacja obok symulatora zatrzymywała się na kilkanaście sekund, bo rysuje bez karty graficznej. Gościem jest
+  // więc pusta karta z tym samym kodem łączenia; pełną grę dwóch przeglądarek sprawdza przegladarka.mjs.
+  const [{ output }] = await build({ configFile: false, logLevel: 'error', build: { write: false, lib: { entry: fileURLToPath(new URL('gosc.ts', import.meta.url)), formats: ['iife'], name: 'gosc' } } });
   const browser = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] });
-  const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
-  // Malowanie bez karty graficznej zatrzymywało tę przeglądarkę na kilkanaście sekund. Badamy tu iPhone'a, a pełną grę
-  // dwóch przeglądarek sprawdza przegladarka.mjs, więc gość odświeża obraz tylko dwa razy na sekundę.
-  await page.addInitScript(() => { window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 500); window.cancelAnimationFrame = clearTimeout; });
-  await page.goto(site);
-  const click = (text) => page.locator('button', { hasText: text }).first().click();
-  await click(/^Graj/); await page.locator('button', { hasText: /^Menu$/ }).first().waitFor({ timeout: 60_000 });
-  await sleep(3000); await click(/^Menu$/);
+  const page = await browser.newPage();
+  await page.goto(`${site}manifest.webmanifest`);
   await call('POST', `${s}/url`, { url: site });
   await run(WATCH);
   await tap('Wspólne granie'); await tap('Zaproś');
   const code = await until('nie ma kodu', 'return document.querySelector(".code")?.textContent');
   console.log('kod z prawdziwego serwera:', code.replace(/\d/g, '•'));
   await page.evaluate(WATCH);
-  const traffic = async () => { console.log('ruch w Safari:', await run(`return ${REPORT}`)); console.log('ruch w Chromium:', await page.evaluate(REPORT)); };
-  await click('Wspólne granie'); await click(/^Dołącz/);
-  await page.locator('input[inputmode]').fill(code); await click(/^Połącz$/);
-  await page.locator('.member').nth(1).waitFor({ timeout: 40_000 }).catch(async () => fail(`Chromium nie dołączyło: ${await page.locator('body').innerText()}`));
+  await page.addScriptTag({ content: output[0].code });
+  const guest = () => page.evaluate(() => { const { room, ...rest } = window.guest; return rest; });
+  const traffic = async () => { console.log('ruch w Safari:', await run(`return ${REPORT}`)); console.log('ruch u gościa:', await page.evaluate(REPORT), JSON.stringify(await guest())); };
+  await page.evaluate((c) => window.dolacz(c), code.replace(/\D/g, ''));
+  await page.waitForFunction(() => window.guest.members === 2, null, { timeout: 40_000 }).catch(async () => fail(`gość nie dołączył: ${JSON.stringify(await guest())}`));
   await until('iPhone nie widzi gościa', 'return document.querySelectorAll(".member").length === 2');
   await shot('safari-pokoj.png');
   // Symulator bywa wolny, więc odliczanie zapamiętuje sama strona.
   await run('window.counted = false; setInterval(() => { window.counted ||= !!document.querySelector(".countdown"); }, 100);');
-  await click(/^Gotowe$/); await tap('Gotowe');
+  await page.evaluate(() => window.guest.room.change({ ready: true })); await tap('Gotowe');
   await until('nie ma odliczania', 'return window.counted');
   await sleep(12_000);
   await traffic();
@@ -140,8 +139,10 @@ await part('wspólne granie', async () => {
   if (await run('return !document.querySelector(".player")')) fail(`gra się urwała: ${await run('return document.querySelector(".hint")?.textContent')}`);
   if (await run('const o = document.querySelector(".overlay"); return !!o && getComputedStyle(o).display !== "none" && o.offsetHeight > 0')) fail('gra się nie zaczęła');
   await tap('Zakończ');
-  await page.getByText('kończy granie').waitFor();
-  console.log('wspólne granie iPhone (Safari) z Chromium: połączenie, start i koniec');
+  await page.waitForFunction(() => window.guest.stoppedBy, null, { timeout: 15_000 });
+  const end = await guest();
+  if (!end.started || !end.beats || end.problem) fail(`gość nie dostał gry: ${JSON.stringify(end)}`);
+  console.log('wspólne granie iPhone (Safari) z gościem w Chromium: połączenie, start i koniec');
   await browser.close();
 });
 await call('DELETE', s);

@@ -52,7 +52,7 @@ jobs:
     needs: build
     if: needs.build.outputs.mechanika == 'tak'
     runs-on: macos-26-intel
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -67,6 +67,11 @@ jobs:
           (cd "$GITHUB_WORKSPACE" && npx vite preview --port 4182 > /dev/null 2>&1 &)
           UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
           xcrun simctl bootstatus "$UDID" -b
+          # Świeży symulator przez kilka minut zajmuje cały procesor i gubi stuknięcia.
+          for i in $(seq 40); do
+            LOAD=$(sysctl -n vm.loadavg | awk '{print int($2)}'); echo "obciążenie: $LOAD"
+            [ "$LOAD" -lt 5 ] && break; sleep 10
+          done
           # Pierwsze otwarcie Safari trwa najdłużej, więc robimy je przed testem.
           sleep 4 && xcrun simctl openurl "$UDID" http://localhost:4182/manifest.webmanifest || true
           sudo safaridriver --enable
