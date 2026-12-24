@@ -91,15 +91,33 @@ await part('dźwięk', async () => {
   await tap('Menu');
 });
 
+/** Zapisuje ruch między urządzeniami i przycięcia strony, żeby po zerwaniu było widać, kto zamilkł. */
+const WATCH = `(() => {
+  const w = window.ruch = { odebrane: [], wyslane: [], przyciecia: [], stan: '' };
+  let t = performance.now();
+  setInterval(() => { const n = performance.now(); if (n - t > 600) w.przyciecia.push([Math.round(t), Math.round(n - t)]); t = n; }, 100);
+  const send = RTCDataChannel.prototype.send;
+  RTCDataChannel.prototype.send = function (d) { w.wyslane.push(Math.round(performance.now())); w.kanal = this; return send.call(this, d); };
+  const own = Object.getOwnPropertyDescriptor(RTCDataChannel.prototype, 'onmessage');
+  Object.defineProperty(RTCDataChannel.prototype, 'onmessage', { ...own, set(f) { own.set.call(this, (e) => { w.odebrane.push(Math.round(performance.now())); f.call(this, e); }); } });
+  const Old = window.RTCPeerConnection;
+  window.RTCPeerConnection = class extends Old { constructor(...a) { super(...a); this.addEventListener('connectionstatechange', () => { w.stan += ' ' + Math.round(performance.now()) + ':' + this.connectionState; }); } };
+})()`;
+const REPORT = `(() => { const w = window.ruch, gaps = (l) => l.slice(1).map((x, i) => [l[i], x - l[i]]).filter(([, d]) => d > 1500).map((g) => g.join('+')).join(' ');
+  return JSON.stringify({ teraz: Math.round(performance.now()), odebrane: w.odebrane.length, ostatnia: w.odebrane.at(-1), przerwyOdbioru: gaps(w.odebrane), wyslane: w.wyslane.length, przerwyWysylania: gaps(w.wyslane), przyciecia: w.przyciecia.map((x) => x.join('+')).join(' '), czeka: w.kanal?.bufferedAmount, stan: w.stan, ukryta: document.hidden }); })()`;
+
 // Wspólne granie: iPhone zaprasza, Chromium dołącza.
 await part('wspólne granie', async () => {
   await call('POST', `${s}/url`, { url: site });
+  await run(WATCH);
   await tap('Wspólne granie'); await tap('Zaproś');
   const code = await until('nie ma kodu', 'return document.querySelector(".code")?.textContent');
   console.log('kod z prawdziwego serwera:', code.replace(/\d/g, '•'));
   const browser = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] });
   const page = await browser.newPage({ viewport: { width: 800, height: 360 } });
   await page.goto(site);
+  await page.evaluate(WATCH);
+  const traffic = async () => { console.log('ruch w Safari:', await run(`return ${REPORT}`)); console.log('ruch w Chromium:', await page.evaluate(REPORT)); };
   const click = (text) => page.locator('button', { hasText: text }).first().click();
   await click('Wspólne granie'); await click(/^Dołącz/);
   await page.locator('input[inputmode]').fill(code); await click(/^Połącz$/);
@@ -107,14 +125,14 @@ await part('wspólne granie', async () => {
   await until('iPhone nie widzi gościa', 'return document.querySelectorAll(".member").length === 2');
   await shot('safari-pokoj.png');
   // Symulator bywa wolny, więc odliczanie zapamiętuje sama strona.
-  await run('window.counted = false; window.stall = 0; let t = performance.now(); setInterval(() => { window.counted ||= !!document.querySelector(".countdown"); window.stall = Math.max(window.stall, performance.now() - t); t = performance.now(); }, 100);');
+  await run('window.counted = false; setInterval(() => { window.counted ||= !!document.querySelector(".countdown"); }, 100);');
   await click(/^Gotowe$/); await tap('Gotowe');
   await until('nie ma odliczania', 'return window.counted');
   await sleep(12_000);
+  await traffic();
   await shot('safari-gra.png');
-  if (await run('return !document.querySelector(".player")')) fail(`gra się urwała. Safari przycięło się na ${await run('return Math.round(window.stall)')} ms. Safari: ${await run('return document.querySelector(".hint")?.textContent')} Chromium: ${await page.locator('body').innerText()}`);
+  if (await run('return !document.querySelector(".player")')) fail(`gra się urwała: ${await run('return document.querySelector(".hint")?.textContent')}`);
   if (await run('const o = document.querySelector(".overlay"); return !!o && getComputedStyle(o).display !== "none" && o.offsetHeight > 0')) fail('gra się nie zaczęła');
-  console.log('najdłuższe przycięcie Safari:', await run('return Math.round(window.stall)'), 'ms');
   await tap('Zakończ');
   await page.getByText('kończy granie').waitFor();
   console.log('wspólne granie iPhone (Safari) z Chromium: połączenie, start i koniec');
