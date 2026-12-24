@@ -40,6 +40,7 @@ jobs:
         continue-on-error: true
         run: |
           cd "$RUNNER_TEMP/proba"
+          npm install peerjs@1.5.5
           node "$GITHUB_WORKSPACE/.github/scripts/serwer-kodow.mjs" http://localhost:4182/
           node "$GITHUB_WORKSPACE/.github/scripts/przegladarka.mjs" http://localhost:4182/
       - uses: actions/upload-artifact@v7
