@@ -41,8 +41,8 @@ const VERSION = 3;
 /** Najwięcej osób naraz. */
 export const MAX_MEMBERS = 4;
 export const COUNTDOWN_MS = 10_000;
-/** Tyle ciszy oznacza zerwane połączenie. Starszy telefon potrafi zamilknąć na kilka sekund, gdy wczytuje nuty. */
-const LOST_MS = 10_000;
+/** Tyle ciszy oznacza zerwane połączenie. Wolny telefon wczytujący nuty albo słabe Wi‑Fi milczą krócej i wracają same. */
+const LOST_MS = 15_000;
 const TICK_MS = 1000;
 
 /**

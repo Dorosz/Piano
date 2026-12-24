@@ -108,17 +108,20 @@ const REPORT = `(() => { const w = window.ruch, gaps = (l) => l.slice(1).map((x,
 
 // Wspólne granie: iPhone zaprasza, Chromium dołącza.
 await part('wspólne granie', async () => {
+  // Symulator zajmuje prawie cały procesor. Widok gry otwarty raz wcześniej nie wczytuje się w trakcie odliczania.
+  const browser = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] });
+  const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
+  await page.goto(site);
+  const click = (text) => page.locator('button', { hasText: text }).first().click();
+  await click(/^Graj/); await page.locator('button', { hasText: /^Menu$/ }).first().waitFor({ timeout: 60_000 });
+  await sleep(3000); await click(/^Menu$/);
   await call('POST', `${s}/url`, { url: site });
   await run(WATCH);
   await tap('Wspólne granie'); await tap('Zaproś');
   const code = await until('nie ma kodu', 'return document.querySelector(".code")?.textContent');
   console.log('kod z prawdziwego serwera:', code.replace(/\d/g, '•'));
-  const browser = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] });
-  const page = await browser.newPage({ viewport: { width: 800, height: 360 } });
-  await page.goto(site);
   await page.evaluate(WATCH);
   const traffic = async () => { console.log('ruch w Safari:', await run(`return ${REPORT}`)); console.log('ruch w Chromium:', await page.evaluate(REPORT)); };
-  const click = (text) => page.locator('button', { hasText: text }).first().click();
   await click('Wspólne granie'); await click(/^Dołącz/);
   await page.locator('input[inputmode]').fill(code); await click(/^Połącz$/);
   await page.locator('.member').nth(1).waitFor({ timeout: 40_000 }).catch(async () => fail(`Chromium nie dołączyło: ${await page.locator('body').innerText()}`));
