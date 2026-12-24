@@ -71,8 +71,9 @@ jobs:
 
   # Adres: https://dorosz.github.io/Piano/. W ustawieniach repozytorium: Pages, Source: GitHub Actions.
   publikacja:
-    needs: [build, safari]
-    if: github.ref == 'refs/heads/main' && !failure() && !cancelled()
+    # Nie czeka na Safari, żeby poprawki można było wypróbować po kilku minutach.
+    needs: build
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions: { pages: write, id-token: write }
