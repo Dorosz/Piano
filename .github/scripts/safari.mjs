@@ -49,8 +49,22 @@ const part = async (name, steps) => {
 };
 
 await call('POST', `${s}/url`, { url: site });
-await tap('Rozumiem');
-await until('wskazówka nie znika', 'return !document.querySelector("dialog[open]")');
+await part('wskazówka', async () => {
+  // Zapisujemy wszystko, co Safari przekazuje stronie po dotknięciu.
+  await run(`window.seen = []; const t0 = performance.now(); for (const type of ['touchstart', 'touchend', 'touchcancel', 'pointerdown', 'pointerup', 'pointercancel', 'click', 'blur', 'visibilitychange'])
+    addEventListener(type, (e) => { const p = e.changedTouches?.[0] ?? e; window.seen.push([type, Math.round(performance.now() - t0), Math.round(p.clientX ?? -1), Math.round(p.clientY ?? -1), e.target.tagName ?? 'okno'].join(' ')); }, true);`);
+  const opened = 'return !!document.querySelector("dialog[open]")';
+  for (let i = 1; i <= 4; i++) {
+    await tap('Rozumiem').catch((e) => console.log(e.message));
+    await sleep(1500);
+    const open = await run(opened);
+    console.log(`„Rozumiem”, dotknięcie ${i}:`, open ? 'okno zostało' : 'okno zniknęło', await run(`const b = document.querySelector('dialog button')?.getBoundingClientRect(); const out = JSON.stringify({ przycisk: b && [b.x, b.y, b.width, b.height].map(Math.round), widok: [innerWidth, innerHeight, Math.round(visualViewport.height), Math.round(visualViewport.offsetTop)], zdarzenia: window.seen, fokus: document.hasFocus() }); window.seen = []; return out`));
+    if (!open) return;
+  }
+  await shot('safari-blad.png');
+  await run('document.querySelector("dialog button").click()');
+  fail(await run(opened) ? 'nie zamyka się nawet ze skryptu' : 'dotknięcie nie zamyka okna, a kliknięcie ze skryptu tak');
+});
 await shot('safari-start.png');
 console.log('ekran startowy:', await run('return `${innerWidth}×${innerHeight}, https lub localhost: ${isSecureContext}, mikrofon: ${!!navigator.mediaDevices}, WebRTC: ${!!window.RTCPeerConnection}`'));
 
