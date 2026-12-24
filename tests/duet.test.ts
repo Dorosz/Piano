@@ -1,4 +1,4 @@
-import { pieces, signalPayload } from '../src/duet/rtc';
+import { pieces, RtcLink, signalPayload } from '../src/duet/rtc';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { parsePeer, shortName } from '../src/duet/link';
 import { arrange, partsFor } from '../src/duet/parts';
@@ -293,5 +293,48 @@ test('gdy przytnie się własny telefon, nikt nie wypada; prawdziwa cisza nadal 
   expect(notes).toEqual(['Jan: rozłączono.']);
   expect(problems.length).toBeGreaterThan(0);
   host.close(); guest.close();
+  vi.useRealTimers();
+});
+
+test('serwer kodów, który nie odpowie za pierwszym razem, dostaje kolejne próby, ale nie bez końca', async () => {
+  vi.useFakeTimers();
+  let answers: boolean[] = [], dialed = 0;
+  class Socket {
+    static OPEN = 1;
+    readyState = 0;
+    onmessage?: (e: { data: string }) => void;
+    onclose?: () => void;
+    constructor() {
+      dialed++;
+      if (answers.shift()) setTimeout(() => { this.readyState = 1; this.onmessage?.({ data: '{"type":"OPEN"}' }); }, 50);
+    }
+    send(): void { /* bicie serca */ }
+    close(): void { this.readyState = 3; this.onclose?.(); }
+  }
+  vi.stubGlobal('WebSocket', Socket);
+  const events = { onOpen: () => {}, onText: () => {}, onClose: () => {}, onProblem: () => {} };
+
+  answers = [false, true];
+  const link = new RtcLink(events), code = link.host();
+  await vi.advanceTimersByTimeAsync(12_000);
+  expect(await code).toMatch(/^\d{6}$/);
+  expect(dialed).toBe(2);
+  link.close();
+
+  dialed = 0;
+  const lost = new RtcLink(events), problem = lost.host().catch((e: Error) => e.message);
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(await problem).toContain('Nie udało się połączyć z serwerem kodów');
+  expect(dialed).toBe(3);
+  lost.close();
+
+  // Wyjście z ekranu przerywa próby.
+  dialed = 0;
+  const left = new RtcLink(events), gone = left.host().catch(() => 'koniec');
+  await vi.advanceTimersByTimeAsync(100);
+  left.close();
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect([await gone, dialed]).toEqual(['koniec', 1]);
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });

@@ -29,7 +29,7 @@ const s = `/session/${sessionId}`;
 const run = (script, ...args) => call('POST', `${s}/execute/sync`, { script, args });
 const shot = async (name) => writeFileSync(name, Buffer.from(await call('GET', `${s}/screenshot`), 'base64'));
 const until = async (what, script, ...args) => {
-  for (let i = 0; i < 60; i++) { const v = await run(script, ...args); if (v) return v; await sleep(500); }
+  for (let i = 0; i < 90; i++) { const v = await run(script, ...args); if (v) return v; await sleep(500); }
   await shot('safari-blad.png');
   fail(`${what}. Na ekranie: ${await run('return document.body.innerText.slice(0, 600)')}`);
 };

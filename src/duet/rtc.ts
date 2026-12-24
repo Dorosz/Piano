@@ -9,6 +9,8 @@ const SERVER = 'wss://0.peerjs.com/peerjs';
 const ICE: RTCIceServer[] = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
 const PREFIX = 'doroszowe-melodie-';
 const BEAT_MS = 5000, AGAIN_MS = 3000, PATIENCE_MS = 20_000;
+/** Darmowy serwer albo słaby internet czasem nie odpowie za pierwszym razem. */
+const TRIES = 3, RETRY_MS = 1000;
 /** Przeglądarki przyjmują krótkie wiadomości, a utwór bywa długi. */
 const PIECE = 16_000;
 
@@ -96,7 +98,19 @@ export class RtcLink implements Link {
 
   private open(): Promise<void> {
     if (this.socket?.readyState === WebSocket.OPEN) return Promise.resolve();
-    return this.opening ??= new Promise<void>((resolve, reject) => {
+    return this.opening ??= this.reach().finally(() => { this.opening = undefined; });
+  }
+  private async reach(): Promise<void> {
+    for (let i = 1; ; i++) {
+      try { await this.dial(); return; } catch (e) {
+        if (i === TRIES || this.closed || !(e instanceof Error) || e.message !== NO_SERVER) throw e;
+        await new Promise((done) => { setTimeout(done, RETRY_MS); });
+        if (this.closed) throw e;
+      }
+    }
+  }
+  private dial(): Promise<void> {
+    return new Promise<void>((resolve, reject) => {
       // Test podstawia własny serwer.
       const server = (window as { signalServer?: string }).signalServer ?? SERVER;
       const socket = this.socket = new WebSocket(`${server}?key=peerjs&id=${this.me}&token=${this.token}&version=1.5.5`);
@@ -117,7 +131,7 @@ export class RtcLink implements Link {
         // Połączeni grają dalej bez serwera, ale kolejna osoba potrzebuje działającego kodu.
         if (this.hosting && !this.closed && this.socket === socket) this.again();
       };
-    }).finally(() => { this.opening = undefined; });
+    });
   }
   private again(): void {
     setTimeout(() => { if (!this.closed) this.open().catch(() => this.again()); }, AGAIN_MS);
