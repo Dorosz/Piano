@@ -4,8 +4,8 @@ import { createRequire } from 'node:module';
 import { writeFileSync } from 'node:fs';
 const { chromium } = createRequire(`${process.cwd()}/`)('playwright');
 const site = process.argv[2];
-const fail = (text) => { console.error(`BŁĄD: ${text}`); process.exit(1); };
-setTimeout(() => fail('minęło 6 minut'), 360_000);
+const fail = (text) => { throw new Error(text); };
+setTimeout(() => { console.error('BŁĄD: minęło 8 minut'); process.exit(1); }, 480_000);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const call = async (method, path, body) => {
@@ -26,12 +26,31 @@ const until = async (what, script, ...args) => {
 /** Prawdziwe dotknięcie, bo Safari wymaga go do dźwięku. */
 const tap = async (text) => {
   await until(`nie ma przycisku ${text}`, 'return [...document.querySelectorAll("button")].some((b) => (b.querySelector("strong") ?? b).textContent === arguments[0] && !b.disabled)', text);
-  const button = await run('return [...document.querySelectorAll("button")].find((b) => (b.querySelector("strong") ?? b).textContent === arguments[0] && !b.disabled)', text);
-  await call('POST', `${s}/element/${Object.values(button)[0]}/click`, {});
+  const find = 'const b = [...document.querySelectorAll("button")].find((b) => (b.querySelector("strong") ?? b).textContent === arguments[0] && !b.disabled);';
+  for (let i = 1; ; i++) {
+    const button = await run(`${find} return b`, text);
+    try {
+      await call('POST', `${s}/element/${Object.values(button)[0]}/click`, {});
+      if (i > 1) console.log(`„${text}” zadziałało za ${i}. razem`);
+      return;
+    } catch (e) {
+      // Zrzutów nie da się obejrzeć w logu, więc piszemy, co leży w miejscu dotknięcia.
+      console.log(`„${text}”, próba ${i}: ${e.message}`, await run(`${find} if (!b) return "nie ma przycisku"; const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return JSON.stringify({ przycisk: [r.x, r.y, r.width, r.height].map(Math.round), ekran: [innerWidth, innerHeight, visualViewport.offsetTop, visualViewport.scale, scrollY], pod: e && e.tagName + " " + e.getAttribute("class"), trafia: !!e && b.contains(e), okno: !!document.querySelector("dialog[open]") })`, text));
+      if (i === 4) { await shot('safari-blad.png'); throw e; }
+      await sleep(700);
+    }
+  }
+};
+/** Każdą część sprawdzamy także wtedy, gdy poprzednia zawiodła. */
+const problems = [];
+const part = async (name, steps) => {
+  try { await steps(); } catch (e) { problems.push(name); console.error(`BŁĄD: ${name}: ${e.message}`); }
 };
 
 await call('POST', `${s}/url`, { url: site });
 await tap('Rozumiem');
+await until('wskazówka nie znika', 'return !document.querySelector("dialog[open]")');
 await shot('safari-start.png');
 console.log('ekran startowy:', await run('return `${innerWidth}×${innerHeight}, https lub localhost: ${isSecureContext}, mikrofon: ${!!navigator.mediaDevices}, WebRTC: ${!!window.RTCPeerConnection}`'));
 
@@ -40,41 +59,46 @@ await until('strona nie działa bez internetu', 'return !!navigator.serviceWorke
 console.log('zapamiętane pliki:', await call('POST', `${s}/execute/async`, { script: 'const done = arguments[0]; caches.keys().then((k) => caches.open(k[0])).then((c) => c.keys()).then((k) => done(k.length))', args: [] }));
 
 // Dźwięk: kalimba na ekranie ma zagrać po dotknięciu.
-await run('window.made = []; const A = window.AudioContext; window.AudioContext = class extends A { constructor(o) { super(o); window.made.push(this); } };');
-await tap('Kalimba'); await tap('Nastrój');
-await until('stroik się nie otworzył', 'return !!document.querySelector(".command")');
-await tap('Kalimba na ekranie');
-await until('nie ma kalimby na ekranie', 'const c = document.querySelector(".dock canvas"); return !!c && c.offsetHeight > 0');
-const canvas = await run('return document.querySelector(".dock canvas")');
-await call('POST', `${s}/element/${Object.values(canvas)[0]}/click`, {});
-await sleep(1000);
-await shot('safari-stroik.png');
-const sound = await run('return window.made.map((c) => c.state).join(", ")');
-console.log('stroik:', await run('return document.querySelector(".command").textContent'), '| dźwięk:', sound);
-if (!sound.includes('running')) fail('dźwięk się nie włączył');
-await tap('Menu');
+await part('dźwięk', async () => {
+  await run('window.made = []; const A = window.AudioContext; window.AudioContext = class extends A { constructor(o) { super(o); window.made.push(this); } };');
+  await tap('Kalimba'); await tap('Nastrój');
+  await until('stroik się nie otworzył', 'return !!document.querySelector(".command")');
+  await tap('Kalimba na ekranie');
+  await until('nie ma kalimby na ekranie', 'const c = document.querySelector(".dock canvas"); return !!c && c.offsetHeight > 0');
+  const canvas = await run('return document.querySelector(".dock canvas")');
+  await call('POST', `${s}/element/${Object.values(canvas)[0]}/click`, {});
+  await sleep(1000);
+  await shot('safari-stroik.png');
+  const sound = await run('return window.made.map((c) => c.state).join(", ")');
+  console.log('stroik:', await run('return document.querySelector(".command").textContent'), '| dźwięk:', sound);
+  if (!sound.includes('running')) fail('dźwięk się nie włączył');
+  await tap('Menu');
+});
 
 // Wspólne granie: iPhone zaprasza, Chromium dołącza.
-await tap('Wspólne granie'); await tap('Zaproś');
-const code = await until('nie ma kodu', 'return document.querySelector(".code")?.textContent');
-console.log('kod z prawdziwego serwera:', code.replace(/\d/g, '•'));
-const browser = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] });
-const page = await browser.newPage({ viewport: { width: 800, height: 360 } });
-await page.goto(site);
-const click = (text) => page.locator('button', { hasText: text }).first().click();
-await click('Wspólne granie'); await click(/^Dołącz/);
-await page.locator('input[inputmode]').fill(code); await click(/^Połącz$/);
-await page.locator('.member').nth(1).waitFor({ timeout: 40_000 }).catch(async () => fail(`Chromium nie dołączyło: ${await page.locator('body').innerText()}`));
-await until('iPhone nie widzi gościa', 'return document.querySelectorAll(".member").length === 2');
-await shot('safari-pokoj.png');
-await click(/^Gotowe$/); await tap('Gotowe');
-await until('nie ma odliczania', 'return !!document.querySelector(".countdown")');
-await sleep(12_000);
-await shot('safari-gra.png');
-if (await run('const o = document.querySelector(".overlay"); return !!o && getComputedStyle(o).display !== "none" && o.offsetHeight > 0')) fail('gra się nie zaczęła');
-await tap('Zakończ');
-await page.getByText('kończy granie').waitFor();
-console.log('wspólne granie iPhone (Safari) z Chromium: połączenie, start i koniec');
-await browser.close();
+await part('wspólne granie', async () => {
+  await call('POST', `${s}/url`, { url: site });
+  await tap('Wspólne granie'); await tap('Zaproś');
+  const code = await until('nie ma kodu', 'return document.querySelector(".code")?.textContent');
+  console.log('kod z prawdziwego serwera:', code.replace(/\d/g, '•'));
+  const browser = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] });
+  const page = await browser.newPage({ viewport: { width: 800, height: 360 } });
+  await page.goto(site);
+  const click = (text) => page.locator('button', { hasText: text }).first().click();
+  await click('Wspólne granie'); await click(/^Dołącz/);
+  await page.locator('input[inputmode]').fill(code); await click(/^Połącz$/);
+  await page.locator('.member').nth(1).waitFor({ timeout: 40_000 }).catch(async () => fail(`Chromium nie dołączyło: ${await page.locator('body').innerText()}`));
+  await until('iPhone nie widzi gościa', 'return document.querySelectorAll(".member").length === 2');
+  await shot('safari-pokoj.png');
+  await click(/^Gotowe$/); await tap('Gotowe');
+  await until('nie ma odliczania', 'return !!document.querySelector(".countdown")');
+  await sleep(12_000);
+  await shot('safari-gra.png');
+  if (await run('const o = document.querySelector(".overlay"); return !!o && getComputedStyle(o).display !== "none" && o.offsetHeight > 0')) fail('gra się nie zaczęła');
+  await tap('Zakończ');
+  await page.getByText('kończy granie').waitFor();
+  console.log('wspólne granie iPhone (Safari) z Chromium: połączenie, start i koniec');
+  await browser.close();
+});
 await call('DELETE', s);
-process.exit(0);
+process.exit(problems.length ? 1 : 0);
