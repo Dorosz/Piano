@@ -67,6 +67,8 @@ jobs:
           (cd "$GITHUB_WORKSPACE" && npx vite preview --port 4182 > /dev/null 2>&1 &)
           UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
           xcrun simctl bootstatus "$UDID" -b
+          # Pierwsze otwarcie Safari trwa najdłużej, więc robimy je przed testem.
+          sleep 4 && xcrun simctl openurl "$UDID" http://localhost:4182/manifest.webmanifest || true
           sudo safaridriver --enable
           safaridriver -p 4444 > driver.log 2>&1 &
           sleep 3

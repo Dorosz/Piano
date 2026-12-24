@@ -13,7 +13,17 @@ const call = async (method, path, body) => {
   if (value?.error) throw new Error(`${value.error}: ${value.message}`);
   return value;
 };
-const { sessionId, capabilities } = await call('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'Safari', platformName: 'iOS', 'safari:useSimulator': true } } });
+/** Świeżo uruchomiony symulator bywa zajęty i Safari nie zdąża wstać za pierwszym razem. */
+const start = async () => {
+  for (let i = 1; ; i++) {
+    try { return await call('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'Safari', platformName: 'iOS', 'safari:useSimulator': true } } }); } catch (e) {
+      console.log(`Safari nie wstało, próba ${i}: ${e.message}`);
+      if (i === 5) throw e;
+      await sleep(15_000);
+    }
+  }
+};
+const { sessionId, capabilities } = await start();
 console.log('Safari', capabilities.browserVersion, capabilities.platformName);
 const s = `/session/${sessionId}`;
 const run = (script, ...args) => call('POST', `${s}/execute/sync`, { script, args });
