@@ -1,4 +1,4 @@
-import { addressInput, networkHint } from '../duet/finder';
+import { addressInput, networkHint, showCode } from '../duet/finder';
 import { createLink, SHARE_MARK, type Link } from '../duet/link';
 import { button, el, errorText } from '../ui/dom';
 import { icon } from '../ui/icons';
@@ -8,6 +8,7 @@ import type { Screen } from '../ui/screen';
 import type { Library, SongInfo } from './library';
 import { Sync } from './share';
 import { DEVICE } from '../desktop';
+import { web } from '../web';
 
 export interface LibraryOptions {
   library: Library;
@@ -34,6 +35,8 @@ const PACK = 'pack:';
 // Lista wraca tam, gdzie ktoś ją zostawił.
 /** 'all', 'favorites', 'mine', dział wbudowanych pieśni albo `PACK` z nazwą działu z paczki. */
 let filter = 'all', search = '';
+
+const SEARCHING = web ? 'Połącz dwa urządzenia' : 'Szukam drugiego telefonu…';
 
 /** Lista utworów na telefonie oraz przekazywanie ich między telefonami. */
 export function openLibrary(o: LibraryOptions): Screen {
@@ -148,9 +151,9 @@ export function openLibrary(o: LibraryOptions): Screen {
   /** Oba telefony robią to samo: są widoczne i szukają. Łączy się ten z niższym adresem. */
   function synchronize(): void {
     const hint = networkHint();
-    const text = el('p', 'command', 'Szukam drugiego telefonu…'), people = el('div', 'column center'), address = el('p', 'muted');
-    const help = el('div', 'column center', el('p', '', 'Na drugim telefonie też wybierz: Utwory, Synchronizuj. Telefony muszą być w tej samej sieci Wi‑Fi.'),
-      address, hint.root, addressInput((a) => connect(a), (t) => { text.textContent = t; }));
+    const text = el('p', 'command', SEARCHING), people = el('div', 'column center'), address = el('p', 'muted'), code = el('p', 'muted');
+    const help = el('div', 'column center', el('p', '', web ? 'Na drugim urządzeniu też wybierz: Utwory, Synchronizuj. Na jednym z nich wpisz kod z drugiego.' : 'Na drugim telefonie też wybierz: Utwory, Synchronizuj. Telefony muszą być w tej samej sieci Wi‑Fi.'),
+      address, code, hint.root, addressInput((a) => connect(a), (t) => { text.textContent = t; }));
     const end = button('Zakończ', () => list());
     body.replaceChildren(el('div', 'column center waiting', text, people, help, end));
 
@@ -183,7 +186,7 @@ export function openLibrary(o: LibraryOptions): Screen {
         const all = [...current.partners.values()];
         const busy = all.some((p) => p.state === 'busy');
         help.hidden = all.some((p) => p.state !== 'lost');
-        text.textContent = busy ? 'Synchronizuję…' : all.some((p) => p.state === 'done') ? 'Gotowe!' : 'Szukam drugiego telefonu…';
+        text.textContent = busy ? 'Synchronizuję…' : all.some((p) => p.state === 'done') ? 'Gotowe!' : SEARCHING;
         text.className = `command${all.length && !busy && help.hidden ? ' good' : ''}`;
         end.className = help.hidden && !busy ? 'primary' : '';
         people.replaceChildren(...all.map((p) => el('p', '', p.state === 'busy' ? `${p.name}: ${p.progress || 'porównuję listy…'}`
@@ -199,6 +202,7 @@ export function openLibrary(o: LibraryOptions): Screen {
       onOpen: (peer) => { connecting = false; clearTimeout(timer); current.opened(peer); },
       onText: (t, peer) => current.receive(t, peer),
       onProblem: (t) => hint.problem(t),
+      onCode: (c) => { if (!connection.offline) code.replaceChildren(web ? `Kod tego ${DEVICE}: ` : 'Dla przeglądarki kod: ', el('strong', 'code', showCode(c))); },
       onClose: (reason, peer) => {
         if (link !== connection) return;
         const failed = connecting;
@@ -206,7 +210,7 @@ export function openLibrary(o: LibraryOptions): Screen {
         if (reason) { list(reason); return; }
         if (peer !== undefined) current.left(peer);
         if (together()) return;
-        text.textContent = failed ? 'Nie udało się połączyć. Szukam dalej…' : 'Szukam drugiego telefonu…';
+        text.textContent = failed ? web ? 'Nie udało się połączyć. Spróbuj jeszcze raz.' : 'Nie udało się połączyć. Szukam dalej…' : SEARCHING;
         clearTimeout(timer);
         timer = window.setTimeout(() => look(2000), 2000);
       },

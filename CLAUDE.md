@@ -21,6 +21,7 @@ Nazwa widoczna dla użytkownika to „Doroszowe Melodie”. „PianoTrainer” z
 - Użytkownik nie ma Maca. Wersje na telefony buduje tylko GitHub Actions (`ios.yml` → artefakt `PianoTrainer`, `android.yml` → artefakt `DoroszoweMelodie-Android`).
 - Funkcje na iPhonie i Androidzie mają być identyczne, więc piszemy je raz w TypeScript. Natywne są tylko MIDI, wybór i udostępnianie pliku oraz połączenie telefonów. Wtyczki `Midi` i `Peer` w `AppDelegate.swift` mają te same metody i zdarzenia co `MidiPlugin.java` i `PeerPlugin.java`, zmieniaj je razem.
 - Windows używa tego samego kodu przez `src/desktop.ts`. `windows/peer.cjs` i `mdns.cjs` mają te same metody i zdarzenia co wtyczki `Peer`, zmieniaj je razem. USB czyta Web MIDI, a Bluetooth `DesktopMidiAdapter.ts`. Zaporę odblokowuje `windows/firewall.cjs`. Adresu `melodie://aplikacja/` nie zmieniaj, bo zniknęłyby zapisane utwory. Electron nie ma `prompt`, więc podstawia je `desktop.ts`.
+- Wersja przeglądarkowa to ta sama aplikacja na GitHub Pages (`przegladarka.yml`, https://dorosz.github.io/Piano/). Różnice przeglądarek są w `src/web.ts`, praca bez internetu w `src/sw.js`, a listę plików dopisuje `vite.config.ts`. Przeglądarki łączą się sześciocyfrowym kodem przez WebRTC (`src/duet/rtc.ts`) i publiczny serwer PeerJS; aplikacje mają kod obok adresu. `przegladarka.mjs` sprawdza w CI dwie przeglądarki, a `safari.mjs` Safari w symulatorze iPhone'a.
 - Pianino nigdy nie używa mikrofonu. Mikrofon (`src/mic/`) włączają tylko ekrany gitary, kalimby i fletu oraz wspólne granie, gdy ktoś gra na jednym z nich ([docs/PLAN-GITARA.md](docs/PLAN-GITARA.md)).
 - Instrument na ekranie jest w `src/emulator/`: pianino wysyła klawisze tą samą drogą co MIDI, a `Microphone` słucha pozostałych instrumentów z aplikacji zamiast mikrofonu. Nowy ekran podaje instrument w `screenFrame`.
 - Brzmienia pianina są w `src/piano/sounds.ts`: próbki w `public/sounds/` (z licencjami) i numery brzmień FP-30X z „FP-30X MIDI Implementation”. FP-30X gra nimi tylko na kanale MIDI 4.
@@ -72,4 +73,5 @@ Nazwa widoczna dla użytkownika to „Doroszowe Melodie”. „PianoTrainer” z
 - [x] Nagrywanie dźwięku z karty i pliki MP4 w konwerterze (sprawdzone w Chromium)
 - [x] Paczki utworów `.zip` z działami i 9 dalszych kart „Poznaj pianino” (sprawdzone w Chromium)
 - [x] Gitara G3–G5: lekcje z gwiazdkami, całe uderzenia akordów, nuty z tabulaturą (sprawdzone w Chromium i na sztucznych strunach; prawdziwa gitara czeka na użytkownika)
+- [x] Wersja przeglądarkowa i łączenie kodem (sprawdzone w Chromium; prawdziwe telefony czekają na użytkownika)
 - [x] Druk utworów na każdy instrument (sprawdzony w Chromium na wszystkich wbudowanych utworach; drukowanie z telefonu czeka na użytkownika)

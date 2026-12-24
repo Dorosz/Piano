@@ -1,5 +1,7 @@
-import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
+import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import { desktop } from '../desktop';
+import { web } from '../web';
+import { RtcLink } from './rtc';
 
 export interface LinkEvents {
   /** Telefony, które zapraszają. */
@@ -9,6 +11,8 @@ export interface LinkEvents {
   onText(text: string, peer: number): void;
   /** System wstrzymuje sieć, np. czeka na zgodę; pusty tekst: już działa. Zgłasza to tylko iPhone. */
   onProblem(text: string): void;
+  /** Kod do wpisania na innych urządzeniach. W przeglądarce to jedyna droga, w aplikacji druga obok adresu. */
+  onCode?(code: string): void;
   /** Bez `peer`: nie udało się połączyć albo szukać. */
   onClose(reason?: string, peer?: number): void;
 }
@@ -21,6 +25,7 @@ export interface Link {
   host(name: string): Promise<string | undefined>;
   /** @param keep telefon dalej jest widoczny dla innych */
   browse(keep?: boolean): Promise<void>;
+  /** @param address adres w sieci albo sześciocyfrowy kod */
   connect(address: string): Promise<void>;
   /** Własny adres, znany po `host`. */
   readonly address?: string;
@@ -99,7 +104,7 @@ class NativeLink implements Link {
   }
 }
 
-/** W przeglądarce: karty tej samej strony zamiast telefonów. */
+/** W przeglądarce: karty tej samej strony. */
 class TabLink implements Link {
   private readonly channel = new BroadcastChannel('doroszowe-melodie');
   readonly offline = false;
@@ -137,4 +142,42 @@ class TabLink implements Link {
   private post(kind: string, body?: string, to?: string): void { if (!this.closed) this.channel.postMessage({ kind, body, to, from: this.address }); }
 }
 
-export const createLink = (events: LinkEvents): Link => desktop || Capacitor.isNativePlatform() ? new NativeLink(events) : new TabLink(events);
+/** Połączenia przez kod mają numery od tego miejsca. */
+const FAR = 1000;
+
+/** Sieć lokalna i kod naraz: w jednym graniu mogą być zainstalowane aplikacje i przeglądarki. */
+class BothLink implements Link {
+  private readonly near: Link;
+  private readonly far: RtcLink;
+
+  constructor(private readonly events: LinkEvents) {
+    this.near = web ? new TabLink(events) : new NativeLink(events);
+    this.far = new RtcLink({
+      onOpen: (peer) => events.onOpen(FAR + peer),
+      onText: (text, peer) => events.onText(text, FAR + peer),
+      onProblem: (text) => events.onProblem(text),
+      onClose: (reason, peer) => events.onClose(reason, peer === undefined ? undefined : FAR + peer),
+    });
+  }
+  get address(): string | undefined { return this.near.address; }
+  get offline(): boolean { return this.near.offline; }
+
+  host(name: string): Promise<string | undefined> {
+    // Aplikacja działa w Wi‑Fi także bez internetu, więc nie czeka na kod.
+    this.far.host().then((code) => this.events.onCode?.(code), (e: unknown) => {
+      console.error('PianoTrainer: kod', e);
+      if (web) this.events.onProblem(e instanceof Error ? e.message : String(e));
+    });
+    return this.near.host(name);
+  }
+  browse(keep?: boolean): Promise<void> { return this.near.browse(keep); }
+  connect(address: string): Promise<void> { return isCode(address) ? this.far.connect(address) : this.near.connect(address); }
+  send(text: string, peer?: number): void {
+    if (peer === undefined || peer < FAR) this.near.send(text, peer);
+    if (peer === undefined || peer >= FAR) this.far.send(text, peer === undefined ? undefined : peer - FAR);
+  }
+  close(): void { this.near.close(); this.far.close(); }
+}
+
+export const isCode = (text: string): boolean => /^\d{6}$/.test(text);
+export const createLink = (events: LinkEvents): Link => new BothLink(events);

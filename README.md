@@ -2,6 +2,24 @@
 
 Darmowa aplikacja na iPhone'a, Androida i laptop z Windows do nauki gry na Rolandzie FP-30X, na gitarze klasycznej, kalimbie i szkolnym flecie. Pokazuje utwór jako spadające nuty albo pięciolinię i czeka, aż zagrasz właściwe klawisze. Klawisze czyta przez MIDI (USB lub Bluetooth), nigdy przez mikrofon. Dźwięk wydaje samo pianino. Mikrofonu używają tylko gitara, kalimba i flet. Bez instrumentu zagrasz na [narysowanym na ekranie](#instrument-na-ekranie). Wszędzie działa ten sam kod, więc funkcje są takie same.
 
+## W przeglądarce, bez instalacji
+
+Otwórz [dorosz.github.io/Piano](https://dorosz.github.io/Piano/) (wielkość liter ma znaczenie). Strona jest darmowa, a po pierwszym otwarciu ma działać też bez internetu. Nowa wersja włącza się po zamknięciu i ponownym otwarciu strony.
+
+| | Safari na iPhonie | Chrome na Androidzie | Chrome lub Edge na Windows |
+|---|---|---|---|
+| Gitara, kalimba, flet (mikrofon) | tak | tak | tak |
+| Pianino przez USB | **nie**, tylko w aplikacji | tak | tak |
+| Pianino przez Bluetooth | nie | lepiej w aplikacji | lepiej w aplikacji |
+| Wspólne granie i **Synchronizuj** | kod | kod | kod |
+
+- **iPhone:** w Safari dotknij **Udostępnij → Do ekranu początkowego** i otwieraj aplikację tą ikoną. Zrób to przed dodaniem utworów: Safari kasuje dane stron nieużywanych przez tydzień, a ikona ma własną listę utworów. Najwygodniej grać z telefonem poziomo.
+- **Android:** w menu Chrome wybierz **Dodaj do ekranu głównego**.
+- **Łączenie kodem:** kto zaprasza, widzi sześć cyfr. Pozostali wybierają **Dołącz** i je wpisują. Przeglądarka i zainstalowana aplikacja też połączą się w ten sposób.
+- **Prywatność:** utwory i nagrania zostają na urządzeniu. Do połączenia służy publiczny serwer PeerJS, który widzi adresy sieciowe urządzeń. Granie i utwory idą szyfrowane, zwykle wprost między urządzeniami. Gdy sieć na to nie pozwala, zaszyfrowane dane przekazuje publiczny serwer pośredni.
+
+**Dla właściciela repozytorium:** stronę publikuje [Actions → Przeglądarka](https://github.com/Dorosz/Piano/actions/workflows/przegladarka.yml). Raz trzeba włączyć [Settings → Pages](https://github.com/Dorosz/Piano/settings/pages) → **Source: GitHub Actions**.
+
 ## Instalacja na Windows
 
 Działa na 64-bitowym Windows 10 i 11. Nie wymaga praw administratora ani internetu podczas grania.
@@ -124,7 +142,7 @@ Po lewej stronie ekranu startowego wybierz **Flet**. Moduł jest dla zwykłego s
 
 ## Wspólne granie
 
-Dwie osoby z dwoma telefonami grają jeden utwór, każda na swoim instrumencie. Telefony mogą być różne, ale muszą być w tej samej sieci Wi‑Fi. Internet nie jest potrzebny.
+Dwie osoby z dwoma telefonami grają jeden utwór, każda na swoim instrumencie. Telefony mogą być różne, ale muszą być w tej samej sieci Wi‑Fi. Internet nie jest potrzebny. Gdy ktoś gra [w przeglądarce](#w-przeglądarce-bez-instalacji), łączycie się kodem i wtedy internet jest potrzebny na chwilę łączenia.
 
 1. Na wszystkich telefonach (od dwóch do czterech) wybierz **Wspólne granie**. Na jednym dotknij **Zaproś**, na pozostałych **Dołącz** i wybierz imię pierwszej osoby. iPhone zapyta o dostęp do sieci lokalnej: zezwól.
 2. Ustalcie utwór, tempo oraz kto gra na czym i którą partię. Zmieniać może każdy. Gdy dołączy kolejna osoba, zgody zbieracie od nowa.

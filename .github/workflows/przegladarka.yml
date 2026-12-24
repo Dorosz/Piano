@@ -1,0 +1,83 @@
+name: Przeglądarka
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: &paths ['src/**', 'public/**', 'package*.json', 'index.html', 'vite.config.ts', '.github/scripts/**', '.github/workflows/przegladarka.yml']
+  push:
+    branches: [main]
+    paths: *paths
+permissions:
+  contents: read
+concurrency:
+  group: przegladarka-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs: { mechanika: "${{ steps.zmiany.outputs.mechanika }}" }
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 2 }
+      - id: zmiany
+        run: bash .github/scripts/mechanika.sh
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      # Poza repozytorium, bo aplikacja tych pakietów nie potrzebuje.
+      - name: Dwie przeglądarki połączone kodem
+        run: |
+          mkdir "$RUNNER_TEMP/proba" && cd "$RUNNER_TEMP/proba"
+          npm init -y > /dev/null && npm install playwright@1 peer@1.0.2
+          npx playwright install --with-deps chromium
+          npx peerjs --host 127.0.0.1 --port 9000 --path / > serwer.log 2>&1 &
+          (cd "$GITHUB_WORKSPACE" && npx vite preview --port 4182 > /dev/null 2>&1 &)
+          sleep 4
+          node "$GITHUB_WORKSPACE/.github/scripts/przegladarka.mjs" http://localhost:4182/ ws://127.0.0.1:9000/peerjs
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: przegladarka, path: "${{ runner.temp }}/proba/*.png", if-no-files-found: ignore }
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: dist }
+
+  # Prawdziwe Safari w symulatorze iPhone'a i prawdziwy serwer kodów.
+  safari:
+    needs: build
+    if: needs.build.outputs.mechanika == 'tak'
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - name: Safari na iPhonie
+        run: |
+          mkdir "$RUNNER_TEMP/proba" && cd "$RUNNER_TEMP/proba"
+          npm init -y > /dev/null && npm install playwright@1
+          npx playwright install chromium
+          (cd "$GITHUB_WORKSPACE" && npx vite preview --port 4182 > /dev/null 2>&1 &)
+          UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          xcrun simctl bootstatus "$UDID" -b
+          sudo safaridriver --enable
+          safaridriver -p 4444 > driver.log 2>&1 &
+          sleep 3
+          node "$GITHUB_WORKSPACE/.github/scripts/safari.mjs" http://localhost:4182/
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: safari, path: "${{ runner.temp }}/proba/*.png", if-no-files-found: ignore }
+
+  # Adres: https://dorosz.github.io/Piano/. W ustawieniach repozytorium: Pages, Source: GitHub Actions.
+  publikacja:
+    # Nie czeka na Safari, żeby poprawki można było wypróbować po kilku minutach.
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: "${{ steps.strona.outputs.page_url }}" }
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: strona

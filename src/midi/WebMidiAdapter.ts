@@ -1,3 +1,4 @@
+import { ios } from '../web';
 import { BaseMidiInput, isPiano } from './MidiInput';
 
 export class WebMidiAdapter extends BaseMidiInput {
@@ -5,7 +6,7 @@ export class WebMidiAdapter extends BaseMidiInput {
 
   async start(): Promise<void> {
     if (!navigator.requestMIDIAccess) {
-      throw new Error('Ta przeglądarka nie obsługuje MIDI. Otwórz aplikację w Chrome.');
+      throw new Error(ios ? 'Przeglądarki na iPhonie i iPadzie nie obsługują MIDI. Do prawdziwego pianina użyj zainstalowanej aplikacji, a tutaj włącz „Instrument na ekranie”.' : 'Ta przeglądarka nie obsługuje MIDI. Otwórz aplikację w Chrome.');
     }
     try {
       this.access = await navigator.requestMIDIAccess();

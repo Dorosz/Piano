@@ -9,13 +9,14 @@ import type { Instrument } from '../settings';
 import { button, el } from '../ui/dom';
 import { screenFrame, type Screen } from '../ui/screen';
 import type { View } from '../views/View';
-import { networkHint, NO_CONNECTION, phoneFinder } from './finder';
+import { networkHint, NO_CONNECTION, phoneFinder, showCode } from './finder';
 import { createLink, SHARE_MARK } from './link';
 import { arrange, PART_NAMES, partsFor } from './parts';
 import { MAX_MEMBERS, Room, type Change } from './room';
 import { DUET_SONGS, fromScore } from './songs';
 import { LEAD_IN_BEATS, Together, type Progress } from './Together';
 import { DEVICE } from '../desktop';
+import { web } from '../web';
 
 const INSTRUMENTS: [Instrument, string][] = [['piano', 'Pianino'], ['guitar', 'Gitara'], ['kalimba', 'Kalimba'], ['flute', 'Flet']];
 /** Co tyle zapraszający podaje swoją pozycję. */
@@ -46,7 +47,8 @@ export function openDuet(o: DuetOptions): Screen {
   let notice = '';
   let hosting = false;
   /** Adres tego telefonu, gdy zaprasza. */
-  let myAddress = '';
+  let myAddress = '', myCode = '';
+  const whereToJoin = (): string => [myAddress, myCode && `kod ${showCode(myCode)}`].filter(Boolean).join(' albo ');
   let closed = false;
   /** Ostatni utwór sprawdzony na liście utworów. */
   let kept = '';
@@ -56,6 +58,7 @@ export function openDuet(o: DuetOptions): Screen {
     onOpen: () => connected(),
     onText: (text, peer) => room?.receive(text, peer),
     onProblem: (text) => showProblem(text),
+    onCode: (code) => { myCode = code; codeReady(); if (room?.setup && hosting && !play) lobby(); },
     onClose: (reason, peer) => {
       if (closed) return;
       // Bez jednego gościa reszta gra dalej razem.
@@ -72,18 +75,20 @@ export function openDuet(o: DuetOptions): Screen {
 
   let showFound: (list: { name: string; address: string }[]) => void = () => {};
   let showProblem: (text: string) => void = () => {};
+  let codeReady: () => void = () => {};
   let searching = 0;
   function start(problem = ''): void {
     clearInterval(searching);
     showFound = () => {};
     showProblem = () => {};
+    codeReady = () => {};
     const card = (title: string, text: string, open: () => void): HTMLElement => {
       const b = button('', open, 'tile');
       b.append(el('strong', '', title), el('span', '', text));
       return b;
     };
     frame.body.replaceChildren(
-      el('p', '', `Od dwóch do ${MAX_MEMBERS} osób, każda ze swoim telefonem i instrumentem. Wszystkie telefony muszą być w tej samej sieci Wi‑Fi.`),
+      el('p', '', `Od dwóch do ${MAX_MEMBERS} osób, każda ze swoim urządzeniem i instrumentem. ${web ? 'Najlepiej w tej samej sieci Wi‑Fi.' : 'Wszystkie telefony muszą być w tej samej sieci Wi‑Fi.'}`),
       el('div', 'tiles', card('Zaproś', 'Wybierz na jednym telefonie. Pozostałe osoby do Ciebie dołączą.', invite),
         card('Dołącz', 'Wybierz na pozostałych telefonach, gdy pierwszy już zaprasza.', join)),
       el('p', 'hint', problem));
@@ -93,13 +98,21 @@ export function openDuet(o: DuetOptions): Screen {
     hosting = true;
     const hint = networkHint();
     showProblem = hint.problem;
+    myAddress = myCode = '';
     const text = el('p', 'command', 'Czekam na pierwszą osobę…'), address = el('p', 'muted', 'Na pozostałych telefonach: Wspólne granie, Dołącz.');
-    frame.body.replaceChildren(el('div', 'column center waiting', text, address, hint.root, button('Wróć', back)));
+    const code = el('div', 'column center');
+    codeReady = () => {
+      if (!myCode || link.offline) return;
+      code.replaceChildren(el('p', 'muted', web ? 'Na pozostałych urządzeniach: Wspólne granie, Dołącz. Wpiszcie tam kod:' : 'Kto gra w przeglądarce, wpisuje kod:'), el('p', 'command code', showCode(myCode)));
+    };
+    if (web) { address.textContent = ''; code.append(el('p', 'muted', 'Przygotowuję kod…')); }
+    frame.body.replaceChildren(el('div', 'column center waiting', text, address, code, hint.root, button('Wróć', back)));
     link.host(o.name).then((a) => {
       myAddress = a ?? '';
       if (a) address.textContent = `Na pozostałych telefonach: Wspólne granie, Dołącz. Gdy telefony się nie widzą, wpisz na nich adres tego ${DEVICE}:`;
       if (a) address.after(el('p', 'command', a));
       if (link.offline) hint.noWifi();
+      if (link.offline) code.replaceChildren();
     },
       (e: unknown) => fail(e));
   }
@@ -230,13 +243,13 @@ export function openDuet(o: DuetOptions): Screen {
     const alone = setup.members.length < 2;
     ready.disabled = !playable || alone;
     const waitingFor = setup.members.filter((m) => !m.ready).map((m) => m.name).join(', ');
-    const moreText = hosting && setup.members.length < MAX_MEMBERS ? ` Może jeszcze ktoś dołączyć${myAddress ? `: ${myAddress}` : ''}.` : '';
+    const moreText = hosting && setup.members.length < MAX_MEMBERS ? ` Może jeszcze ktoś dołączyć${whereToJoin() ? `: ${whereToJoin()}` : ''}.` : '';
     const problem = micProblem || notice || (mine.instrument === 'piano' && !hasPiano() ? 'Nie widzę pianina. Podłącz je w menu albo włącz „Instrument na ekranie”.' : '');
     frame.body.replaceChildren(picks, members,
       el('div', 'duet-options', choices('Sposób', [['wait', 'Czekamy na siebie'], ['flow', 'Równe tempo']], setup.mode, (mode) => change({ mode })),
         choices('Tempo', [[50, '50%'], [75, '75%'], [100, '100%']], setup.tempo, (tempo) => change({ tempo }))),
       el('div', 'row between duet-ready', el('p', problem ? 'hint' : 'muted',
-        problem || (alone ? `Czekam na kolejną osobę${myAddress ? `. Adres: ${myAddress}` : ''}.` : (mine.ready ? `Czekamy na „Gotowe”: ${waitingFor}.` : 'Start nastąpi, gdy wszyscy dotkną „Gotowe”.') + moreText)), ready));
+        problem || (alone ? `Czekam na kolejną osobę${whereToJoin() ? `: ${whereToJoin()}` : ''}.` : (mine.ready ? `Czekamy na „Gotowe”: ${waitingFor}.` : 'Start nastąpi, gdy wszyscy dotkną „Gotowe”.') + moreText)), ready));
   }
 
   // --- Mikrofon ---

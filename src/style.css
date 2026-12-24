@@ -7,6 +7,12 @@
 }
 * { box-sizing: border-box; }
 html, body, #app { height: 100%; margin: 0; }
+/* Safari zmienia wysokość strony razem z paskiem adresu. */
+@supports (height: 100dvh) { html, body, #app { height: 100dvh; } }
+.code { letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
+.web-tip { max-width: 440px; color: var(--text); background: #0d1211; border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+.web-tip:not([open]) { display: none; }
+.web-tip::backdrop { background: #000b; }
 body {
   background: #000;
   color: var(--text);

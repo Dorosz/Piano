@@ -1,3 +1,4 @@
+import { pieces } from '../src/duet/rtc';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { parsePeer, shortName } from '../src/duet/link';
 import { arrange, partsFor } from '../src/duet/parts';
@@ -252,4 +253,14 @@ test('flet słyszany przy innych instrumentach', () => {
   }
   expect(hear([flute(0.4, 79, 0.36), flute(0.8, 79, 0.36), flute(1.2, 79, 0.36)], 79)).toHaveLength(3);
   expect(hear([tine(0.5, 67), flute(1, 79)], 79)).toHaveLength(1);
+});
+
+test('długa wiadomość przez przeglądarkę wraca w całości, także z emoji na granicy', () => {
+  for (const text of ['', 'krótka', 'żółć 🎸'.repeat(50), '🎸'.repeat(33)]) {
+    const parts = pieces(text, 7);
+    expect(parts.map((p) => p.slice(1)).join('')).toBe(text);
+    expect(parts.map((p) => p[0]).join('')).toMatch(/^\+*\.$/);
+    // Rozcięty znak przeglądarka zamieniłaby na „�”.
+    for (const p of parts) expect(new TextDecoder().decode(new TextEncoder().encode(p))).toBe(p);
+  }
 });
